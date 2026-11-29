@@ -13,6 +13,8 @@
 
 第16、19镜生成结果有完整图像响应，但工具没有给出可用的保存路径。两张图直接从原始响应恢复 PNG，再解码并登记原生尺寸和哈希。遇到同样情况，先查响应和落盘文件，再决定是否需要重画。 [V3 采用图清单](../../../../data/productions/chapter070/section30/storyboard-v3/records/asset-manifest.json)
 
+成片 V1 的最后一个正文镜头用的是分镜 V3 第24镜。原图已归档供第31节接石廊对话，SHA-256 与采用清单及渲染输入一致，为 `cd17f3d65cfd68142a7d175f2b69942a91436cde26281f32730f87a04c3a56c2`。 [第30节末镜原图](../../../../data/source-webp/chapter07/settings/episodes/section30/sheets/storyboard-v3-shot-24.png)
+
 ## 配音与字幕
 
 - **句首近音和补录裁接。** 冰糖默认参数合成 25 组，共 44 次成功请求，最终 11 组采用补录。同稿重录后，第01镜「古拉尔都市厅」、第05镜「交接完成了」和第17镜「雷姆问」恢复为预期转写。第04、09、13、20镜带前文补录，从实测静音处裁回正文。采用 PCM 与补录原音后缀逐样本一致，最终 AAC 复查未识别到辅助句。合成端为何出现句首差异仍不确定。 [配音复核](../../../../data/productions/chapter070/section30/video-v1/tts/voice-review.json) · [采用音清单](../../../../data/productions/chapter070/section30/video-v1/tts/adopted/manifest.json)
