@@ -33,4 +33,10 @@
 ## 交付和发布素材
 
 - 首版 Wormhole 两次退回需要发送页在线的直传。定位到官方上传节点的域名与旧转发规则不匹配后，修正域名范围，保留 TLS 校验和按实际字节数设置分块长度的做法。三个版本都确认云端保存、关闭发送页，再用新匿名会话完整下载并核对哈希。下载后原页显示的次数有滞后，实际剩余次数和到期时间从新的文件列表读取。 [交付与核验方法](../../../../.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md#上传与核验)
-- 封面预览最初用了早期分镜图和正式节名。交付前改用 V3 时间线的第 15 镜和第 05 镜分别排版，并按用户选择使用「九神将」。平台标题依本节正式节名《各自的处世法》。两张封面和一份发布文案打成三文件 ZIP，Gmail 发送后读回核对。视频交付、素材邮件和用户对整片的验收按各自记录确认。 [封面采用记录](../../../../data/productions/chapter070/section29/release-materials/cover-record.json) · [素材清单](../../../../data/productions/chapter070/section29/release-materials/package-record.json)
+- 封面预览最初用了早期分镜图和正式节名。首版素材交付前改用成片 V3 时间线的第 15 镜和第 05 镜分别排版，并按用户选择使用「九神将」。平台标题依本节正式节名《各自的处世法》。两张封面和一份发布文案打成三文件 ZIP，Gmail 发送后读回核对。视频交付、素材邮件和用户对整片的验收按各自记录确认。 [首版封面记录](../../../../data/productions/chapter070/section29/release-materials/cover-record.json) · [首版素材清单](../../../../data/productions/chapter070/section29/release-materials/package-record.json)
+- 用户觉得首版题字太朴素，素材 V2 用 ImageGen 重做「九神将」。下一轮用户希望「神」更大，封面带出帝国的分裂感。原著交代九神将分驻各地，帝都政变后已有两位站在对方一边，埃布尔一方须争取至少五位。素材 V3 放大「神」，钢蓝和赤金在字面相接，人物之间的留白淡入帝国旗上银剑贯黑狼的纹样。4:3 用第 02 镜保留昴双手比九的动作，16:9 用第 05 镜保留昴和埃布尔的对话。两版共用一套题字，在原尺寸及约 300 px 宽的小图核字形和画面重心。V3 素材包发出后，从 Gmail 已发送邮件核对附件。 [原著](../../../../source/novel/chapter070/29.md#L43) · [帝国旗设定](../../../settings/chapter070/imperial-flag.md) · [V3 两版缩略图](../../../../data/productions/chapter070/section29/release-materials-v3/qa/采用版双比例缩略图.png)
+
+### 横版封面返修
+
+- 用户觉得 V3 横版仍显朴素，要求调整画面和题字。旧版题字已经可读，平视会场镜头里的人脸在缩略图上偏小，画面也难以看出谈话的具体矛盾。原著中昴和埃布尔讨论拉拢塞西尔斯。塞西尔斯是帝国最强的一将，却缺少人望。以这个矛盾为切入点，对比旧版、只画会场的近景方案和加入塞西尔斯的分幅方案。 [第 29 节原著](../../../../source/novel/chapter070/29.md#L123) · [V3 横版缩略图](../../../../data/productions/chapter070/section29/release-materials-v3/qa/采用版缩略图_16x9.png)
+- 素材 V4 用 ImageGen 分别生成底图和透明题字。左侧拉近暖色会场里的昴与埃布尔，右侧以冷蓝独立呈现塞西尔斯，突出他是谈话对象。新题字保留「九神将」，放大「神」。原尺寸及 300 px 宽缩略图复核读序、人物表情和手势、分幅关系及右下时长位。V4 ZIP 按哈希复用 V3 的 4:3 封面和发布文案，包内新版横版与采用预览逐字节一致。 [V4 横版缩略图](../../../../data/productions/chapter070/section29/release-materials-v4/qa/缩略图_16x9.png) · [创作记录](../../../../data/productions/chapter070/section29/release-materials-v4/records/cover-record.json) · [封面复核](../../../../data/productions/chapter070/section29/release-materials-v4/records/visual-review.json) · [现行素材](../../../../data/productions/chapter070/section29/current-materials.json)

@@ -96,5 +96,7 @@
 
 ### 第29节发布素材与交付
 
-- 早期封面预览引用了旧版分镜图。交付前从采用时间线定位第 15、05 镜的实际图稿，再按用户选择给两张封面使用「九神将」。视频和平台标题依展示节名《各自的处世法》。复用预览前核对源图哈希和封面主标题。 [封面采用记录](../../../../data/productions/chapter070/section29/release-materials/cover-record.json)
+- 早期封面预览引用了旧版分镜图。首版素材交付前从采用时间线定位第 15、05 镜的实际图稿，再按用户选择给两张封面使用「九神将」。视频和平台标题依展示节名《各自的处世法》。复用预览前核对源图哈希和封面主标题。 [首版封面记录](../../../../data/productions/chapter070/section29/release-materials/cover-record.json)
+- 用户反馈首版题字太朴素，素材 V2 用 ImageGen 重做。V3 放大「神」，让钢蓝和赤金在字面相接，并淡入设定集的帝国旗剑狼纹样，呼应帝都政变后争取九神将的局势。两版共用整套题字，分别用采用时间线的第 02、05 镜构图，在原尺寸和约 300 px 宽的小图复核。 [第 29 节原著](../../../../source/novel/chapter070/29.md#L43) · [V3 封面复核](../../../../data/productions/chapter070/section29/release-materials-v3/records/visual-review.json)
+- 用户反馈 V3 横版仍显朴素。素材 V4 把看点放在「帝国最强的一将却缺少人望」，用 ImageGen 新绘谈话近景、塞西尔斯的独立肖像和透明题字。以同宽缩略图比较旧版、仅有会场的近景方案和分幅方案，再核采用版的原尺寸。V4 打包时按哈希复用 4:3 封面和发布文案。 [横版返修复盘](../../../../docs/productions/chapter070/section29/retrospective.md#横版封面返修) · [现行素材](../../../../data/productions/chapter070/section29/current-materials.json)
 - 首版 Wormhole 两次回退直传，追踪发现转发漏掉了当次官方上传节点。修正后以关闭发送页、匿名解密整片及文件哈希为验收依据。下载后旧页计数滞后，另开匿名会话只看文件列表，核对当次到期和剩余次数。 [交付复盘](../../../../docs/productions/chapter070/section29/retrospective.md#交付和发布素材)
