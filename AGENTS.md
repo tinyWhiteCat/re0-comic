@@ -97,6 +97,8 @@ V3交付后，用户再次指出巨蛇声音怪异，程序气流版本未获听
 
 角色与道具先查[设定集索引](data/source-webp/chapter07/settings/README.md)。2026-11-12，用户要求将第9节v2的小刀收入设定集；后续出现同一把剑狼短刀时，统一引用[道具多视图](data/source-webp/chapter07/settings/props/sheets/01-sword-wolf-dagger.png)和[制作说明](data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)，保持刀刃、握柄、护手、柄尾及比例。伤势左右按角色身体判断，不能随画面转向换肩；第9节的右肩伤与后背新伤分开核对。本次设定入库不代表第9节完整分镜已获确认。
 
+古拉尔都市厅的桌上地图统一使用 P05 母图。绘制正反打和近景时按同一张图的方位取景，解说字标另加图层。[P05地图设定](data/source-webp/chapter07/settings/props/02-gurall-world-map.md) · [第29节制作复盘](docs/productions/chapter070/section29/retrospective.md) · [错题集](docs/productions/chapter070/error-catalog.md#分镜与生图)
+
 帝国初期昴的左手三指伤沿用用户指定的[软绷带画法](.agents/skills/re0-arc7-comic-video/references/subaru-left-hand-bandage.md)：中指、无名指、小指及手掌包扎，拇指食指裸露、右手不包扎，取消夹板；相关改编台词同步，原著不改。复杂动作先确定相机、胸背、来向及遮挡，不能把画面左右当作解剖左右。返修对照清晰母图，检查人物与环境没有退化；具体方法已接入技能的[制作心得](.agents/skills/re0-arc7-comic-video/references/production-lessons.md)。
 
 第8节用户明确不使用Fal，按项目imagegen工作流出独立全幅图，记录真实原生尺寸，不把插值称为原生4K。截至2026-11-15，完整 `storyboard-v12-review` 已获明确确认，`video-v6` 及素材已按授权完成交付；后续先读该节current指针、实际采用清单与批准/交付证据，不恢复早期待审状态，也不重复发送相同素材。具体镜号、时长、候选和回执留在本节忽略目录，后续更新以现行记录为准。

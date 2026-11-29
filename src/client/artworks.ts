@@ -65,6 +65,7 @@ import swordWolfDagger from '../../data/source-webp/chapter07/settings/props/she
 import priscillaSunSword from '../../data/source-webp/chapter07/settings/props/sheets/03-priscilla-sun-sword.png?url';
 import priscillaSunSwordSwing from '../../data/source-webp/chapter07/settings/props/sheets/03-priscilla-sun-sword-swing.png?url';
 import arakiyaBranch from '../../data/source-webp/chapter07/settings/props/sheets/04-arakiya-branch.png?url';
+import gurallWorldMap from '../../data/source-webp/chapter07/settings/props/sheets/02-gurall-world-map.png?url';
 export const artworks: Artwork[] = [
   { id: '01-subaru', title: 'Subaru', category: 'original', src: art0 },
   { id: '01a-natsumi', title: 'Natsumi', category: 'original', src: art1 },
@@ -137,4 +138,5 @@ export const artworks: Artwork[] = [
     description: '普莉希拉转身送出阳剑，赤金光幕沿剑尖划过的浅弧掠过身前。',
   },
   { id: 'P04-arakiya-branch', title: '亚拉基亚的树枝', category: 'prop', src: arakiyaBranch },
+  { id: 'P05-gurall-world-map', title: '古拉尔都市厅世界地图', category: 'prop', src: gurallWorldMap },
 ];

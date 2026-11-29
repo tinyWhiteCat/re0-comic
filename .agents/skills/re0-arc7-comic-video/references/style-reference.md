@@ -61,7 +61,7 @@
 
 第 12 节 `outro-review-v1` 的透明字标和最后一镜右下角预览获用户确认，批准仅覆盖该资产与布局。1080p 复现参数为左上角 (1000,770)、820×274、0.9 秒淡入。批准记录在 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。 [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
 
-恢复旧效果时沿采用清单和时间线找透明源图，候选与原版实图对照。第一、二节原版可从 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png` 和同版时间线定位。用户要求先审图时提交效果单图和最后一镜合成图，获批资产与布局再渲染，同范围批准可直接复用。
+恢复旧效果时沿采用清单和时间线找透明源图，候选与原版实图对照。第一、二节原版可从 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png` 和同版时间线定位。该透明图层的 SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`，与第 29 节 V2、V3 采用的源图一致。用户要求先审图时提交效果单图和最后一镜合成图，获批资产与布局再渲染，同范围批准可直接复用。
 
 ## 封面与标题：人物冲突与悬念
 

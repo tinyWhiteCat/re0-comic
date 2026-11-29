@@ -178,6 +178,40 @@
         "25.md:421",
         "25.md:433"
       ]
+    },
+    {
+      "id": "P05-gurall-world-map",
+      "name": "古拉尔都市厅世界地图",
+      "status": "registered",
+      "image": "sheets/02-gurall-world-map.png",
+      "notes": "02-gurall-world-map.md",
+      "sha256": "16049f5949b469cb627993ef4d350aa63941de033ebe3aaa4daec8380538a9b4",
+      "bytes": 3691702,
+      "width": 1627,
+      "height": 967,
+      "viewCount": 1,
+      "viewNote": "无字俯视母图，供桌上正反打和局部近景取景。",
+      "origin": {
+        "episode": "chapter070-section28",
+        "sourceDescription": "用户提供的第28节带解说字标地图画面",
+        "sourcePreservedByteForByte": false,
+        "restoration": "以用户画面为图像参考，复原无字俯视地图。",
+        "restoredMasterPreservedByteForByte": true
+      },
+      "registration": {
+        "date": "2026-11-28",
+        "userQuote": "参照这个更新分镜里的地图吧，顺便沉淀到设定集里去",
+        "scope": "采用第28节地图画面作为后续分镜的道具参考，将无字母图与制作说明收入设定集。",
+        "episodeStoryboardApprovalGranted": false
+      },
+      "design": {
+        "paper": "赭色横向长方形旧纸，边缘略有磨损。",
+        "terrain": "深棕线画海岸、山脉和森林。左上和右上各有大片陆地，中上是独立山地岛，南部是横贯画面的大片陆地。",
+        "overlay": "佛拉基亚帝国、古拉尔（要塞都市）、鲁普加纳（帝都）及引线作为解说字标另加图层。"
+      },
+      "sourceAnchors": [
+        "28.md:489—501"
+      ]
     }
   ]
 }
