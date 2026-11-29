@@ -9,7 +9,7 @@ import { PNG } from 'pngjs';
 import { checkReleasePackage } from './check-release-package.js';
 
 const cli = fileURLToPath(new URL('./check-release-package.ts', import.meta.url));
-const files = ['封面_4x3.png', '封面_16x9.png', '发布文案.txt'];
+const files = ['封面_4x3.png', '封面_16x9.png', '发布文案.txt', '最终分镜稿.pdf'];
 const draftContent = '私密测试文案';
 const directories: string[] = [];
 const makePng = (width: number, height: number) => PNG.sync.write(new PNG({ width, height }));
@@ -28,6 +28,7 @@ function setup() {
   write(files[0], cover43);
   write(files[1], cover169);
   write(files[2], draftContent);
+  write(files[3], '%PDF-1.7\n%%EOF\n');
   const zip = (entries = files) => {
     const result = spawnSync('zip', ['-q', '-0', archive, ...entries], { cwd: dir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
@@ -36,9 +37,9 @@ function setup() {
   return { archive, dir, write, zip };
 }
 
-test('checks a complete three-entry ZIP and prints the check scope without exposing copy', async () => {
+test('checks the four release files and prints the check scope without exposing copy', async () => {
   const f = setup();
-  const archive = f.zip([files[2], files[0], files[1]]);
+  const archive = f.zip([files[3], files[2], files[0], files[1]]);
   const result = spawnSync(process.execPath, ['--import', 'tsx', cli, archive], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stdout, new RegExp(draftContent));
@@ -57,7 +58,7 @@ test('rejects an otherwise valid package that includes the internal Section 13 f
 
 test('rejects missing entries, root directories and duplicate names', async () => {
   const missing = setup();
-  await assert.rejects(checkReleasePackage(missing.zip(files.slice(0, 2))), /必须各有一份/);
+  await assert.rejects(checkReleasePackage(missing.zip(files.slice(0, 3))), /必须各有一份.*最终分镜稿\.pdf/);
 
   const directory = setup();
   rmSync(path.join(directory.dir, files[0]));
@@ -115,4 +116,18 @@ test('rejects blank copy and incomplete UTF-8 without exposing the copy', async 
   const invalid = setup();
   invalid.write(files[2], Buffer.concat([Buffer.from(draftContent), Buffer.from([0xe4, 0xb8])]));
   await assert.rejects(checkReleasePackage(invalid.zip()), { message: '发布文案.txt 应使用 UTF-8 编码。' });
+});
+
+test('rejects copy with a YouTube label or a shortened YouTube link', async () => {
+  for (const text of ['B站与 YouTube 共用简介', 'https://YOUTU.BE/example']) {
+    const f = setup();
+    f.write(files[2], text);
+    await assert.rejects(checkReleasePackage(f.zip()), /含有 YouTube 名称或链接/);
+  }
+});
+
+test('rejects files renamed to PDF without a PDF header', async () => {
+  const f = setup();
+  f.write(files[3], '<html>分镜稿</html>');
+  await assert.rejects(checkReleasePackage(f.zip()), /最终分镜稿\.pdf 缺少有效的 PDF 文件头/);
 });

@@ -7,8 +7,10 @@ const covers = [
   { name: '封面_16x9.png', width: 1280, height: 720 },
 ];
 const copyName = '发布文案.txt';
-const names = [...covers.map(cover => cover.name), copyName];
+const storyboardName = '最终分镜稿.pdf';
+const names = [...covers.map(cover => cover.name), copyName, storyboardName];
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const youtubePattern = /youtube|youtu\.be/i;
 
 async function unzip(args: string[], failure: string, consume?: (data: Buffer) => void) {
   const child = spawn('unzip', args, {
@@ -40,13 +42,18 @@ async function list(args: string[], archive: string) {
   return (listing + decoder.decode()).replace(/\r?\n$/, '').split(/\r?\n/);
 }
 
-async function checkCover(archive: string, cover: (typeof covers)[number]) {
-  const header = Buffer.alloc(33);
+async function readHeader(archive: string, name: string, size: number) {
+  const header = Buffer.alloc(size);
   let length = 0;
-  await unzip(['-p', '-P', '', archive, cover.name], '无法读取封面。', bytes => {
+  await unzip(['-p', '-P', '', archive, name], `无法读取 ${name}。`, bytes => {
     length += bytes.copy(header, length, 0, header.length - length);
   });
-  if (length !== header.length || !header.subarray(0, 8).equals(pngSignature) ||
+  return header.subarray(0, length);
+}
+
+async function checkCover(archive: string, cover: (typeof covers)[number]) {
+  const header = await readHeader(archive, cover.name, 33);
+  if (header.length !== 33 || !header.subarray(0, 8).equals(pngSignature) ||
     header.readUInt32BE(8) !== 13 || header.toString('ascii', 12, 16) !== 'IHDR') {
     throw Error(`${cover.name} 缺少有效的 PNG 文件头。`);
   }
@@ -58,16 +65,25 @@ async function checkCover(archive: string, cover: (typeof covers)[number]) {
 async function checkCopy(archive: string) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let hasText = false;
+  let previousTail = '';
+  let hasYouTube = false;
   function decode(bytes?: Buffer) {
+    let decoded: string;
     try {
-      if (decoder.decode(bytes, { stream: bytes !== undefined }).trim()) hasText = true;
+      decoded = decoder.decode(bytes, { stream: bytes !== undefined });
     } catch {
       throw Error(`${copyName} 应使用 UTF-8 编码。`);
     }
+    if (decoded.trim()) hasText = true;
+    const text = previousTail + decoded;
+    if (youtubePattern.test(text)) hasYouTube = true;
+    // Keep the possible prefix of a platform name or link across chunks.
+    previousTail = text.slice(1 - 'youtu.be'.length);
   }
   await unzip(['-p', '-P', '', archive, copyName], '无法读取发布文案。', decode);
   decode();
   if (!hasText) throw Error(`${copyName} 不能为空。`);
+  if (hasYouTube) throw Error(`${copyName} 含有 YouTube 名称或链接，请移除平台专用内容。`);
 }
 
 export async function checkReleasePackage(file: string) {
@@ -80,16 +96,20 @@ export async function checkReleasePackage(file: string) {
     .filter(line => /^[?a-z-]\S+\s/.test(line) && names.some(name => line.endsWith(` ${name}`)));
   // An unknown Unix file type is normal for ZIPs written with only permission bits.
   if (types.length !== names.length || types.some(line => !/^[?-]/.test(line))) {
-    throw Error('发布包的三个条目必须是文件，不能是目录或链接。');
+    throw Error('发布包的条目必须是普通文件。');
   }
   await unzip(['-tqq', '-P', '', archive], 'ZIP 完整性检查失败，请检查文件是否完整、可正常解压。');
   for (const cover of covers) await checkCover(archive, cover);
   await checkCopy(archive);
+  const storyboardHeader = await readHeader(archive, storyboardName, 8);
+  if (!/^%PDF-\d\.\d$/.test(storyboardHeader.toString('ascii'))) {
+    throw Error(`${storyboardName} 缺少有效的 PDF 文件头。`);
+  }
   return {
     passed: true,
     entries: names,
-    checks: ['ZIP 条目与 CRC', 'PNG 文件头与尺寸', '非空 UTF-8 文案'],
-    manualReview: ['B站与 YouTube 标题格式', '简介内容', '分平台 tags', '必要署名与许可'],
+    checks: ['ZIP 条目与 CRC', 'PNG 文件头与尺寸', '非空 UTF-8 文案及 YouTube 名称与链接检查', 'PDF 文件头'],
+    manualReview: ['B站标题、简介和 tags', '必要署名与许可', '最终分镜稿完整度、批准版本与 SHA-256'],
   };
 }
 

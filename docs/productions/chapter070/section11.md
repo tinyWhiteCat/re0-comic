@@ -1,6 +1,6 @@
 # 第七章第11节 血命之仪 制作记录
 
-当前采用版为V4，视频已交付；片头A样语速与D巨蛇声分别有用户批准，整片验收与代理实际听审不能由此推定。以下各段按当时版本记录，早期“待检查”、交付渠道和素材包范围不代表当前状态。问题归纳与后续方法见[制作复盘](section11/retrospective.md)，当前发布包按[默认规格](../../../.agents/skills/re0-arc7-comic-video/references/production-defaults.md)的三文件清单执行；用户已说明素材不必再发。
+当前采用版为V4，视频已交付；片头A样语速与D巨蛇声分别有用户批准，整片验收与代理实际听审不能由此推定。以下各段按当时版本记录，早期“待检查”、交付渠道和素材包范围不代表当前状态。用户已说明本节素材不必再发。 [制作复盘](section11/retrospective.md) · [当前发布规格](../../../.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
 
 ## 当前任务与批准范围
 
