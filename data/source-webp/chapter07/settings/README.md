@@ -16,5 +16,6 @@
 | 第18节整套设定 | [要塞都市古拉尔攻防战](episodes/section18/README.md) · [资产清单](episodes/section18/manifest.json) | 13 张人物、兵器、法洛车、物件和场景参考图，来源为分镜 V3。 |
 | 第25节末镜 | [结晶灯上的阿尔](episodes/section25/sheets/storyboard-v7-shot-35.png) | 成片采用的 V7 第 35 镜无字原图。续接时参考阿尔悬在都市厅外墙结晶灯支架下的位置，以及外墙、破损露台与夜空的关系。 |
 | 第30节末镜 | [阿尔抓住昴的肩](episodes/section30/sheets/storyboard-v3-shot-24.png) | 成片 V1 采用的分镜 V3 第 24 镜无字原图，1672 × 941。第31节续接石廊对话时，参考阿尔右手的抓肩位置和包扎的左上臂、昴回头时的视线和夏美装，以及石墙和暖灯。 |
+| 第31节末镜 | [铁盔里的低语](episodes/section31/sheets/storyboard-v4-shot-21.png) | 成片 V2 采用的分镜 V4 第 21 镜无字原图，1672 × 941。续接时参考阿尔朝画面右侧小跑的铁盔侧面、不露眼睛的暗色盔缝和暖灯在盔脊上的反光。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
