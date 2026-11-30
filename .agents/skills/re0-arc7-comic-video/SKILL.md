@@ -25,7 +25,8 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 | 长分镜需要按场景或动作段分工 | `storyboard --risk parallel` |
 | 跨节或换机位后场景、道具状态接不上 | `storyboard --risk continuity` |
 | 家具遮挡、持物、身体受限或高处扑击 | `storyboard --risk space`、`--risk props`、`--risk body`、`--risk fall` |
-| 局部换动作、残影或局部火烟动效 | `visuals --risk action`、`--risk effects` |
+| 开扇等持物动作、人物反应或局部合成残影 | `visuals --risk action` |
+| 火、烟等局部动效 | `visuals --risk effects` |
 | 台词、字幕和动作在切点接不上 | `review --risk seams` |
 | 封面悬念或题字有问题 | `covers --risk cover` |
 
