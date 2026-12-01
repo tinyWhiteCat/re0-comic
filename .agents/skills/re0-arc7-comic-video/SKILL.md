@@ -13,7 +13,7 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 2. 策划时通读目标原著和必要前文，按 `source/novel/chapter070/` 定节号，后续按锚点查阅。生成前实看当期[设定集](../../../data/source-webp/chapter07/settings/README.md)与需要接续的采用图，在[任务摘要](templates/episode-brief.md)记录出图约束和引用。
 3. 每阶段开工运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts <阶段>`。返修加 `--repair`，按风险加 `--risk`，用 `--stats` 看载入范围。续做或同步代码后先核版本。
 4. 正式配音前取得当前完整分镜的明确确认。复用同版同范围的批准，实质改动重审受影响部分。已有阶段先 `check`，需要制作时 `run`，验收后 `freeze`。[阶段依赖](references/execution.md#阶段依赖) · [变更影响](references/execution.md#变更影响)
-5. 把采用文件、变化范围、阻塞项及证据留在本节记录。原音、成片和私有回执留在 `data/productions/chapter070/`。按[新设定入库](references/source-fidelity.md#新设定入库)整理本节新增设定并交接提交。可复用问题补入[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)，有同类条目时补具体修法和复验。
+5. 把采用文件、变化范围、阻塞项及证据留在本节记录。原音、成片和私有回执留在 `data/productions/chapter070/`。按[新设定入库](references/source-fidelity.md#新设定入库)整理本节新增设定并交接提交。跨节可沿用的做法补到技能的对应阶段。各节问题、具体修法和复验结果补入[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)，优先续写同类条目。
 
 ## 按问题取用
 
