@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 角色 | [角色设定图](characters/sheets/) | 正常、幼年、女装等变体按剧情选择。 |
 | 昴 · 第18节旅行装 | [服装设定图](characters/sheets/subaru-guaral-section18.webp) | 米灰单层长袖、贴颈暗橙领巾、深棕裤和皮靴。 |
+| 雷姆 · 第33节古拉尔便服 | [服装三视图](characters/sheets/rem-guaral-section33.webp) · [设定说明](characters/rem-guaral-section33.md) | 象牙白窄蓝边长衣、灰蓝褶裙，左前腰挂单包，右手持弯柄木杖。 |
 | 旗帜 | [帝国旗资产清单](flags/manifest.json) · [视觉说明](../../../../docs/settings/chapter070/imperial-flag.md) | 沿用蓝底、剑贯黑狼、金色月桂环等项目设定，医帐红旗按原文区分。 |
 | 道具 P01 | [剑狼短刀多视图](props/sheets/01-sword-wolf-dagger.png) · [制作说明](props/01-sword-wolf-dagger.md) | 本项目小刀的统一外形参考，沿用第9节分镜v2；包括比例与伤势连续性。 |
 | 道具 P02 | [米迪娅姆的双蛮刀](props/sheets/02-medium-twin-blades.png) · [制作说明](props/02-medium-twin-blades.md) | 第18节分镜 V2 统一的双刀外形，也用于昴捡起其中一把挡斧的镜头。 |
@@ -18,5 +19,6 @@
 | 第30节末镜 | [阿尔抓住昴的肩](episodes/section30/sheets/storyboard-v3-shot-24.png) | 成片 V1 采用的分镜 V3 第 24 镜无字原图，1672 × 941。第31节续接石廊对话时，参考阿尔右手的抓肩位置和包扎的左上臂、昴回头时的视线和夏美装，以及石墙和暖灯。 |
 | 第31节末镜 | [铁盔里的低语](episodes/section31/sheets/storyboard-v4-shot-21.png) | 成片 V2 采用的分镜 V4 第 21 镜无字原图，1672 × 941。续接时参考阿尔朝画面右侧小跑的铁盔侧面、不露眼睛的暗色盔缝和暖灯在盔脊上的反光。 |
 | 第32节末镜 | [那是我该做的](episodes/section32/sheets/storyboard-v2-shot-24.png) | 成片 V3 采用的分镜 V2 第 24 镜无字原图，1672 × 941。埃布尔吐气应答后坐稳，仍在东席看向东南席的昴。第33节开场接同一场会议，参考他的视线、深红椅背、桌沿和东墙暖灯。 |
+| 第33节末镜 | [小路跟去了](episodes/section33/sheets/storyboard-v3-shot-24.png) | 成片 V2 采用的分镜 V3 第 24 镜无字原图，1672 × 941。雷姆在石廊左侧右手握杖，惊愕地望向拱窗旁叉腰的乌塔卡塔。续接时参考窗位、日光、两人的朝向和雷姆的持杖手。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。

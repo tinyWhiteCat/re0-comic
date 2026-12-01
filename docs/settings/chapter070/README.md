@@ -7,6 +7,7 @@
 | [佛拉基亚帝国旗帜](imperial-flag.md) | [旗帜资产清单](../../../data/source-webp/chapter07/settings/flags/manifest.json) | 帝国国旗与军营旗帜，默认沿用深蓝金绣版本 |
 | 角色外观 | [角色设定图](../../../data/source-webp/chapter07/settings/characters/sheets/) | 按角色、剧情阶段与服装变体选择 |
 | 昴 · 第18节旅行装 | [服装设定图](../../../data/source-webp/chapter07/settings/characters/sheets/subaru-guaral-section18.webp) | 第18节的米灰单层长袖与贴颈暗橙领巾 |
+| [雷姆 · 第33节古拉尔便服](../../../data/source-webp/chapter07/settings/characters/rem-guaral-section33.md) | [服装三视图](../../../data/source-webp/chapter07/settings/characters/sheets/rem-guaral-section33.webp) | 送行和返回都市厅时的治愈术师轻装 |
 | [剑狼短刀](../../../data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md) | [P01多视图](../../../data/source-webp/chapter07/settings/props/sheets/01-sword-wolf-dagger.png) · [清单](../../../data/source-webp/chapter07/settings/props/manifest.json) | 固定小刀外形与比例，按身体朝向核对刀伤透视和包扎 |
 | [米迪娅姆的双蛮刀](../../../data/source-webp/chapter07/settings/props/02-medium-twin-blades.md) | [P02设定图](../../../data/source-webp/chapter07/settings/props/sheets/02-medium-twin-blades.png) | 固定双刀外形及持有状态，核对第18节挡斧时昴手里的同一把刀 |
 | [普莉希拉的阳剑](../../../data/source-webp/chapter07/settings/props/03-priscilla-sun-sword.md) | [P03设定图](../../../data/source-webp/chapter07/settings/props/sheets/03-priscilla-sun-sword.png) · [挥剑效果图与说明](../../../data/source-webp/chapter07/settings/props/03-priscilla-sun-sword.md#挥剑效果) | 核对剑身形制、全身挥剑姿态及赤金光幕的轨迹和遮挡 |
