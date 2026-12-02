@@ -26,7 +26,7 @@
 
 角色跨节换装时，用上节采用图核对延续的脸与发式，按本节依据建立新装参考。首次看清新造型时，通过画面或必要的短句交代变化。换装缘由按原著时点揭示，配饰按人物自身左右及机位遮挡复核。
 
-逐镜用 `knowledge` 引用状态，用 `visualRequirements` 和 `decisionReference` 记录视觉变化。状态转变引用剧情或用户依据。
+逐镜用 `knowledge` 引用状态，用 `visualRequirements` 和 `decisionReference` 记录视觉变化。状态转变引用剧情或用户依据。将同镜动作或运镜写进交审分镜稿展示的 `frameDescription`。 [动作与运镜设计](execution.md#生成前先固定约束)
 
 ### 新设定入库
 

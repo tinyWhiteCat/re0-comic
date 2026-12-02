@@ -10,19 +10,20 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 ## 执行入口
 
 1. 读本节 `production-state.json` 及适用的 `current-storyboard.json`、`current-video.json`、`current-materials.json`。缺指针时沿采用清单或回执追溯文件，如实记录缺失的证据。新节按需初始化。[状态工具](references/state-tool.md)
-2. 策划时通读目标原著和必要前文，按 `source/novel/chapter070/` 定节号，后续按锚点查阅。生成前实看当期[设定集](../../../data/source-webp/chapter07/settings/README.md)与需要接续的采用图，在[任务摘要](templates/episode-brief.md)记录出图约束和引用。
+2. 策划时通读目标原著和必要前文，按 `source/novel/chapter070/` 定节号。实看当期设定集及续场采用图，为同场镜头先定共用的场景设计，再按场景派工。版本、镜号和取景约束记入任务摘要。 [场景设计](references/execution.md#场景设计) · [设定集](../../../data/source-webp/chapter07/settings/README.md) · [任务摘要](templates/episode-brief.md)
 3. 每阶段开工运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts <阶段>`。返修加 `--repair`，按风险加 `--risk`，用 `--stats` 看载入范围。续做或同步代码后先核版本。
+   复杂分镜和多镜返修开工时主动指派多名子 Agent，让独立的场景或完整动作段并行。主 Agent 统一参考、镜号和前后接点，安排独立复核。 [分段制作](references/execution.md#长分镜的分段制作)
 4. 正式配音前取得当前完整分镜的明确确认。复用同版同范围的批准，实质改动重审受影响部分。已有阶段先 `check`，需要制作时 `run`，验收后 `freeze`。[阶段依赖](references/execution.md#阶段依赖) · [变更影响](references/execution.md#变更影响)
 5. 把采用文件、变化范围、阻塞项及证据留在本节记录。原音、成片和私有回执留在 `data/productions/chapter070/`。按[新设定入库](references/source-fidelity.md#新设定入库)整理本节新增设定并交接提交。跨节可用的工具和检查方法接入技能的对应阶段。各节症状、具体修法和复验结果补入[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)，优先续写同类条目。
 
 ## 按问题取用
 
-`--risk` 可重复传入。单查制作方法用 `--lesson <主题>`，完整参数见 `read-stage.ts --help`。
+`--risk` 可重复传入。单查制作方法用 `read-stage.ts --lesson <主题>`，完整参数见 `read-stage.ts --help`。
 
 | 遇到的问题 | 参数示例 |
 | --- | --- |
 | 现有参考难以说明走位、跨层视线、地形变化或受力 | `plan --risk scene` |
-| 长分镜需要按场景或动作段分工 | `storyboard --risk parallel` |
+| 多场景、同场多机位、复杂动作或多镜返修 | `storyboard --risk parallel`、`visuals --repair --risk parallel` |
 | 跨节或换机位后场景、道具状态接不上 | `storyboard --risk continuity` |
 | 家具遮挡、持物、身体受限或高处扑击 | `storyboard --risk space`、`--risk props`、`--risk body`、`--risk fall` |
 | 开扇等持物动作、人物反应或局部合成残影 | `visuals --risk action` |
@@ -36,7 +37,8 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 
 | 阶段 | 交给下一步的产物 |
 | --- | --- |
-| `plan` / `storyboard` | 核过原著与设定的编号彩图、逐镜台词、转场和估时，附批准范围。 |
+| `plan` | 原著依据、各场共用设计、采用参考及分镜分工。 |
+| `storyboard` | 核过原著与设定的编号彩图、逐镜台词、镜内动作或运镜说明、转场和估时，附批准范围。 |
 | `voice` / `alignment` | 采用音、实测逐字时序与双语字幕。 |
 | `visuals` / `sound` | 按冻结时序制作的画面段、动效和混音。 |
 | `render` / `review` | 可解码的成片和绑定该文件的验收记录。 |
@@ -47,6 +49,7 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 
 - [阶段验收](references/quality-checklist.md)规定实看、试听与技术核验范围。[源文与分镜记录](references/source-fidelity.md)用来核原著依据和演出选择。
 - 第29节的会场、桌图与人物连续性按 `space`、`props`、`body` 查。[第29节复盘](../../../docs/productions/chapter070/section29/retrospective.md) · [第29节原稿与成片复核](references/confirmed-cases.md#第29节原稿与成片复核) · [第29节发布素材与交付](references/confirmed-cases.md#第29节发布素材与交付)
+- 第 37 节记录了会客厅座次、入场与递烟分工、尾摆和插入特写的返修。 [第 37 节复盘](../../../docs/productions/chapter070/section37/retrospective.md)
 - 第 39 节记录了马厩换机位、天守阁跨镜材质、成片多音字补录和横梁封面的复验。 [第 39 节复盘](../../../docs/productions/chapter070/section39/retrospective.md)
 - [制作脚本](references/production-pipeline.md)收录片头检查、对齐、渲染及局部返修命令。片头文本和读法以[片头合同](references/intro-contract.json)为准。镜头动效需要实现参考时查 video-shotcraft。
 - [交付操作](references/delivery-and-publishing.md)管理打包、真实接收验证及回执。历史平台查[旧交付经验](references/delivery-history.md)。

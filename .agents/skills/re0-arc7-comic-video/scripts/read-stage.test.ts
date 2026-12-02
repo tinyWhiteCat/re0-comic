@@ -45,6 +45,7 @@ test('render and final review check the input sequence and the encoded hold', as
 });
 test('stage-specific production rules stay at their entry points', async () => {
   const stageByTopic = new Map([
+    ['场景设计', 'plan'],
     ['生成提示词', 'storyboard'],
     ['画面与动效', 'visuals'],
     ['声音时间线', 'sound'],
@@ -73,6 +74,11 @@ test('scene construction guidance loads only when the scene risk is selected', a
   const topic = '按需场景构建';
   for (const stage of ['plan', 'storyboard']) {
     const base = await buildContext(stage);
+    assert.match(base.text, /策划先定各场的\[场景设计\]/, stage);
+    if (stage === 'plan') {
+      assert.match(base.text, /参考齐全就沿用/);
+      assert.match(base.text, /派工前定下该场的共用参考、路径和版本/);
+    }
     assert.match(base.text, /启用\[按需场景构建\]/, stage);
     assert.equal(base.sections.some(s => s.topic === topic), false, stage);
 
@@ -104,10 +110,15 @@ test('routes the section 13 checks to the stages that can act on them', async ()
 });
 test('recent production regressions are addressed before delivery in the default stage context', async () => {
   const checks = {
-    plan: [/尾帧、本节首帧和动作完成帧/, /俯视图.*正反打/, /尚未到场.*定妆插画.*切回现场/],
+    plan: [
+      /尾帧、本节首帧和动作完成帧/, /俯视图.*正反打/, /尚未到场.*定妆插画.*切回现场/,
+      /有动作时.*起势、触发、可见变化和收势/, /无镜内动作时写运镜的起始构图.*方向、焦点、到位构图和停留/,
+    ],
     storyboard: [
       /跨环境缺图时登记缺项/, /正反打各一张/, /近景母图.*侧身、背影和远景/,
       /全程固定在画面底部正中/, /首版预览就叠本镜中英台词/, /后排人物逐人核手脚/, /原图透明通道/,
+      /逐镜写 `frameDescription`，在交审的分镜稿里与同镜彩图、解说并列展示/,
+      /逐镜核彩图旁的「镜内动作」或「运镜」说明完整可见/,
     ],
     voice: [/以批准文稿列出每一处/, /自然连读/, /九神将.*jiàng/, /叠词逐个核音节/, /和前一句连听/],
     alignment: [/全程固定在画面底部正中/],
@@ -118,7 +129,7 @@ test('recent production regressions are addressed before delivery in the default
       /最终采用版记录镜号或时间点/, /回查全部相关位置/, /可见图形核右侧与底部的留边/,
       /最终 AAC 连听前一句和目标句/,
     ],
-    package: [/实际出现的曲目和音效.*ZIP 内文案/],
+    package: [/实际出现的曲目和音效.*ZIP 内文案/, /最终分镜稿\.pdf.*逐镜图文、动作或运镜说明/],
     delivery: [/打开 ZIP 内的发布文案，用最终混音清单核必要署名/],
   };
   for (const [stage, patterns] of Object.entries(checks)) {

@@ -59,7 +59,7 @@ Make reasonable, reversible assumptions when they let you move the task forward 
 
 ## 视频交付偏好
 
-生产视频前，先生成完整分镜稿（按顺序编号的彩色分镜图、逐镜解说台词、转场及预计时长）并交给用户确认。只有用户明确确认当前版本后，才开始正式配音、混音和视频渲染；初始制作请求、沉默或 Agent 自查通过不能代替分镜确认。记录确认版本与范围，已有同版本确认不重复询问。剧情、镜头顺序、主要画面或台词含义有实质改动时，重新确认受影响内容；小范围读音或编码修复按用户指令执行。
+生产视频前，先生成完整分镜稿（按顺序编号的彩色分镜图、逐镜解说台词、动作或运镜说明、转场及预计时长）并交给用户确认。只有用户明确确认当前版本后，才开始正式配音、混音和视频渲染；初始制作请求、沉默或 Agent 自查通过不能代替分镜确认。记录确认版本与范围，已有同版本确认不重复询问。剧情、镜头顺序、主要画面或台词含义有实质改动时，重新确认受影响内容；小范围读音或编码修复按用户指令执行。
 
 完整制作按技能[默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)准备视频与发布素材。视频通过 Wormhole，实际匿名下载并核对 SHA-256 后在聊天中给完整链接。素材通过 Gmail 发到已授权的收件范围，附件为已检查的默认发布 ZIP，按真实回执记录发送结果。局部制作按本轮范围执行，同包已有接受回执直接引用。打包、渠道与版本规则见[交付操作](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)，先前平台见[历史交付经验](.agents/skills/re0-arc7-comic-video/references/delivery-history.md)。
 
@@ -91,11 +91,15 @@ V3交付后，用户再次指出巨蛇声音怪异，程序气流版本未获听
 
 2026-11-30，用户认可第32节的镜内人物动作，希望后续视频更常使用。每节做分镜时主动挑有剧情触发的持物动作、人物反应和情绪转折，写清动作怎么起、在哪一拍到位、最后停在哪里。数量和幅度按本节叙事定。 [镜内动作做法](.agents/skills/re0-arc7-comic-video/references/production-lessons.md#连续动作与人物轮廓) · [第32节实例](docs/productions/chapter070/section32/retrospective.md)
 
+在交审的分镜稿中逐镜写镜内动作。没有动作的镜头写明运镜方向、焦点和到位构图，和彩图与解说一并交审。 [动作与运镜设计](.agents/skills/re0-arc7-comic-video/references/execution.md#生成前先固定约束)
+
 ## 故事分镜的连续性
 
 故事分镜默认按原文顺序展开，先交代本节开场、地点和人物位置。不要为了悬念自行把中段提到开头；跨场景要交代时间关系，人物位置或动作发生明显变化时补足关键画面。保留原文有意省略的过程，不用虚构情节填补。
 
-正式出分镜前按场景或连续动作段判断是否要画草图。已有参考能说明站位、视线和动作接点时，直接做分镜。多人交错、楼层或地形变化、换机位等情况让这些关系难以判断时，先用草图定空间和关键动作。相关镜头共用核过原著、设定和采用邻镜的版本。 [按需场景构建](.agents/skills/re0-arc7-comic-video/references/execution.md#按需场景构建)
+策划与分工先做场景设计。为每场定共用参考、观察轴、固定地标、光向和适用镜号，再交给该场的分镜负责人。已有适用参考就沿用。多人交错、跨层视线或走位难辨时补草图。 [场景设计](.agents/skills/re0-arc7-comic-video/references/execution.md#场景设计) · [按需场景构建](.agents/skills/re0-arc7-comic-video/references/execution.md#按需场景构建)
+
+复杂分镜或多镜返修主动指派多名子 Agent，按场景或完整动作段并行。主 Agent 统一采用基准并负责合稿和跨镜复核。 [分段制作](.agents/skills/re0-arc7-comic-video/references/execution.md#长分镜的分段制作)
 
 角色与道具先查[设定集索引](data/source-webp/chapter07/settings/README.md)。2026-11-12，用户要求将第9节v2的小刀收入设定集；后续出现同一把剑狼短刀时，统一引用[道具多视图](data/source-webp/chapter07/settings/props/sheets/01-sword-wolf-dagger.png)和[制作说明](data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)，保持刀刃、握柄、护手、柄尾及比例。伤势左右按角色身体判断，不能随画面转向换肩；第9节的右肩伤与后背新伤分开核对。本次设定入库不代表第9节完整分镜已获确认。
 
