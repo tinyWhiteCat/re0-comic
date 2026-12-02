@@ -47,5 +47,6 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 
 - [阶段验收](references/quality-checklist.md)规定实看、试听与技术核验范围。[源文与分镜记录](references/source-fidelity.md)用来核原著依据和演出选择。
 - 第29节的会场、桌图与人物连续性按 `space`、`props`、`body` 查。[第29节复盘](../../../docs/productions/chapter070/section29/retrospective.md) · [第29节原稿与成片复核](references/confirmed-cases.md#第29节原稿与成片复核) · [第29节发布素材与交付](references/confirmed-cases.md#第29节发布素材与交付)
+- 第 39 节记录了马厩换机位、天守阁跨镜材质、成片多音字补录和横梁封面的复验。 [第 39 节复盘](../../../docs/productions/chapter070/section39/retrospective.md)
 - [制作脚本](references/production-pipeline.md)收录片头检查、对齐、渲染及局部返修命令。片头文本和读法以[片头合同](references/intro-contract.json)为准。镜头动效需要实现参考时查 video-shotcraft。
 - [交付操作](references/delivery-and-publishing.md)管理打包、真实接收验证及回执。历史平台查[旧交付经验](references/delivery-history.md)。
