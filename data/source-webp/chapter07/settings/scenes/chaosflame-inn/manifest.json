@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "chaosflame-inn",
+  "version": "chaosflame-inn-v1",
+  "title": "卡欧斯弗莱姆客栈",
+  "status": "project-staging-reference",
+  "pathBase": "repository-root",
+  "specification": "docs/settings/chapter070/chaosflame-inn.md",
+  "adoption": {
+    "date": "2026-12-02",
+    "timezone": "Asia/Shanghai",
+    "scope": "第 40 节分镜返修与第 41 节起居室续场的空间参考。"
+  },
+  "sources": {
+    "referenceEpisode": "chapter070-section40",
+    "referenceEdition": "storyboard-v8",
+    "referenceShots": [
+      "23",
+      "25",
+      "26"
+    ],
+    "novel": [
+      "source/novel/chapter070/39.md",
+      "source/novel/chapter070/40.md",
+      "source/novel/chapter070/41.md"
+    ],
+    "stagingBasis": "按 V8 的门口全景统一窗、沙发和走廊门，并补定两扇卧室门、座位和走位。"
+  },
+  "assets": [
+    {
+      "role": "floor-plan",
+      "purpose": "同一张平面标明门窗、家具、机位、进出路线和第 40 节关键停点。",
+      "path": "data/source-webp/chapter07/settings/scenes/chaosflame-inn/room-plan.svg",
+      "mediaType": "image/svg+xml",
+      "width": 1584,
+      "height": 1056,
+      "bytes": 19583,
+      "sha256": "90af27cc9cb86c9dd44e579cf43e940dc407b6a07f3e959119964d05838b3378"
+    },
+    {
+      "role": "empty-room-reference",
+      "purpose": "从起居室向沙发和走廊门看的空景，供核对陈设和窗光。",
+      "path": "data/source-webp/chapter07/settings/scenes/chaosflame-inn/lounge-empty.webp",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1361450,
+      "sha256": "1e515cd5c20995faddc8f7540cd299c74d93c61daeffaf0100e80902e18a1dce",
+      "inputSha256": "b6f1cc57fa83e744c713f9cd1363a3802052c915a7654093ecbea0e68cef8472",
+      "losslessPixelsVerified": true,
+      "derivedFrom": "第 40 节 V8 第 23 镜。影像编辑补画人物原先遮住的沙发、墙面和地板。"
+    },
+    {
+      "role": "adopted-doorway-reference",
+      "purpose": "第 40 节 V8 第 23 镜原图，供核对埃布尔的座位、坦萨的停步和门扇状态。",
+      "path": "data/source-webp/chapter07/settings/scenes/chaosflame-inn/lounge-doorway.webp",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1372268,
+      "sha256": "be60b48d6b3df5504bf0a84fafddeaba6573af8031311b4261d3056d575d663b",
+      "inputSha256": "eabbdb14d523172f6eb73d644c8444bb1c8a26af4fba103a4648ab6da591ad5b",
+      "losslessPixelsVerified": true,
+      "localInput": "data/productions/chapter070/section40/storyboard-v8/images/shot-23.png"
+    }
+  ]
+}

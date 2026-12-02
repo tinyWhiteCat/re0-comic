@@ -1,0 +1,307 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1584" height="1056" viewBox="0 0 1584 1056" role="img" aria-labelledby="plan-title plan-desc">
+  <title id="plan-title">卡欧斯弗莱姆客栈房间平面与走位</title>
+  <desc id="plan-desc">北朝上。起居室西北开窗，北墙沙发朝南。昴的卧室接南门，另一间卧室接西门，东门向内开并通走廊。右侧三图标出摔倒与入场、敲门时的站位，以及接手、让位和关门的顺序。</desc>
+  <defs>
+    <pattern id="boards" width=".98" height=".44" patternUnits="userSpaceOnUse">
+      <rect width=".98" height=".44" fill="#f0e5d3"/>
+      <path d="M0 0H.98 M0 .22H.98 M.76 0V.22 M.29 .22V.44" fill="none" stroke="#cfb897" stroke-width=".009" opacity=".55"/>
+    </pattern>
+    <linearGradient id="west-fade">
+      <stop stop-color="#fdfaf3"/>
+      <stop offset="1" stop-color="#e8d9c3"/>
+    </linearGradient>
+    <linearGradient id="east-fade">
+      <stop stop-color="#e7d4b7"/>
+      <stop offset="1" stop-color="#fdfaf3"/>
+    </linearGradient>
+    <linearGradient id="daylight" x1="0" x2="1" y1="0" y2=".8" gradientUnits="objectBoundingBox">
+      <stop stop-color="#a9c9d0" stop-opacity=".51"/>
+      <stop offset="1" stop-color="#a9c9d0" stop-opacity="0"/>
+    </linearGradient>
+    <marker id="camera-arrow" viewBox="0 0 12 10" refX="10.6" refY="5" markerWidth="6.5" markerHeight="5.5" orient="auto">
+      <path d="M0 0 12 5 0 10 2.55 5Z" fill="#2a6874"/>
+    </marker>
+    <marker id="move-arrow" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="4.5" markerHeight="4" orient="auto">
+      <path d="M0 0 10 4 0 8 1.6 4Z" fill="#425f53"/>
+    </marker>
+    <marker id="late-arrow" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="4.5" markerHeight="4" orient="auto">
+      <path d="M0 0 10 4 0 8 1.6 4Z" fill="#a34d3e"/>
+    </marker>
+    <style>
+      text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif; fill: #292f2d; }
+      .title { font-family: 'Noto Serif CJK SC', 'Noto Sans CJK SC', serif; font-size: 40px; font-weight: 700; letter-spacing: 1px; }
+      .sub { font-size: 17px; fill: #61564a; }
+      .section { font-size: 25px; font-weight: 700; }
+      .body { font-size: 17px; }
+      .key { font-size: 17px; font-weight: 700; }
+      .small { font-size: 15px; fill: #594e43; }
+      .camera-key { font-size: 15px; font-weight: 700; fill: #235c67; }
+      .scene-title { font-size: 19px; font-weight: 700; }
+      .scene-steps { font-size: 17px; fill: #42392e; }
+      .shot-ref { font-size: 14px; font-weight: 700; fill: #745842; letter-spacing: .45px; }
+      .leader { fill: none; stroke: #8d785f; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+      .wall { fill: none; stroke: #5c4738; stroke-width: .075; stroke-linejoin: round; stroke-linecap: square; }
+      .window-frame { fill: #bad0d2; stroke: #618592; stroke-width: .026; }
+      .window-mullion { fill: none; stroke: #688e98; stroke-width: .019; }
+      .threshold { fill: none; stroke: #b29472; stroke-width: .027; stroke-dasharray: .06 .045; }
+      .hinge { fill: #604631; stroke: #fff4db; stroke-width: .012; }
+      .camera { fill: none; stroke: #2a6874; stroke-width: .027; stroke-dasharray: .075 .045; marker-end: url(#camera-arrow); }
+      .camera-origin { fill: #f5f7f1; stroke: #2a6874; stroke-width: .023; }
+      .move { fill: none; stroke: #425f53; stroke-width: .047; stroke-linecap: round; marker-end: url(#move-arrow); }
+      .late { fill: none; stroke: #a34d3e; stroke-width: .05; stroke-dasharray: .1 .065; stroke-linecap: round; marker-end: url(#late-arrow); }
+      .pin { stroke: #fff9eb; stroke-width: .024; }
+      .pin-text { fill: #fffdf9; font-size: .325px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+      .child-text { fill: #3f3527; font-size: .286px; }
+      .mini-door { fill: #785c45; font-size: .295px; font-weight: 700; text-anchor: middle; }
+    </style>
+
+    <g id="living-walls">
+      <path class="wall" d="M0 .38V0H5V2.50 M5 3.55V5.2H2.90 M1.85 5.2H0V4.55 M0 3.50V1.90"/>
+      <path class="threshold" d="M0 3.50V4.55 M1.85 5.2H2.90 M5 2.50V3.55"/>
+      <rect class="window-frame" x="-.051" y=".38" width=".102" height="1.52" rx=".02"/>
+      <path class="window-mullion" d="M0 .42V1.85 M-.049 .86H.049 M-.049 1.38H.049"/>
+    </g>
+    <g id="sofa">
+      <rect x=".45" y=".13" width="3.15" height=".81" rx=".084" fill="#714f39" stroke="#4c3a2f" stroke-width=".027"/>
+      <rect x=".54" y=".17" width="2.97" height=".29" rx=".046" fill="#747968" stroke="#4b5142" stroke-width=".025"/>
+      <path d="M1.50 .188V.443 M2.51 .188V.443" stroke="#545a4b" stroke-width=".018"/>
+      <g fill="#929783" stroke="#50574a" stroke-width=".017">
+        <rect x=".62" y=".363" width=".884" height=".504" rx=".058"/>
+        <rect x="1.51" y=".363" width=".987" height=".504" rx=".058"/>
+        <rect x="2.503" y=".363" width=".926" height=".504" rx=".058"/>
+      </g>
+      <rect x=".485" y=".353" width=".15" height=".55" rx=".05" fill="#8c674c" stroke="#604634" stroke-width=".023"/>
+      <rect x="3.416" y=".353" width=".15" height=".55" rx=".05" fill="#8c674c" stroke="#604634" stroke-width=".023"/>
+    </g>
+    <g id="door-d3-open">
+      <path d="M5 3.55V2.5A1.05 1.05 0 0 0 3.95 3.55Z" fill="#ebc980" opacity=".35"/>
+      <path d="M5 2.5A1.05 1.05 0 0 0 3.95 3.55" fill="none" stroke="#aa7c42" stroke-width=".024" stroke-dasharray=".07 .049"/>
+      <path d="M3.95 3.55H5" stroke="#8b603d" stroke-width=".062" stroke-linecap="round"/>
+      <circle class="hinge" cx="5" cy="3.55" r=".05"/>
+    </g>
+    <g id="mini-layout">
+      <rect x="0" y="0" width="5" height="5.2" fill="#f0e6d6"/>
+      <path d="M-.36 3.5H0V4.55H-.36M1.85 5.2V5.39H2.9V5.2M5 2.50H5.40V3.55H5" fill="#e5d4b9"/>
+      <use xlink:href="#living-walls"/>
+      <rect x=".45" y=".13" width="3.15" height=".81" rx=".075" fill="#8c9079" stroke="#776354" stroke-width=".032"/>
+      <path d="M1.5 .29V.83 M2.51 .29V.83" fill="none" stroke="#686f5a" stroke-width=".021"/>
+      <rect x="3.82" y=".18" width=".73" height=".70" rx=".042" fill="#d5b38c" stroke="#9b7551" stroke-width=".025"/>
+      <circle cx=".66" cy="3.02" r=".161" fill="#ad8c69" stroke="#795f48" stroke-width=".03"/>
+    </g>
+    <g id="pin-abel">
+      <circle class="pin" r=".222" fill="#3f4841"/>
+      <text class="pin-text" y=".005">埃</text>
+    </g>
+    <g id="pin-subaru">
+      <circle class="pin" r=".222" fill="#794638"/>
+      <text class="pin-text" y=".005">昴</text>
+    </g>
+    <g id="pin-medium">
+      <circle class="pin" r=".222" fill="#845629"/>
+      <text class="pin-text" y=".005">米</text>
+    </g>
+    <g id="pin-taritta">
+      <circle class="pin" r=".222" fill="#375b6c"/>
+      <text class="pin-text" y=".005">塔</text>
+    </g>
+    <g id="pin-al">
+      <circle class="pin" r=".222" fill="#535469"/>
+      <text class="pin-text" y=".005">阿</text>
+    </g>
+    <g id="pin-louis">
+      <circle class="pin" r=".222" fill="#f7d390"/>
+      <text class="pin-text child-text" y=".005">路</text>
+    </g>
+    <g id="pin-tanza">
+      <circle class="pin" r=".222" fill="#914739"/>
+      <text class="pin-text" y=".005">坦</text>
+    </g>
+  </defs>
+
+  <rect width="1584" height="1056" fill="#f5efe4"/>
+  <path d="M34 109H1550" stroke="#c3aa8b" stroke-width="2"/>
+  <text x="40" y="63" class="title">卡欧斯弗莱姆客栈</text>
+  <text x="42" y="92" class="sub">第 40 节场景设定</text>
+
+  <rect x="32" y="130" width="808" height="894" rx="14" fill="#fdfaf3" stroke="#d7c7b2"/>
+  <rect x="858" y="130" width="694" height="894" rx="14" fill="#fdfaf3" stroke="#d7c7b2"/>
+  <text x="56" y="172" class="section">空间与机位</text>
+  <text x="56" y="199" class="sub">起居室连着两间卧室，东门通旅店走廊。</text>
+  <text x="882" y="172" class="section">人物走位</text>
+  <text x="882" y="199" class="sub">三图沿用左图的朝向、门位和沙发座次。</text>
+
+  <g aria-label="北和东">
+    <path d="M771 211V174 M771 211H801" fill="none" stroke="#564a3d" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M771 169 766.2 179H775.8ZM806 211 796 206.2V215.8Z" fill="#564a3d"/>
+    <text x="770" y="163" class="key" text-anchor="middle">北</text>
+    <text x="817" y="216" class="small" text-anchor="middle">东</text>
+  </g>
+
+  <g transform="translate(228 244) scale(94)" aria-label="起居室及相邻房间">
+    <path d="M-1.65 3.25H0V4.91H-1.65Z" fill="url(#west-fade)"/>
+    <path d="M-1.44 3.25H0 M-1.44 4.91H0" fill="none" stroke="#aa947c" stroke-width=".023" stroke-dasharray=".095 .055"/>
+    <path d="M5 2.14H6.37V3.9H5Z" fill="url(#east-fade)"/>
+    <path d="M5 2.14H6.28 M5 3.9H6.28" fill="none" stroke="#b99c76" stroke-width=".023" stroke-dasharray=".09 .06"/>
+    <rect x=".73" y="5.2" width="3.43" height="2.43" fill="url(#boards)"/>
+    <path class="wall" d="M.73 5.2V5.91 M.73 7.19V7.63H4.16V5.2"/>
+    <rect class="window-frame" x=".675" y="5.91" width=".11" height="1.28" rx=".02"/>
+    <path class="window-mullion" d="M.73 5.96V7.13 M.678 6.49H.782"/>
+    <path d="M.8 5.93Q1.02 6.01 .89 6.49Q.84 6.81 .81 7.18 M.8 5.93V7.18" fill="#f8f3e9" fill-opacity=".66" stroke="#ab967c" stroke-width=".015"/>
+    <g aria-label="床">
+      <rect x="1.05" y="5.89" width="1.19" height="1.64" rx=".035" fill="#9b7656" stroke="#624633" stroke-width=".032"/>
+      <rect x="1.115" y="5.97" width="1.06" height="1.45" rx=".072" fill="#e6d5c6" stroke="#988070" stroke-width=".018"/>
+      <rect x="1.257" y="6.02" width=".772" height=".28" rx=".065" fill="#f7efe5" stroke="#b39b83" stroke-width=".022"/>
+      <path d="M1.115 6.42Q1.66 6.52 2.175 6.40V7.41H1.115Z" fill="#c6b7a7" stroke="#958273" stroke-width=".019"/>
+      <path d="M1.14 6.55Q1.68 6.64 2.16 6.54 M1.14 7.26Q1.70 7.31 2.16 7.22" fill="none" stroke="#a49485" stroke-width=".012"/>
+    </g>
+    <g aria-label="放假发的小桌">
+      <rect x="2.87" y="6.45" width=".82" height=".78" rx=".077" fill="#b88d63" stroke="#805a3b" stroke-width=".03"/>
+      <path d="M3.15 6.95Q3.12 6.78 3.27 6.67Q3.44 6.67 3.48 6.83L3.50 7.07Q3.42 7.00 3.34 7.05L3.24 7.09Z" fill="#4e3933"/>
+      <path d="M3.39 6.72Q3.29 6.74 3.27 6.88" fill="none" stroke="#9c7869" stroke-width=".023"/>
+    </g>
+
+    <rect x="0" y="0" width="5" height="5.2" fill="url(#boards)"/>
+    <path d="M.03 .38V1.89L2.19 3.02 2.67 1.42Z" fill="url(#daylight)"/>
+    <use xlink:href="#living-walls"/>
+    <use xlink:href="#sofa"/>
+    <g aria-label="沙发东端的边桌、花瓶和小盒">
+      <rect x="3.82" y=".18" width=".73" height=".70" rx=".053" fill="#b48c64" stroke="#755437" stroke-width=".035"/>
+      <rect x="3.875" y=".234" width=".62" height=".595" rx=".035" fill="none" stroke="#d4ac81" stroke-width=".02"/>
+      <circle cx="4.049" cy=".485" r=".143" fill="#e2d8c4" stroke="#867760" stroke-width=".021"/>
+      <path d="M3.985 .501Q4.041 .385 4.127 .371 M4.035 .502Q4.18 .451 4.153 .411 M4.042 .492Q3.967 .399 3.95 .389" fill="none" stroke="#6f7755" stroke-width=".014"/>
+      <rect x="4.259" y=".535" width=".174" height=".146" rx=".02" fill="#6f4e37" stroke="#503a2e" stroke-width=".012"/>
+      <path d="M4.27 .605H4.42" stroke="#d7ba91" stroke-width=".012"/>
+    </g>
+    <g aria-label="东墙单烛壁灯">
+      <circle cx="4.832" cy="1.55" r=".23" fill="#eec977" opacity=".38"/>
+      <path d="M4.99 1.55H4.835" stroke="#76583d" stroke-width=".034"/>
+      <circle cx="4.831" cy="1.55" r=".078" fill="#f6dfa2" stroke="#a17b44" stroke-width=".023"/>
+    </g>
+    <g aria-label="放头盔的矮凳">
+      <circle cx=".66" cy="3.02" r=".211" fill="#b59471" stroke="#7a6049" stroke-width=".031"/>
+      <path d="M.522 3.01A.139 .119 0 0 1 .799 3.017L.775 3.115H.546Z" fill="#58605e" stroke="#3b4747" stroke-width=".024"/>
+      <path d="M.543 3.064H.779" stroke="#c1b8a4" stroke-width=".016"/>
+    </g>
+    <use xlink:href="#door-d3-open"/>
+
+    <path d="M2.35 .94V1.25" fill="none" stroke="#655d4a" stroke-width=".021"/>
+    <path d="M2.298 1.204L2.35 1.273 2.402 1.204Z" fill="#655d4a"/>
+    <use xlink:href="#pin-abel" transform="translate(.98 .76) scale(.92)"/>
+
+    <path class="camera" d="M2.48 4.82L2.75 3.57"/>
+    <rect class="camera-origin" x="2.408" y="4.758" width=".144" height=".124" rx=".023"/>
+    <path class="camera" d="M4.56 4.73L3.00 5.015"/>
+    <rect class="camera-origin" x="4.487" y="4.668" width=".144" height=".124" rx=".023"/>
+  </g>
+
+  <path class="leader" d="M185 345H218 M320 303V225H337 M617 293V222H626 M688 388H716 M702 509H718 M699 577H715"/>
+  <text x="177" y="339" class="key" text-anchor="end">W1 西窗</text>
+  <text x="177" y="361" class="small" text-anchor="end">布帘与窗台</text>
+  <text x="346" y="230" class="key">埃布尔靠窗坐</text>
+  <text x="632" y="226" class="small">边桌、花瓶、小盒</text>
+  <text x="723" y="393" class="small">单烛壁灯</text>
+  <text x="722" y="505" class="key">D3 外门</text>
+  <text x="722" y="530" class="small">旅店走廊</text>
+  <text x="721" y="582" class="small">南侧铰链</text>
+  <text x="721" y="604" class="small">向西内开</text>
+
+  <text x="447" y="390" class="key" text-anchor="middle">灰绿木框三人沙发朝南</text>
+  <text x="462" y="455" class="section" text-anchor="middle" fill="#725f49">起居室</text>
+  <text x="90" y="577" class="key">另一间卧室</text>
+  <text x="90" y="603" class="small">D2 西门</text>
+  <path class="leader" d="M173 596H220 M310 527H329"/>
+  <text x="334" y="533" class="small">头盔矮凳</text>
+  <text x="503" y="651" class="camera-key">主机位朝北偏东</text>
+  <text x="578" y="674" class="camera-key">反打朝西偏南</text>
+
+  <path class="leader" d="M447 737V755 M293 855H264 M566 885H586"/>
+  <text x="447" y="777" class="key" text-anchor="middle">D1 南门</text>
+  <text x="555" y="803" class="key" text-anchor="middle">昴的卧室</text>
+  <text x="257" y="861" class="small" text-anchor="end">窄窗与布帘</text>
+  <text x="380" y="899" class="key" text-anchor="middle">床</text>
+  <text x="592" y="890" class="small">假发小桌</text>
+  <path d="M56 985H816" stroke="#e0d3c2"/>
+  <text x="56" y="1006" class="small">场景参照第 23 镜和开场卧室镜头，房间与家具位置为分镜示意。</text>
+
+  <path d="M882 455H1528 M882 697H1528" stroke="#e0d3c2"/>
+  <g transform="translate(920 232) scale(38.6)" aria-label="第 04 至 07 镜">
+    <use xlink:href="#mini-layout"/>
+    <path class="move" d="M3.93 4.31Q3.52 4.35 2.56 4.48 M-.36 4.11H.37Q.66 3.70 1.087 3.305"/>
+    <use xlink:href="#pin-subaru" transform="translate(2.25 4.5)"/>
+    <use xlink:href="#pin-louis" transform="translate(4.22 4.29)"/>
+    <use xlink:href="#pin-al" transform="translate(1.30 3.18)"/>
+    <use xlink:href="#pin-abel" transform="translate(.98 .76)"/>
+    <text class="mini-door" x="-.40" y="3.79">D2</text>
+    <text class="mini-door" x="2.375" y="5.64">D1</text>
+    <text class="mini-door" x="5.38" y="2.75">D3</text>
+  </g>
+  <text x="1151" y="262" class="shot-ref">第 04–07 镜</text>
+  <text x="1151" y="289" class="scene-title">昴倒在南门内，阿尔从西门进来</text>
+  <text x="1151" y="325" class="scene-steps">
+    <tspan x="1151">路伊从起居室东侧扑来。</tspan>
+    <tspan x="1151" dy="29">阿尔跨过西门，留在起居室西侧。</tspan>
+    <tspan x="1151" dy="29">埃布尔在沙发靠窗的一端。</tspan>
+  </text>
+
+  <g transform="translate(920 476) scale(38.6)" aria-label="第 21 镜">
+    <use xlink:href="#mini-layout"/>
+    <use xlink:href="#pin-abel" transform="translate(.98 .76)"/>
+    <use xlink:href="#pin-al" transform="translate(1.30 3.18)"/>
+    <use xlink:href="#pin-subaru" transform="translate(2.25 3.30)"/>
+    <use xlink:href="#pin-medium" transform="translate(2.75 2.72)"/>
+    <use xlink:href="#pin-taritta" transform="translate(3.48 2.75)"/>
+    <path d="M3.57 2.60L3.70 2.45" stroke="#aa8051" stroke-width=".036"/>
+    <use xlink:href="#pin-louis" transform="translate(3.78 2.38) scale(.82)"/>
+    <path d="M5.12 2.93l.09 -.11 M5.22 3.045h.17 M5.12 3.16l.09 .11" fill="none" stroke="#9a5a35" stroke-width=".043" stroke-linecap="round"/>
+    <text class="mini-door" x="-.40" y="3.79">D2</text>
+    <text class="mini-door" x="2.375" y="5.64">D1</text>
+    <text class="mini-door" x="5.38" y="2.75">D3</text>
+  </g>
+  <text x="1151" y="504" class="shot-ref">第 21 镜</text>
+  <text x="1151" y="531" class="scene-title">敲门声从东面传来</text>
+  <text x="1151" y="567" class="scene-steps">
+    <tspan x="1151">昴在米迪娅姆的西南侧。</tspan>
+    <tspan x="1151" dy="29">塔莉塔抱着路伊，站在米迪娅姆东侧。</tspan>
+    <tspan x="1151" dy="29">阿尔留在西侧，埃布尔仍坐在窗端。</tspan>
+  </text>
+
+  <g transform="translate(920 720) scale(38.6)" aria-label="第 22 至 27 镜">
+    <use xlink:href="#mini-layout"/>
+    <use xlink:href="#door-d3-open"/>
+    <path class="move" d="M2.97 2.73Q2.72 2.69 2.36 2.57 M3.24 2.91Q3.29 3.92 4.30 4.10 M2.25 3.30L2.35 3.56 M1.30 3.18L1.19 3.39 M5.36 3.02Q4.82 3.01 4.51 2.895"/>
+    <path class="late" d="M2.71 3.82Q3.43 3.94 3.58 3.38Q3.63 2.63 4.42 2.36"/>
+    <path d="M3.12 2.53 3.32 2.73 3.12 2.93 2.92 2.73Z" fill="#f9d37b" stroke="#8e672c" stroke-width=".04"/>
+    <circle cx="4.58" cy="2.30" r=".107" fill="#fff8ea" stroke="#a34d3e" stroke-width=".031"/>
+    <use xlink:href="#pin-abel" transform="translate(.98 .76)"/>
+    <use xlink:href="#pin-al" transform="translate(1.10 3.60)"/>
+    <use xlink:href="#pin-subaru" transform="translate(2.45 3.80)"/>
+    <use xlink:href="#pin-medium" transform="translate(2.10 2.50)"/>
+    <path d="M1.98 2.35L1.87 2.24" stroke="#aa8051" stroke-width=".036"/>
+    <use xlink:href="#pin-louis" transform="translate(1.82 2.17) scale(.82)"/>
+    <use xlink:href="#pin-taritta" transform="translate(4.55 4.12)"/>
+    <use xlink:href="#pin-tanza" transform="translate(4.25 2.83)"/>
+    <text class="mini-door" x="-.40" y="3.79">D2</text>
+    <text class="mini-door" x="2.375" y="5.64">D1</text>
+    <text class="mini-door" x="5.38" y="2.75">D3</text>
+  </g>
+  <text x="1151" y="747" class="shot-ref">第 22–27 镜</text>
+  <text x="1151" y="774" class="scene-title">接手、开门与关门</text>
+  <text x="1151" y="808" class="scene-steps">
+    <tspan x="1151">塔莉塔在房间中间把路伊交给米迪娅姆。</tspan>
+    <tspan x="1151" dy="28">米迪娅姆抱她向西退。昴后退，阿尔靠西。</tspan>
+    <tspan x="1151" dy="28">塔莉塔守铰链南侧，让出门扇和进门通道。</tspan>
+    <tspan x="1151" dy="28">坦萨停在门内。她离开后，昴绕开门扇，</tspan>
+    <tspan x="1151" dy="28">从门扇北侧关门。</tspan>
+  </text>
+
+  <path d="M882 960H1528" stroke="#e0d3c2"/>
+  <path d="M894 981H919" stroke="#425f53" stroke-width="2" marker-end="url(#move-arrow)"/>
+  <text x="930" y="986" class="small">走位</text>
+  <path d="M1002 974 1009 981 1002 988 995 981Z" fill="#f9d37b" stroke="#8e672c" stroke-width="1.3"/>
+  <text x="1017" y="986" class="small">交接路伊</text>
+  <path d="M1120 981H1147" stroke="#a34d3e" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#late-arrow)"/>
+  <text x="1158" y="986" class="small">坦萨离开后</text>
+  <path d="M1292 987V974A13 13 0 0 0 1279 987Z" fill="#ebc980" fill-opacity=".55" stroke="#aa7c42" stroke-width="1"/>
+  <text x="1302" y="986" class="small">东门门扇范围</text>
+  <text x="882" y="1008" class="small">埃布尔的座位延续到第 41 节与奥尔巴特对视。</text>
+</svg>

@@ -13,6 +13,7 @@
 | 道具 P03 | [普莉希拉的阳剑](props/sheets/03-priscilla-sun-sword.png) · [挥剑效果图与说明](props/03-priscilla-sun-sword.md#挥剑效果) · [制作说明](props/03-priscilla-sun-sword.md) | 剑型采用第24节分镜 V3 的形制。全身效果图供后续分镜参考挥剑姿态和赤金余光。 |
 | 道具 P04 | [亚拉基亚的树枝](props/sheets/04-arakiya-branch.png) · [制作说明](props/04-arakiya-branch.md) | 统一第25节用到的长枝、短枝及持有状态。 |
 | 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
+| 场景 · 卡欧斯弗莱姆客栈 | [布局与走位](../../../../docs/settings/chapter070/chaosflame-inn.md) · [平面图](scenes/chaosflame-inn/room-plan.svg) · [场景资产清单](scenes/chaosflame-inn/manifest.json) | 第 40 节以同一间起居室贯穿，固定两间卧室、走廊门、窗、沙发和埃布尔的靠窗座位。 |
 | 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
 | 场景 · 红琉璃城 | [外观设定图](scenes/crimson-lapis-castle/exterior.webp) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle.md) | 对照朱红层檐、石阶入口和基座的红蓝琉璃。 |
 | 场景 · 红琉璃城天守阁会客厅 | [空景](scenes/crimson-lapis-castle-audience-hall/rear-facing.webp) · [座次与机位](scenes/crimson-lapis-castle-audience-hall/floor-plan.svg) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle-audience-hall.md) | 从后入口朝上座，对照两组来客的位置、引路和递信动线。 |
