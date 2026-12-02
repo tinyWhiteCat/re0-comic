@@ -14,6 +14,7 @@
 | 道具 P04 | [亚拉基亚的树枝](props/sheets/04-arakiya-branch.png) · [制作说明](props/04-arakiya-branch.md) | 统一第25节用到的长枝、短枝及持有状态。 |
 | 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
 | 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
+| 场景 · 红琉璃城 | [外观设定图](scenes/crimson-lapis-castle/exterior.webp) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle.md) | 对照朱红层檐、石阶入口和基座的红蓝琉璃。 |
 | 第18节整套设定 | [要塞都市古拉尔攻防战](episodes/section18/README.md) · [资产清单](episodes/section18/manifest.json) | 13 张人物、兵器、法洛车、物件和场景参考图，来源为分镜 V3。 |
 | 第25节末镜 | [结晶灯上的阿尔](episodes/section25/sheets/storyboard-v7-shot-35.png) | 成片采用的 V7 第 35 镜无字原图。续接时参考阿尔悬在都市厅外墙结晶灯支架下的位置，以及外墙、破损露台与夜空的关系。 |
 | 第30节末镜 | [阿尔抓住昴的肩](episodes/section30/sheets/storyboard-v3-shot-24.png) | 成片 V1 采用的分镜 V3 第 24 镜无字原图，1672 × 941。第31节续接石廊对话时，参考阿尔右手的抓肩位置和包扎的左上臂、昴回头时的视线和夏美装，以及石墙和暖灯。 |
