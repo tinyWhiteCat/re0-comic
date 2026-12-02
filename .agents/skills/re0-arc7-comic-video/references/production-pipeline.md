@@ -25,6 +25,8 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`。依赖缺失时运行 `n
 | --- | --- |
 | `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。执行参数见[片头检查](#片头读法与缓存检查)。 |
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别查阶段依赖、原著映射、字幕布局和发布包结构。实际看图、听辨和授权状态按各阶段证据核对。 |
+| 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
+| 技能的 `scripts/render-motion-preview.ts` | 用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
 | 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
@@ -73,8 +75,6 @@ npx tsx scripts/check-re0-intro.ts \
 
 用波形相关核最终 AAC 与采用混音的同步时，先对齐采样率、声道和有效起点。以分散的有声窗口复核。对参考窗和候选窗去均值，按各自能量归一化后比较相关峰。安静窗或重复波形报偏移时，复测邻近有声窗，并对照容器包时长、跳过样本和尾部填充。
 
-批量抽帧按当前成片帧号排序去重，同帧保留全部检查用途，字幕中点须落在实际可见区间。FFmpeg `select` 条件多时，将 `eq(n,帧号)` 按两半递归组合成平衡括号表达式，或分批取帧，避免平铺求和达到解析深度上限。抽帧目录绑定成片哈希，核实际输出数量、编号、帧号与清单的对应关系。
-
 ### 句末声调与旁白补丁
 
 同一专名反复出现时，按采用文稿逐处定位。若遇句首识别漏字或强制对齐置信偏低，对照同声线的句中读法、源录音和制作音的有声区间，核音节完整性与剪接点。
@@ -82,6 +82,43 @@ npx tsx scripts/check-re0-intro.ts \
 补录沿用已采用的声线和合成参数。按触发位置带上下文，句首可加入前文末句，句末声尾不全可加辅助后句。在实测低电平处定裁点，保留完整词组，去掉辅助句。有安全接点时用原窗样本数等长替换，缺少安全接点时重新合成受影响语义组。重试次数按[有限语音返修](execution.md#有限语音返修)。
 
 原始服务音频、归一化采用音频各留哈希，例如 `sourceAudioSha256` 与 `audioSha256`。在冻结混音中只替换对应旁白贡献，用固定增益按原有声道映射匹配，记录旁白增益和总增益。在有配乐和无配乐版本分别核窗外样本。完整末句仍处在原字幕窗时可沿用窗口，同时刷新逐词时序。新音超窗时按实际边界重排。 [第五节句末声调案例](section05-revision-lessons.md#句末声调与最小音频修复)
+
+## 单镜运镜试渲
+
+按本镜方案填输出画幅、帧率、帧数和相机参数。画幅边长用正偶数，帧率和帧数用正整数。`startCenter`、`endCenter` 是原图等比铺满目标画幅后，取景中心在画幅内的归一化坐标。`motionWindow` 用首帧到末帧的进度标记运动的起止，范围为 0 到 1。
+
+```json
+{
+  "width": 1920, "height": 1080, "fps": 24, "frames": 96,
+  "camera": {
+    "startZoom": 1, "endZoom": 1.1,
+    "startCenter": [0.5, 0.5], "endCenter": [0.54, 0.48],
+    "motionWindow": [0.1, 0.85], "easing": "smoothstep"
+  }
+}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
+  "<原图.png>" "<相机参数.json>" "<新样片.mp4>"
+```
+
+在现有目录指定新的输出文件名。样片为单镜、无字幕、无声短片。连看实际编码并抽首、中、末帧，按[运镜与表情](production-lessons.md#运镜与表情)核取景。实音触发和字幕遮挡在叠正式声画后复验。
+
+## 成片抽帧
+
+从当前成片和采用时序选帧，覆盖每镜首中末、重要切点和实际可见区间内的字幕中点。帧号按视频流显示顺序从 0 开始。把各项用途存成 JSON，可重复引用同一帧。
+
+```json
+{"frames":[{"frame":0,"purpose":"片头首帧"},{"frame":0,"purpose":"开场留边"},{"frame":120,"purpose":"字幕中点"}]}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
+  "<成片.mp4>" "<帧请求.json>" "<新抽帧目录>"
+```
+
+脚本用于源视频包与显示帧逐一对应、各帧有唯一 PTS 的成片。它排序去重，保留同帧的各项用途，用平衡的 FFmpeg `select` 表达式一次抽取。`manifest.json` 绑定成片 SHA-256，按帧号登记 PNG 和经源时间戳核过的采样。FFmpeg 的 `pts:` 后有无对齐空格均可解析，实际 PTS 仍须与源时间戳匹配。再按[成片终检](quality-checklist.md#成片终检)实看并记录各项结果。
 
 ## 仓库依据
 
