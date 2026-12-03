@@ -53,3 +53,4 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 - 第 39 节记录了马厩换机位、天守阁跨镜材质、成片多音字补录和横梁封面的复验。 [第 39 节复盘](../../../docs/productions/chapter070/section39/retrospective.md)
 - [制作脚本](references/production-pipeline.md)收录片头检查、对齐、渲染及局部返修命令。片头文本和读法以[片头合同](references/intro-contract.json)为准。镜头动效需要实现参考时查 video-shotcraft。
 - [交付操作](references/delivery-and-publishing.md)管理打包、真实接收验证及回执。历史平台查[旧交付经验](references/delivery-history.md)。
+- 第 38 节的会客厅多机位接续、烟管下放和接信、审稿图清晰度及发布素材用图可按 `scene`、`action`、`image-quality` 和本阶段验收查取。 [第 38 节复盘](../../../docs/productions/chapter070/section38/retrospective.md)
