@@ -27,5 +27,6 @@
 | 第37节末镜 | [尤尔娜当面戳破来意](episodes/section37/sheets/storyboard-v4-shot-18.png) · [成片 V1 旧版](episodes/section37/sheets/storyboard-v3-shot-18.png) | 成片 V6 采用的分镜 V4 第 18 镜无字原图，1672 × 941。从后入口朝上座看，尤尔娜持烟管，坦萨在矮台右侧等候。假皇帝一行在左，夏美一行在右。第38节续接时参考双方座次、坦萨的位置和左侧窗光。 |
 | 第38节末镜 | [砸穿马厩屋顶](episodes/section38/sheets/storyboard-v9-shot-34.png) | 成片 V3 采用的分镜 V9 第 34 镜无字原图，1672 × 941。三人坠入城下马厩的干草堆，阳光从断裂的屋顶照下来。第39节叙事转回马厩时，参考破屋顶、堆草和栏位，以及夏美已经掉帽、阿尔左上臂包扎的状态。 |
 | 第39节末镜 | [镜子里的昴](episodes/section39/sheets/storyboard-v3-shot-28.png) | 成片 V3 采用的分镜 V3 第 28 镜无字原图，1672 × 941。昴在旅馆卧房举镜，镜中映出少年的脸。续接时参考木柄手镜与握镜手的位置，以及地板上的皮包和右侧床端。 |
+| 第40节登场人物 | [人物设定](episodes/section40/README.md) · [资产清单](episodes/section40/manifest.json) | 8 位入画人物、10 套造型。按成片采用的 V11 核对客栈便服、幼年体态、旧伤、蒙面和第 16 镜的回忆形态。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
