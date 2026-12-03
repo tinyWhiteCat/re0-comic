@@ -22,7 +22,7 @@ import art18 from '../../data/source-webp/chapter07/settings/characters/sheets/1
 import art19 from '../../data/source-webp/chapter07/settings/characters/sheets/15-zikr.webp?url';
 import art20 from '../../data/source-webp/chapter07/settings/characters/sheets/16-priscilla.webp?url';
 import art21 from '../../data/source-webp/chapter07/settings/characters/sheets/17-al.webp?url';
-import art22 from '../../data/source-webp/chapter07/settings/characters/sheets/17a-al-child.webp?url';
+import art22 from '../../data/source-webp/chapter07/settings/characters/sheets/17a-al-child-v2.webp?url';
 import art23 from '../../data/source-webp/chapter07/settings/characters/sheets/18-schult.webp?url';
 import art24 from '../../data/source-webp/chapter07/settings/characters/sheets/19-heinkel.webp?url';
 import art25 from '../../data/source-webp/chapter07/settings/characters/sheets/20-arakiya.webp?url';

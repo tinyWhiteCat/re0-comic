@@ -126,7 +126,20 @@
             "08A",
             "13",
             "17"
-          ]
+          ],
+          "settingSheet": {
+            "version": 2,
+            "image": "../../characters/sheets/17a-al-child-v2.webp",
+            "mediaType": "image/webp",
+            "width": 1536,
+            "height": 1024,
+            "bytes": 1368000,
+            "sha256": "f0556194a96175a7ca94aeb4eaf264fb8189ca1384ad249dfbe95ccf57c89b9d",
+            "rgbaSha256": "f128d0bee4ec24e3effe54aecf0baa1a185e67424e271875c357c487c694097c",
+            "inputSha256": "086368e28a718de7d6959f39058ff01eaf981462621ab937b258fa29676d2c24",
+            "source": "根据 V11 第 08A、13、17 镜，用 ImageGen 重绘正面、左侧和背面。",
+            "scope": "第 40 节清晨客栈装。成人铁盔为独立细节图，角色三视图均为布蒙脸、右手空着。"
+          }
         }
       ]
     },
