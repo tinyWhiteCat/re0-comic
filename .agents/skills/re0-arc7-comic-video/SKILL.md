@@ -24,12 +24,13 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 | --- | --- |
 | 现有参考难以说明走位、跨层视线、地形变化或受力 | `plan --risk scene` |
 | 多场景、同场多机位、复杂动作或多镜返修 | `storyboard --risk parallel`、`visuals --repair --risk parallel` |
-| 跨节衣装缺少采用图，或换机位后人物、道具接不上 | `plan --risk continuity`、`storyboard --risk continuity` |
+| 跨节衣装缺少采用图、回忆重现前节同一幕，或换机位后人物与陈设接不上 | `plan --risk continuity`、`storyboard --risk continuity` |
 | 局部修正后整段仍显僵硬，或画内人物突然消失 | `storyboard --repair --risk continuity --risk action` |
 | 家具遮挡、持物、身体受限或高处扑击 | `storyboard --risk space`、`--risk props`、`--risk body`、`--risk fall` |
 | 开扇等持物动作、人物反应或局部合成残影 | `visuals --risk action` |
 | 火、烟等局部动效 | `visuals --risk effects` |
 | 台词、字幕和动作在切点接不上 | `review --risk seams` |
+| 用户听出专名反复念错，需要定位每一处并复核补录 | `voice --repair`、`--lesson pronunciation` |
 | 封面悬念、题字配色或缩略图可读性有问题 | `covers --risk cover` |
 
 常用主题有运镜与表情 `motion`、清晰度 `image-quality`、读音与停顿 `pronunciation`、动作声音 `sound` 和片尾 `outro`。案例及实测参数见[错题集](../../../docs/productions/chapter070/error-catalog.md)。
@@ -52,6 +53,7 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 - 第29节的会场、桌图与人物连续性按 `space`、`props`、`body` 查。[第29节复盘](../../../docs/productions/chapter070/section29/retrospective.md) · [第29节原稿与成片复核](references/confirmed-cases.md#第29节原稿与成片复核) · [第29节发布素材与交付](references/confirmed-cases.md#第29节发布素材与交付)
 - 第 37 节记录了会客厅座次、入场与递烟分工、尾摆和插入特写的返修。 [第 37 节复盘](../../../docs/productions/chapter070/section37/retrospective.md)
 - 第 39 节记录了马厩换机位、天守阁跨镜材质、成片多音字补录和横梁封面的复验。 [第 39 节复盘](../../../docs/productions/chapter070/section39/retrospective.md)
+- 第 40 节用前篇采用原画接回忆，用同一机位核客栈的座次与交接动作，并逐处复核「昴」的读音。 [第 40 节复盘](../../../docs/productions/chapter070/section40/retrospective.md)
 - 第 41 节记录了续场参考能证明哪些衣装细节、多人倒地后怎样随推进出画，以及封面如何按角色选色。 [第 41 节复盘](../../../docs/productions/chapter070/section41/retrospective.md)
 - [制作脚本](references/production-pipeline.md)收录片头检查、对齐、渲染及局部返修命令。片头文本和读法以[片头合同](references/intro-contract.json)为准。镜头动效需要实现参考时查 video-shotcraft。
 - [交付操作](references/delivery-and-publishing.md)管理打包、真实接收验证及回执。历史平台查[旧交付经验](references/delivery-history.md)。

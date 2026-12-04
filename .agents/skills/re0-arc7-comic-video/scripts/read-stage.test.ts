@@ -133,7 +133,7 @@ test('recent production regressions are addressed before delivery in the default
       /最终采用版记录镜号或时间点/, /回查全部相关位置/, /可见图形核右侧与底部的留边/,
       /最终 AAC 连听前一句和目标句/,
     ],
-    package: [/实际出现的曲目和音效.*ZIP 内文案/, /最终分镜稿\.pdf.*逐镜图文、动作或运镜说明/],
+    package: [/实际出现的曲目和音效.*ZIP 内文案/, /最终分镜稿\.pdf.*逐镜图文、动作或运镜说明/, /核页眉页脚的采用版本/, /核嵌入彩图的像素尺寸/],
     covers: [/题字从本节角色或场景取色/, /字形与底图的明暗对比/],
     delivery: [/打开 ZIP 内的发布文案，用最终混音清单核必要署名/],
   };
@@ -156,6 +156,20 @@ test('each production risk adds only the requested lesson to the stage context',
     assert.deepEqual(lessons.map(s => s.topic), [topic]);
     assert.ok(result.text.includes(`## ${topic}\n`), risk);
     assert.ok(!result.sections.some(s => s.file === 'confirmed-cases.md'), risk);
+  }
+});
+test('routes flashback sources, handoff poses and recurring name repairs to their working contexts', async () => {
+  const continuity = await buildContext('storyboard', { risks: ['continuity'] });
+  assert.match(continuity.text, /从对应的最终发布分镜提取内嵌图/);
+  const action = await buildContext('storyboard', { risks: ['action'] });
+  assert.match(action.text, /两人共担重量和接方托稳/);
+  const seams = await buildContext('review', { risks: ['seams'] });
+  assert.match(seams.text, /首帧与实音、字幕/);
+
+  for (const context of [await buildContext('voice', { repair: true }), await buildLesson('pronunciation')]) {
+    assert.match(context.text, /拟保留原音的位置/);
+    assert.match(context.text, /波形相关.*预期位置/);
+    assert.match(context.text, /实际听辨分别记录/);
   }
 });
 test('section boundaries exclude later topics; missing routing keys fail loudly', async () => {

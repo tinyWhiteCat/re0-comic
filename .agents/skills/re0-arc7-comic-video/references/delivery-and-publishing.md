@@ -4,8 +4,8 @@
 
 ## 打包
 
-1. 按 `current-video.json` 和 `current-materials.json` 找到采用文件。尚未登记的产物查本轮清单。由 `current-storyboard.json`、成片采用记录和批准记录定位本片使用的完整分镜稿。把对应 PDF 放进 ZIP，命名为 `最终分镜稿.pdf`。成片采用了后修图或镜内动作时，用渲染清单定位受影响页，以采用图或最能交代动作的无字帧更新。只有网页稿时，从获批版本导出完整 PDF 并逐页核对。登记分镜版本、批准依据和 PDF 的 SHA-256。人工核 B站标题、简介、tags、必要署名和封面。 [第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿)
-2. 新建或拟复用的发布包从仓库根目录运行以下只读检查。命令依赖 `unzip`，核 ZIP 条目、CRC、封面尺寸、文案编码及 YouTube 残留和 PDF 文件头。另打开包内 PDF 核正文完整，确认其 SHA-256 与采用 PDF 一致。归档采用包路径、版本、字节数、SHA-256 和结果。
+1. 按 `current-video.json` 和 `current-materials.json` 找到采用文件。尚未登记的产物查本轮清单。由 `current-storyboard.json`、成片采用记录和批准记录定位本片使用的完整分镜稿。把对应 PDF 放进 ZIP，命名为 `最终分镜稿.pdf`。成片采用了后修图或镜内动作时，用渲染清单定位受影响页，以采用图或最能交代动作的无字帧更新。只有网页稿、审稿图缩过尺寸或页脚仍写「待确认」时，保留获批稿，从成片采用图导出发布 PDF，标明实际采用版本。登记批准依据和发布 PDF 的 SHA-256。另有获批 PDF 时保留其哈希。人工核 B站标题、简介、tags、必要署名和封面。 [第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿)
+2. 新建或拟复用的发布包从仓库根目录运行以下只读检查。命令依赖 `unzip`，核 ZIP 条目、CRC、封面尺寸、文案编码及 YouTube 残留和 PDF 文件头。从 ZIP 打开最终分镜稿，核页眉页脚的采用版本、逐镜图文与页序。用 PDF 图像清单核嵌入彩图的像素尺寸，与对应采用图比对，再将包内 PDF 的 SHA-256 与发布稿核对。归档采用包路径、版本、字节数、SHA-256 和结果。 [第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
 
    ```bash
    npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts "<发布包.zip>"
