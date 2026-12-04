@@ -85,10 +85,29 @@ test('reports lateral alignment, shifted positions, asymmetric margins and movin
   assert.match(issues[0]!.message, /水平居中/);
   assert.match(issues[1]!.message, /1020.*960/);
   assert.match(issues[2]!.message, /1060.*960/);
-  assert.match(issues[3]!.message, /下半部/);
+  assert.match(issues[3]!.message, /底部字幕区域/);
   assert.match(issues[4]!.message, /移动锚点/);
   assert.match(issues[5]!.message, /滚动效果/);
   assert.ok(issues.every(issue => issue.file === file && issue.line));
+});
+
+test('rejects fixed bilingual anchors that are centered horizontally but too high for the bottom band', async context => {
+  const save = await fixture(context);
+  const slightlyLow = await save('slightly-below-center', ass([
+    dialogue('Chinese', '{\\pos(960,648)}位置固定'),
+    dialogue('English', '{\\pos(960,654)}Fixed position'),
+    dialogue('Chinese', '{\\pos(960,648)}下一句', 2),
+    dialogue('English', '{\\pos(960,654)}Next line', 2),
+  ]));
+  const lowerButOutside = await save('above-bottom-band-720p', ass([
+    dialogue('Chinese', '沿用默认边距'),
+    dialogue('English', 'Default margin'),
+  ], ['Chinese,2,40,40,170', 'English,8,40,40,555'], 1280, 720));
+  const report = await checkCaptionLayout([slightlyLow, lowerButOutside]);
+  assert.equal(report.passed, false);
+  assert.equal(report.issues.length, 6);
+  assert.ok(report.issues.every(issue => /底部字幕区域/.test(issue.message)));
+  assert.deepEqual(report.captions, { chinese: 3, english: 3 });
 });
 
 test('detects changing vertical anchors across actual clip files while allowing two fixed English rows', async context => {
@@ -138,16 +157,16 @@ test('flags clear row inversion and stacked split rows while allowing bottom and
   const save = await fixture(context);
   const file = await save('inverted', ass([
     dialogue('Chinese', '{\\an2\\pos(960,1000)}字幕'),
-    dialogue('English', '{\\an8\\pos(960,800)}First row'),
-    dialogue('English', '{\\an8\\pos(960,800)}Second row at the same anchor'),
+    dialogue('English', '{\\an8\\pos(960,865)}First row'),
+    dialogue('English', '{\\an8\\pos(960,865)}Second row at the same anchor'),
   ]));
   assert.deepEqual((await checkCaptionLayout([file])).issues.map(issue => issue.message), [
     '同一字幕时段的英文行使用了同一锚点。',
     '此字幕时段英文整体明显高于中文。',
   ]);
   const valid = await save('valid', ass([
-    dialogue('Chinese', '{\\an2\\pos(960,770)}随构图使用的统一位置'),
-    dialogue('English', '{\\an8\\pos(960,780)}English starts below the Chinese baseline'),
+    dialogue('Chinese', '{\\an2\\pos(960,864)}位于底部区域的固定字幕'),
+    dialogue('English', '{\\an8\\pos(960,878)}English starts below the Chinese baseline'),
   ]));
   assert.equal((await checkCaptionLayout([valid])).passed, true);
 });

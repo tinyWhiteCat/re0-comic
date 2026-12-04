@@ -59,6 +59,8 @@ Make reasonable, reversible assumptions when they let you move the task forward 
 
 ## 视频交付偏好
 
+成片的双语台词始终固定在屏幕正下方，水平居中。中文在上，英文在下，英文换行时只启用固定的第二行。字幕采用镂空排版，无底栏。字形可以局部叠在人物或道具上，只要台词和动作都看得清，就保留原构图。
+
 生产视频前，先生成完整分镜稿（按顺序编号的彩色分镜图、逐镜解说台词、动作或运镜说明、转场及预计时长）并交给用户确认。只有用户明确确认当前版本后，才开始正式配音、混音和视频渲染；初始制作请求、沉默或 Agent 自查通过不能代替分镜确认。记录确认版本与范围，已有同版本确认不重复询问。剧情、镜头顺序、主要画面或台词含义有实质改动时，重新确认受影响内容；小范围读音或编码修复按用户指令执行。
 
 完整制作按技能[默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)准备视频与发布素材。视频通过 Wormhole，实际匿名下载并核对 SHA-256 后在聊天中给完整链接。素材通过 Gmail 发到已授权的收件范围，附件为已检查的默认发布 ZIP，按真实回执记录发送结果。局部制作按本轮范围执行，同包已有接受回执直接引用。打包、渠道与版本规则见[交付操作](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)，先前平台见[历史交付经验](.agents/skills/re0-arc7-comic-video/references/delivery-history.md)。

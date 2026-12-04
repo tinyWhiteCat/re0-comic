@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "collection": "chapter07-section42-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section42",
+    "storyboardVersion": "storyboard-v5",
+    "videoVersion": "video-v2",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section42/storyboard-v5.json",
+    "storyboardSha256": "24fb39658fb93baa65b9b32a4ae041362b085a723e22f86650d5144602ae5b19",
+    "assetManifest": "data/productions/chapter070/section42/storyboard-v5-review/image-manifest.json",
+    "assetManifestSha256": "bb83340753fe60dfb6930605dd0eae7490da55cc136139e0e709f8783b512d9e",
+    "approval": "data/productions/chapter070/section42/video-v1/storyboard-approval.json",
+    "approvalSha256": "b48d8d4c64082500840e216237da8df6901e84b6d6c2b151fa96b5a23988bcb5",
+    "renderManifest": "data/productions/chapter070/section42/video-v2/visuals/manifest.json",
+    "renderManifestSha256": "d08a363989d13af7c26d0b8f0ffd0f6f6ee19d6a3b58fff87349e0bd71956278",
+    "renderVerification": "data/productions/chapter070/section42/video-v2/master/final-review.json",
+    "renderVerificationSha256": "7bfa514304242a8a24db6edb2d70739660fd3f9807077b04202f37df7e986126",
+    "videoFile": "data/productions/chapter070/section42/video-v2/re0-arc7-42-野心之兽-修订版.mp4",
+    "videoSha256": "da5a020d8d6db1ccbfdcd2a76b80b2a535334fd153c23e33392bf20cab0675fe"
+  },
+  "registration": {
+    "date": "2026-12-04",
+    "scope": "visual-reuse",
+    "storyboardReviewStatusAtRegistration": "user-approved",
+    "archivedFrameCount": 1,
+    "preservation": "按 V5 审稿图单和成片 V2 渲染清单核对第 24 镜，以无字 PNG 原字节入库。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v5",
+    "videoVersion": "video-v2",
+    "scope": "第 42 节末镜至第 43 节起居室谈话续场。",
+    "continuityNote": "奥尔巴特两手空着，茶杯留在边几，左侧来光。第 43 节开头昴重复听到的话，老人收住笑意，露出疑惑。埃布尔已经起身，塔莉塔仍举弓。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v5-shot-24",
+      "title": "奥尔巴特提出追逐游戏",
+      "category": "continuity",
+      "image": "sheets/storyboard-v5-shot-24.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1795320,
+      "sha256": "ee9e2a0bb544a52963421b27a86e54b9fd7e45a46f2b2f808cc18f1c4b053a83",
+      "rgbaSha256": "d98a2b7b7ca8f7fcb136c45ed9a877f5101dd7cb77e3981b2f5dffce71a15206",
+      "inputSha256": "ee9e2a0bb544a52963421b27a86e54b9fd7e45a46f2b2f808cc18f1c4b053a83",
+      "sourceFile": "data/productions/chapter070/section42/work/v3/candidates/shot-24-r2.png",
+      "sourceFrameIds": [
+        "24"
+      ],
+      "sourceShotId": "24",
+      "inVideo": {
+        "shotId": "shot-24",
+        "startFrame": 7673,
+        "outroStartFrame": 7799,
+        "endFrameExclusive": 7877
+      },
+      "use": "核对奥尔巴特空手摊掌、灰绿沙发、左侧窗光和边几上空杯的位置。"
+    }
+  ]
+}

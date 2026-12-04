@@ -24,6 +24,9 @@ const defaultStyleFields = 'name,fontname,fontsize,primarycolour,secondarycolour
 const defaultEventFields = 'layer,start,end,style,name,marginl,marginr,marginv,effect,text'.split(',');
 const legacyAlignment: Record<number, number> = { 1: 1, 2: 2, 3: 3, 5: 7, 6: 8, 7: 9, 9: 4, 10: 5, 11: 6 };
 const precision = 0.5;
+// The 1080p reference anchors sit near 88% of the picture height.
+// Use a relative bottom band for fixed anchors at different output resolutions.
+const bottomCaptionRegionStart = 0.8;
 
 function fields(value: string): string[] {
   return value.split(',').map(item => item.trim().toLowerCase());
@@ -163,8 +166,11 @@ function parseAss(input: string, file: string, styles: Map<string, Language>) {
       continue;
     }
     const { y, alignment } = position;
-    if (y <= height / 2 || y > height || (alignment !== 2 && y === height)) {
-      issues.push({ ...issue, message: `字幕纵向锚点 ${y} 不在画面下半部。` });
+    if (y < height * bottomCaptionRegionStart || y > height || (alignment !== 2 && y === height)) {
+      issues.push({
+        ...issue,
+        message: `字幕纵向锚点 ${y} 超出画面底部字幕区域（从画面高度的 ${bottomCaptionRegionStart * 100}% 到底边）。`,
+      });
       continue;
     }
     anchors.push({
@@ -273,7 +279,7 @@ const usage = `用法
 传入同一成片实际烧录的 ASS，含 UTF-8 V4+ 样式及明确的 PlayResX、PlayResY。
 默认核验 Chinese 和 English。样式参数可重复指定，替换该语言的默认名称。其他样式和注释跳过。
 整组需同时有中文和英文。单个无对白文件可随其他 ASS 检查，整组有意无字幕时用 --allow-empty。
-核对水平居中和固定纵锚，筛查锚点明显偏高或超出画幅。同一时段的英文分行须使用不同的锚点。
+核对水平居中和固定纵锚。按 PlayResY 检查锚点是否位于画幅底部（从高度的 ${bottomCaptionRegionStart * 100}% 到底边）。同一时段的英文分行须使用不同的锚点。
 涵盖默认样式、边距覆盖和常用位置标签。实际字形、上下间距、遮挡及翻译完整性另看成片。`;
 
 async function main(args: string[]): Promise<void> {

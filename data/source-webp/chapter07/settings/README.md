@@ -31,5 +31,6 @@
 | 第40节登场人物 | [人物设定](episodes/section40/README.md) · [资产清单](episodes/section40/manifest.json) | 8 位入画人物、10 套造型。按成片采用的 V11 核对客栈便服、幼年体态、旧伤、蒙面和第 16 镜的回忆形态。 |
 | 第40节末镜 | [这样还算数吗](episodes/section40/sheets/storyboard-v11-shot-27.png) | 成片 V4 采用的分镜 V11 第 27 镜无字原图，1672 × 941。昴关好走廊门，转身向屋内同伴摊手。第 41 节续场可参考浅米系带衫、深褐裤、浅布袜，以及右侧闭合的双铁箍门、铁环和斜入的晨光。 |
 | 第41节末镜 | [谁想喝茶](episodes/section41/sheets/storyboard-v6-shot-20.png) | 成片 V2 第 20 镜复用分镜 V6 第 04 镜的无字原图，1672 × 941。奥尔巴特在画右持杯，塔莉塔放低长弓，米迪娅姆抱着路伊。第42节续接时参考左侧窗光、灰绿沙发、东门及人物站位。 |
+| 第42节末镜 | [奥尔巴特提出追逐游戏](episodes/section42/sheets/storyboard-v5-shot-24.png) · [第43节续接](episodes/section42/README.md#第43节续接) · [资产清单](episodes/section42/manifest.json) | 成片 V2 采用的分镜 V5 第 24 镜无字原图，1672 × 941。续接时参考奥尔巴特的空手、灰绿沙发、左侧窗光和边几上的空杯。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
