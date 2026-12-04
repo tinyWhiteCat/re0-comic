@@ -69,6 +69,8 @@ test('risk lookup and repair are opt-in and deduplicated', async () => {
   assert.equal(r.sections.filter(s => s.topic === '版本与依据').length, 1);
   assert.equal(r.sections.filter(s => s.topic === '跨镜道具与场景连续性').length, 1);
   assert.equal(r.sections.filter(s => s.topic === '变更影响').length, 1);
+  assert.match(r.text, /持续受力.*落定/);
+  assert.match(r.text, /状态结束或转入下一状态/);
 });
 test('scene construction guidance loads only when the scene risk is selected', async () => {
   const topic = '按需场景构建';
@@ -112,6 +114,7 @@ test('recent production regressions are addressed before delivery in the default
   const checks = {
     plan: [
       /尾帧、本节首帧和动作完成帧/, /俯视图.*正反打/, /尚未到场.*定妆插画.*切回现场/,
+      /查前节其他采用图/, /正式参考后，回查.*补定内容/,
       /有动作时.*起势、触发、可见变化和收势/, /无镜内动作时写运镜的起始构图.*方向、焦点、到位构图和停留/,
     ],
     storyboard: [
@@ -119,17 +122,19 @@ test('recent production regressions are addressed before delivery in the default
       /全程固定在画面底部正中/, /首版预览就叠本镜中英台词/, /后排人物逐人核手脚/, /原图透明通道/,
       /逐镜写 `frameDescription`，在交审的分镜稿里与同镜彩图、解说并列展示/,
       /逐镜核彩图旁的「镜内动作」或「运镜」说明完整可见/,
+      /原座、墙边或落点仍在画内/, /随裁切出画/,
     ],
     voice: [/以批准文稿列出每一处/, /自然连读/, /九神将.*jiàng/, /叠词逐个核音节/, /和前一句连听/],
     alignment: [/全程固定在画面底部正中/],
     visuals: [/同机位子分镜只替换变化区域/, /所有子分镜切换/, /虚化补边/, /烟雾单独/, /全程固定在画面底部正中/],
     sound: [/燃料和声音任务明确/, /关键命中前后与切黑接点/],
-    render: [/每条中英文字幕的实际对齐方式和横坐标/, /实际送入滤镜的 ASS 文件/, /check-caption-layout\.ts/],
+    render: [/每条中英文字幕的实际对齐方式和横坐标/, /实际送入滤镜的 ASS 文件/, /check-caption-layout\.ts/, /时间线实际读取的图源与获批清单/],
     review: [
       /最终采用版记录镜号或时间点/, /回查全部相关位置/, /可见图形核右侧与底部的留边/,
       /最终 AAC 连听前一句和目标句/,
     ],
     package: [/实际出现的曲目和音效.*ZIP 内文案/, /最终分镜稿\.pdf.*逐镜图文、动作或运镜说明/],
+    covers: [/题字从本节角色或场景取色/, /字形与底图的明暗对比/],
     delivery: [/打开 ZIP 内的发布文案，用最终混音清单核必要署名/],
   };
   for (const [stage, patterns] of Object.entries(checks)) {
