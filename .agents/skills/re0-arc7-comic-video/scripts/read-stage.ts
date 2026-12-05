@@ -12,7 +12,7 @@ export const routes: Record<string, Route> = {
   sound: { defaults: ['配乐音效', '人声处理'], docs: [['execution.md', ['声音时间线']], ['quality-checklist.md', ['音效选材与混音']], ['delivery-and-publishing.md', ['短样交付']]], style: { rows: ['已确认音色'], sections: ['场景配乐', '声音：保留已确认自然说话方式'] } },
   render: { defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'], docs: [['quality-checklist.md', ['渲染前核对', '音效选材与混音', '成片终检']]] },
   review: { defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'], docs: [['quality-checklist.md', ['成片终检', '音效选材与混音']], ['execution.md', ['证据复用与交接']]] },
-  covers: { defaults: ['封面与简介'], docs: [['quality-checklist.md', ['封面与简介']]], style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] } },
+  covers: { defaults: ['封面与简介', '封面节号'], docs: [['quality-checklist.md', ['封面与简介']]], style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] } },
   package: { defaults: ['交付', '封面与简介'], docs: [['quality-checklist.md', ['打包与交付']], ['delivery-and-publishing.md', ['打包']]] },
   delivery: { defaults: ['交付', '封面与简介'], docs: [['delivery-and-publishing.md', ['短样交付', '上传与核验', '仅素材邮件', '完成交付']]] },
 };
@@ -39,6 +39,20 @@ const lessons: Record<string, Route> = {
   outro: { defaults: ['片尾'], docs: [['style-reference.md', ['片尾放置与抽查']]] },
   covers: { defaults: ['封面与简介'], docs: [['production-lessons.md', ['封面悬念与整套题字']]] },
 };
+const roles: Record<string, string> = {
+  source: '原著核对',
+  continuity: '人物与场景',
+  dialogue: '口播改写',
+  boards: '分镜绘制',
+  'hands-props': '手势与持物',
+  timing: '动作与实音',
+  motion: '运镜',
+  sound: '配音与混音',
+  'cut-review': '成片复核',
+  cover: '封面制作',
+  'cover-review': '封面复核',
+  release: '发布素材核对',
+};
 export function section(text: string, heading: string) {
   const lines = text.split('\n'), start = lines.indexOf('## ' + heading);
   if (start < 0) throw Error(`Missing section: ${heading}`);
@@ -57,16 +71,20 @@ export async function buildContext(stage: string, options: { risks?: string[]; r
 }
 export async function buildLesson(topic: string) {
   if (!Object.hasOwn(lessons, topic)) throw Error(`Unknown lesson: ${topic}`);
-  return buildSelection(topic, lessons[topic], { lesson: true });
+  return buildSelection(topic, lessons[topic], { mode: 'lesson' });
 }
-async function buildSelection(stage: string, route: Route, options: { risks?: string[]; repair?: boolean; lesson?: boolean }) {
+export async function buildRole(role: string) {
+  if (!Object.hasOwn(roles, role)) throw Error(`Unknown role: ${role}`);
+  return buildSelection(role, { defaults: [], docs: [['agent-work.md', ['任务交接', roles[role]]]] }, { mode: 'role' });
+}
+async function buildSelection(stage: string, route: Route, options: { risks?: string[]; repair?: boolean; mode?: 'lesson' | 'role' }) {
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
   const cache = new Map<string, Promise<string>>();
   const load = (name: string) => { if (!cache.has(name)) cache.set(name, readFile(path.join(root, 'references', name), 'utf8')); return cache.get(name)!; };
   const chunks: Array<{ file: string; topic: string; text: string }> = [];
   const add = (file: string, topic: string, text: string) => { if (!chunks.some(c => c.file === file && c.topic === topic)) chunks.push({ file, topic, text }); };
-  if (route.defaults.length) add('production-defaults.md', options.lesson ? '适用规格' : '本阶段规格', tableRows(await load('production-defaults.md'), route.defaults));
+  if (route.defaults.length) add('production-defaults.md', options.mode === 'lesson' ? '适用规格' : '本阶段规格', tableRows(await load('production-defaults.md'), route.defaults));
   for (const [file, topics] of route.docs) for (const topic of topics) add(file, topic, section(await load(file), topic));
   if (route.style) {
     const text = await load('style-reference.md');
@@ -82,21 +100,22 @@ async function buildSelection(stage: string, route: Route, options: { risks?: st
     add(file, topic, section(text, topic));
   }
   if (options.repair) for (const topic of ['变更影响', '证据复用与交接']) add('execution.md', topic, section(await load('execution.md'), topic));
-  const heading = options.lesson ? '制作心得' : '当前阶段';
+  const heading = { stage: '当前阶段', lesson: '制作心得', role: '制作分工' }[options.mode ?? 'stage'];
   const text = `# ${heading}：${stage}\n\n以下只摘取选定资料；并非独立批准或语义验收。原著/原画仍须实际查看。已读且未变的内容复用，失败才展开相关日志。\n\n` + chunks.map(c => `来源：references/${c.file} · ${c.topic}\n\n${c.text}`).join('\n\n');
   return { stage, bytes: Buffer.byteLength(text), text, sections: chunks.map(({ file, topic, text }) => ({ file, topic, bytes: Buffer.byteLength(text) })) };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), stage = args.shift();
-  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean) => {
-    console.log(stats ? JSON.stringify({ stage: result.stage, bytes: result.bytes, sections: result.sections }, null, 2) : result.text);
+  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean, key: 'stage' | 'role' = 'stage') => {
+    console.log(stats ? JSON.stringify({ [key]: result.stage, bytes: result.bytes, sections: result.sections }, null, 2) : result.text);
   };
   const fail = (error: unknown) => { console.error(String(error)); process.exitCode = 1; };
-  if (stage === '--lesson') {
+  if (stage === '--lesson' || stage === '--role') {
     const [topic, flag, ...extra] = args;
-    if (!topic || (flag && flag !== '--stats') || extra.length) fail(Error('Use --lesson TOPIC [--stats]'));
-    else buildLesson(topic).then(result => show(result, flag === '--stats')).catch(fail);
-  } else if (!stage || stage === '--help') console.log(`Usage: read-stage.ts STAGE [--risk TOPIC]... [--repair] [--stats]\n       read-stage.ts --lesson TOPIC [--stats]\nLessons: ${Object.keys(lessons).join(', ')}\nStages: ${Object.keys(routes).join(', ')}\nRisk topics: ${Object.keys(risks).join(', ')}\nOutputs only selected rules. --stats reports bytes/sections without loading content into the conversation; not a token meter.`);
+    const roleMode = stage === '--role';
+    if (!topic || (flag && flag !== '--stats') || extra.length) fail(Error(`Use ${stage} ${roleMode ? 'ROLE' : 'TOPIC'} [--stats]`));
+    else (roleMode ? buildRole : buildLesson)(topic).then(result => show(result, flag === '--stats', roleMode ? 'role' : 'stage')).catch(fail);
+  } else if (!stage || stage === '--help') console.log(`Usage: read-stage.ts STAGE [--risk TOPIC]... [--repair] [--stats]\n       read-stage.ts --lesson TOPIC [--stats]\n       read-stage.ts --role ROLE [--stats]\nLessons: ${Object.keys(lessons).join(', ')}\nRoles: ${Object.keys(roles).join(', ')}\nStages: ${Object.keys(routes).join(', ')}\nRisk topics: ${Object.keys(risks).join(', ')}\nOutputs only selected rules. --stats reports bytes/sections without loading content into the conversation; not a token meter.`);
   else {
     const selected: string[] = []; let repair = false, stats = false, error = '';
     while (args.length) { const a = args.shift(); if (a === '--risk' && args[0] && !args[0].startsWith('--')) selected.push(args.shift()!); else if (a === '--repair') repair = true; else if (a === '--stats') stats = true; else { error = `Invalid argument: ${a}`; break; } }

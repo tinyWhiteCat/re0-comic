@@ -12,13 +12,13 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 1. 读本节 `production-state.json` 及适用的 `current-storyboard.json`、`current-video.json`、`current-materials.json`。缺指针时沿采用清单或回执追溯文件，如实记录缺失的证据。新节按需初始化。[状态工具](references/state-tool.md)
 2. 策划时通读目标原著和必要前文，按 `source/novel/chapter070/` 定节号。实看当期设定集及续场采用图，为同场镜头先定共用的场景设计，再按场景派工。版本、镜号和取景约束记入任务摘要。 [场景设计](references/execution.md#场景设计) · [设定集](../../../data/source-webp/chapter07/settings/README.md) · [任务摘要](templates/episode-brief.md)
 3. 每阶段开工运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts <阶段>`。返修加 `--repair`，按风险加 `--risk`，用 `--stats` 看载入范围。续做或同步代码后先核版本。
-   复杂分镜和多镜返修开工时主动指派多名子 Agent，让独立的场景或完整动作段并行。主 Agent 统一参考、镜号和前后接点，安排独立复核。 [分段制作](references/execution.md#长分镜的分段制作)
+   完整制作按[阶段分工表](references/agent-work.md#按阶段派工)启用子 Agent，从原著、设定和台词分开做起，再按完整动作段出图。每人用 `read-stage.ts --role <职责>` 只取本岗说明，主 Agent 给出采用版本、相关实图或实音、镜号和接点。成片与封面交另一人看实际导出。单项返修只派受影响的工作。 [任务交接](references/agent-work.md#任务交接)
 4. 正式配音前取得当前完整分镜的明确确认。复用同版同范围的批准，实质改动重审受影响部分。已有阶段先 `check`，需要制作时 `run`，验收后 `freeze`。[阶段依赖](references/execution.md#阶段依赖) · [变更影响](references/execution.md#变更影响)
 5. 把采用文件、变化范围、阻塞项及证据留在本节记录。原音、成片和私有回执留在 `data/productions/chapter070/`。按[新设定入库](references/source-fidelity.md#新设定入库)整理本节新增设定并交接提交。跨节可用的工具和检查方法接入技能的对应阶段。各节症状、具体修法和复验结果补入[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)，优先续写同类条目。
 
 ## 按问题取用
 
-`--risk` 可重复传入。单查制作方法用 `read-stage.ts --lesson <主题>`，完整参数见 `read-stage.ts --help`。
+`--risk` 可重复传入。单查制作方法用 `read-stage.ts --lesson <主题>`。例如，核持弓和扶门的手势用 `read-stage.ts --role hands-props`，按实音核动作入点用 `read-stage.ts --role timing`。全部职责见 `read-stage.ts --help`。
 
 | 遇到的问题 | 参数示例 |
 | --- | --- |

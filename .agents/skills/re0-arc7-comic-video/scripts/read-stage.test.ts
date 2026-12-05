@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildContext, buildLesson, routes, section } from './read-stage.js';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildContext, buildLesson, buildRole, routes, section } from './read-stage.js';
 test('every route resolves real headings and stays within a bounded context size', async () => {
   for (const stage of Object.keys(routes)) {
     const result = await buildContext(stage); assert.ok(result.bytes < 16000, `${stage}: ${result.bytes}`);
@@ -59,6 +61,8 @@ test('stage-specific production rules stay at their entry points', async () => {
       assert.equal(count, stage === owner ? 1 : 0, `${stage}: ${topic}`);
     }
     if (stage === 'plan') assert.doesNotMatch(context.text, /\| 封面与简介 \|/);
+    assert.equal(context.text.includes('| 封面节号 |'), stage === 'covers', stage);
+    if (stage === 'covers') assert.match(context.text, /两种比例的封面都在右上角醒目显示原著节号数字/);
   }
 });
 test('risk lookup and repair are opt-in and deduplicated', async () => {
@@ -135,7 +139,7 @@ test('recent production regressions are addressed before delivery in the default
       /最终 AAC 连听前一句和目标句/,
     ],
     package: [/实际出现的曲目和音效.*ZIP 内文案/, /最终分镜稿\.pdf.*逐镜图文、动作或运镜说明/, /核页眉页脚的采用版本/, /核嵌入彩图的像素尺寸/],
-    covers: [/题字从本节角色或场景取色/, /字形与底图的明暗对比/],
+    covers: [/封面都标明「原著解说」/, /题字从本节角色或场景取色/, /字形与底图的明暗对比/],
     delivery: [/打开 ZIP 内的发布文案，用最终混音清单核必要署名/],
   };
   for (const [stage, patterns] of Object.entries(checks)) {
@@ -197,4 +201,75 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
     assert.ok(result.sections.some(s => s.topic.includes(heading)), topic);
   }
   await assert.rejects(buildLesson('toString'), /Unknown lesson/);
+});
+
+test('each role loads its own guidance and the shared handoff only', async () => {
+  const roles = {
+    source: '原著核对',
+    continuity: '人物与场景',
+    dialogue: '口播改写',
+    boards: '分镜绘制',
+    'hands-props': '手势与持物',
+    timing: '动作与实音',
+    motion: '运镜',
+    sound: '配音与混音',
+    'cut-review': '成片复核',
+    cover: '封面制作',
+    'cover-review': '封面复核',
+    release: '发布素材核对',
+  };
+  for (const [role, heading] of Object.entries(roles)) {
+    const result = await buildRole(role);
+    assert.ok(result.text.startsWith(`# 制作分工：${role}\n`), role);
+    assert.deepEqual(result.text.split('\n').filter(line => line.startsWith('## ')), ['## 任务交接', `## ${heading}`], role);
+    assert.deepEqual(result.sections.map(({ file, topic }) => [file, topic]), [
+      ['agent-work.md', '任务交接'], ['agent-work.md', heading],
+    ], role);
+    assert.equal(result.bytes, Buffer.byteLength(result.text), role);
+    assert.ok(result.bytes < 4000, `${role}: ${result.bytes} bytes`);
+  }
+  await assert.rejects(buildRole('toString'), /Unknown role: toString/);
+});
+
+const cliScript = fileURLToPath(new URL('./read-stage.ts', import.meta.url));
+const cli = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', cliScript, ...args], { encoding: 'utf8' });
+
+test('the role CLI reports its scope without changing stage or lesson statistics', async () => {
+  const help = cli('--help');
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /--role ROLE \[--stats\]/);
+  assert.match(help.stdout, /^Roles: .*hands-props.*cover-review.*release$/m);
+
+  const role = cli('--role', 'sound');
+  assert.equal(role.status, 0, role.stderr);
+  const expected = await buildRole('sound');
+  assert.equal(role.stdout.trimEnd(), expected.text);
+
+  const stats = cli('--role', 'sound', '--stats');
+  assert.equal(stats.status, 0, stats.stderr);
+  assert.deepEqual(JSON.parse(stats.stdout), { role: 'sound', bytes: expected.bytes, sections: expected.sections });
+
+  for (const args of [['sound', '--stats'], ['--lesson', 'sound', '--stats']]) {
+    const result = cli(...args);
+    assert.equal(result.status, 0, result.stderr);
+    const output = JSON.parse(result.stdout);
+    assert.equal(output.stage, 'sound');
+    assert.ok(!output.sections.some(({ file }: { file: string }) => file === 'agent-work.md'));
+  }
+});
+
+test('the role CLI rejects unknown roles and flags from the stage and lesson modes', () => {
+  const invalid = [
+    { args: ['--role'], error: /Use --role ROLE/ },
+    { args: ['--role', 'unknown', '--stats'], error: /Unknown role: unknown/ },
+    { args: ['--role', 'source', '--risk', 'scene'], error: /Use --role ROLE/ },
+    { args: ['--role', 'source', '--repair'], error: /Use --role ROLE/ },
+    { args: ['--role', 'source', '--lesson', 'sound'], error: /Use --role ROLE/ },
+  ];
+  for (const { args, error } of invalid) {
+    const result = cli(...args);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
 });
