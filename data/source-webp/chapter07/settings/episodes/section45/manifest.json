@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "collection": "chapter07-section45-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section45",
+    "storyboardVersion": "storyboard-v7",
+    "videoVersion": "video-v2",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section45/storyboard-v7/storyboard.json",
+    "storyboardSha256": "47dffec12c5db6a6af024b94da53ff2ed178f643a2aecfa3cae8d0a3f6413412",
+    "approval": "data/productions/chapter070/section45/storyboard-v7/qa/approval.json",
+    "approvalSha256": "1682354ef80ed82e923195ba60db490d946adc9180670c7e1904c68915344eaa",
+    "renderManifest": "data/productions/chapter070/section45/video-v2/render-manifest.json",
+    "renderManifestSha256": "c1f05398a0e561039c9c258ff712cdd8c35c0314c5700f5a57174375b1e265b3",
+    "timeline": "data/productions/chapter070/section45/video-v2/timeline.json",
+    "timelineSha256": "e8327ba1943446e4f3dcf3c80da5d8b53b9112b75ffe1d96f25aa6e167957c8f",
+    "videoFile": "data/productions/chapter070/section45/video-v2/RE0-empire-45-v2.mp4",
+    "videoSha256": "919e91b3b75f431f9521174c2f75ffdd0c60734266387ba5240fb7b3ef2c897c"
+  },
+  "registration": {
+    "date": "2026-12-06",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V2 采用的 V7 第19镜无字 PNG。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v7",
+    "videoVersion": "video-v2",
+    "scope": "第45节魔都街景末镜。",
+    "continuityNote": "后巷的石阶沿透视线向下，左边是木架和檐下的暖光，右边的瓦屋与木架一路伸向远处。远处山坡上是红琉璃城。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v7-shot-19",
+      "title": "魔都街巷远望红琉璃城",
+      "category": "continuity",
+      "image": "sheets/storyboard-v7-shot-19.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 3177301,
+      "sha256": "2cab10f66e9fa8c196dba6538eabe131fcc3738cf1627de1e565b941f5903fde",
+      "rgbaSha256": "40a7e51a24ca2c8463801d837755acc85cfb0afa4a1ce52c4cab172a840389e1",
+      "inputSha256": "2cab10f66e9fa8c196dba6538eabe131fcc3738cf1627de1e565b941f5903fde",
+      "sourceFile": "data/productions/chapter070/section45/storyboard-v7/frames/19.png",
+      "sourceShotId": "19",
+      "inVideo": {
+        "shotId": "shot-19",
+        "startFrame": 8299,
+        "outroStartFrame": 8731,
+        "endFrameExclusive": 8779
+      },
+      "use": "后巷的石阶沿透视线向下，左边是木架和檐下的暖光，右边的瓦屋与木架一路伸向远处。远处山坡上是红琉璃城。"
+    }
+  ]
+}

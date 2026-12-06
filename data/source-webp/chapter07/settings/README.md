@@ -34,5 +34,6 @@
 | 第42节末镜 | [奥尔巴特提出追逐游戏](episodes/section42/sheets/storyboard-v5-shot-24.png) · [第43节续接](episodes/section42/README.md#第43节续接) · [资产清单](episodes/section42/manifest.json) | 成片 V2 采用的分镜 V5 第 24 镜无字原图，1672 × 941。续接时参考奥尔巴特的空手、灰绿沙发、左侧窗光和边几上的空杯。 |
 | 第43节末镜 | [红光过后，回到客栈](episodes/section43/sheets/storyboard-v6-shot-21.png) | 成片 V2 采用的分镜 V6 第 21 镜无字原图，1672 × 941，与第 04 镜同图。第44节续接商定捉迷藏规则的客栈谈话时，参考奥尔巴特抬起的右手、灰绿沙发、左侧窗光和右侧边几上的空杯。 |
 | 第44节末镜 | [塔莉塔从后门窥探](episodes/section44/sheets/storyboard-v4-shot-21.png) · [资产清单](episodes/section44/manifest.json) | 成片 V3 采用分镜 V4 第 21 镜的右手修订无字原图，1672 × 941。第45节续接时参考塔莉塔的侧脸、扶在门缝右侧木边的右手和窄缝里的日光。 |
+| 第45节末镜 | [魔都街巷远望红琉璃城](episodes/section45/sheets/storyboard-v7-shot-19.png) · [资产清单](episodes/section45/manifest.json) | 成片 V2 采用分镜 V7 第19镜无字原图，1672 × 941。续场可参考魔都石阶、两侧木架、红瓦屋和山坡上的红琉璃城。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
