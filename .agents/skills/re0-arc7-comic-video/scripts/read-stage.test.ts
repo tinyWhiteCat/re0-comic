@@ -163,6 +163,23 @@ test('each production risk adds only the requested lesson to the stage context',
     assert.ok(!result.sections.some(s => s.file === 'confirmed-cases.md'), risk);
   }
 });
+test('section 46 checks reach the people making and reviewing the affected material', async () => {
+  const storyboard = await buildContext('storyboard');
+  assert.match(storyboard.text, /指定部位.*全节出场图/);
+  assert.match(storyboard.text, /藏身处.*最宽构图/);
+
+  const visuals = await buildContext('visuals', { risks: ['effects'] });
+  assert.match(visuals.text, /独立绘制的火形.*宽高比/);
+  assert.match(visuals.text, /掌缘.*焰根/);
+
+  const voice = await buildContext('voice');
+  assert.match(voice.text, /上一句收声.*下一句起音/);
+  const release = await buildContext('package');
+  assert.match(release.text, /末帧.*PDF 首末镜.*转场/);
+
+  const continuity = await buildRole('continuity');
+  assert.match(continuity.text, /造型参考.*出场镜号/);
+});
 test('routes flashback sources, handoff poses and recurring name repairs to their working contexts', async () => {
   const continuity = await buildContext('storyboard', { risks: ['continuity'] });
   assert.match(continuity.text, /从对应的最终发布分镜提取内嵌图/);

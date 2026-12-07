@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "collection": "chapter07-section46-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section46",
+    "storyboardVersion": "storyboard-v5",
+    "videoVersion": "video-v4",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section46/storyboard-v5/storyboard.json",
+    "storyboardSha256": "1285d1c94a30b2572e6604535ac9fb310b462aefe96a411ee29ecd45ec2e5386",
+    "approval": "data/productions/chapter070/section46/storyboard-v5/qa/user-approval.json",
+    "approvalSha256": "34aeb3072670b06ca87118893cf981371dba1876ff0e9a3a5dae894f1fac1ac0",
+    "renderManifest": "data/productions/chapter070/section46/video-v4/visuals/segments-manifest.json",
+    "renderManifestSha256": "6a622888b81cc8d84ead2e508fab0913882332a26d9ba3b5e53b6726c0678780",
+    "timeline": "data/productions/chapter070/section46/video-v3/timeline.json",
+    "timelineSha256": "255449e34773589f4bb8e306161219eeface170473c98be323d89d03ba1adea4",
+    "videoFile": "data/productions/chapter070/section46/video-v4/第46节《幼稚的匹夫之勇》_V4.mp4",
+    "videoSha256": "e1046812f41be2c5ca9c7b7eb05e83e0d9f2c08a44db2a878141eeefe7cfd68c"
+  },
+  "registration": {
+    "date": "2026-12-07",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V4 第24E镜采用的无字增强原图。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v5",
+    "videoVersion": "video-v4",
+    "scope": "第46节魔都街巷末镜。",
+    "continuityNote": "路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v5-shot-24E",
+      "title": "路伊朝街边摊架旋飞",
+      "category": "continuity",
+      "image": "sheets/storyboard-v5-shot-24E.png",
+      "mediaType": "image/png",
+      "width": 3340,
+      "height": 1882,
+      "bytes": 9595734,
+      "sha256": "60ecdef8ef6dbb3715930ad7486ac07c047baf0cb3e0924bb2ff60aff11274c7",
+      "rgbaSha256": "6f113087c100277aad55f39b0a6cf2f9bf4915a5ba57cc6ecccccddfb79053d8",
+      "inputSha256": "60ecdef8ef6dbb3715930ad7486ac07c047baf0cb3e0924bb2ff60aff11274c7",
+      "approvedOriginalSha256": "2c8fbaecba73447d53210ca0cfb3e5d39efc4ea8901090eec7c775e3e7f19259",
+      "sourceFile": "data/productions/chapter070/section46/video-v3/visuals/enhanced/24E.png",
+      "sourceShotId": "24E",
+      "inVideo": {
+        "shotId": "24",
+        "startFrame": 10364,
+        "outroStartFrame": 10431,
+        "endFrameExclusive": 10504
+      },
+      "use": "路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。"
+    }
+  ]
+}
