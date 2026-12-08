@@ -18,6 +18,7 @@ export const routes: Record<string, Route> = {
 };
 const risks: Record<string, [file: string, topic: string]> = {
   scene: ['execution.md', '按需场景构建'],
+  highlight: ['execution.md', '角色高光'],
   space: ['confirmed-cases.md', '家具背后与观察视线'],
   props: ['confirmed-cases.md', '刀、鞭与佩戴状态'],
   body: ['confirmed-cases.md', '身体受限与整体比例'],

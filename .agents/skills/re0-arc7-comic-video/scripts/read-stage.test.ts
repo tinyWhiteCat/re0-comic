@@ -106,6 +106,19 @@ test('scene construction guidance loads only when the scene risk is selected', a
   const combined = await buildContext('storyboard', { risks: ['parallel', 'scene'] });
   assert.deepEqual(combined.sections.slice(-2).map(s => s.topic), ['长分镜的分段制作', topic]);
 });
+test('planning and storyboard call out character highlights and load details on request', async () => {
+  for (const stage of ['plan', 'storyboard']) {
+    const base = await buildContext(stage);
+    assert.match(base.text, /策划选出\[角色高光\]/, stage);
+    assert.equal(base.sections.some(s => s.topic === '角色高光'), false, stage);
+
+    const selected = await buildContext(stage, { risks: ['highlight', 'highlight'] });
+    assert.equal(selected.sections.filter(s => s.topic === '角色高光').length, 1, stage);
+    assert.match(selected.text, /铺垫镜、关键触发、画面焦点及何时离开/, stage);
+  }
+  assert.match((await buildContext('storyboard')).text, /连看高光前后镜/);
+  assert.match((await buildContext('review')).text, /按正常速度连看获批分镜标出的角色高光/);
+});
 test('routes the section 13 checks to the stages that can act on them', async () => {
   const cases = {
     storyboard: [/\| 字幕 \|/, /\| 运镜与视频 \|/, /助词是否自然/],

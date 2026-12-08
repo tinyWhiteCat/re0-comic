@@ -24,6 +24,7 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 | --- | --- |
 | 现有参考难以说明走位、跨层视线、地形变化或受力 | `plan --risk scene` |
 | 多场景、同场多机位、复杂动作或多镜返修 | `storyboard --risk parallel`、`visuals --repair --risk parallel` |
+| 情节交代清楚了，角色的行动、选择或反应没有留下印象 | `plan --risk highlight`、`storyboard --risk highlight` |
 | 造型偏离指定参考，藏身处被拍成空巷，或跨节衣装、陈设与回忆接不上采用图 | `plan --risk continuity`、`storyboard --risk continuity` |
 | 倒悬或翻身姿势别扭、连续几轮动作看不出换向、命中数量或落地位置接不上 | `storyboard --risk continuity --risk action`，返修加 `--repair` |
 | 折断道具时只有物件在变，或局部返修后邻镜的人物动作僵硬、凭空消失 | `storyboard --repair --risk action --risk continuity` |
@@ -43,8 +44,8 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 
 | 阶段 | 交给下一步的产物 |
 | --- | --- |
-| `plan` | 原著依据、各场共用设计、采用参考及分镜分工。 |
-| `storyboard` | 核过原著与设定的编号彩图、逐镜台词、镜内动作或运镜说明、转场和估时，附批准范围。 |
+| `plan` | 原著依据、角色高光、各场共用设计、采用参考及分镜分工。 |
+| `storyboard` | 核过原著与设定的编号彩图、逐镜台词、镜内动作或运镜说明、转场和估时，标出高光镜号，附批准范围。 |
 | `voice` / `alignment` | 采用音、实测逐字时序与双语字幕。 |
 | `visuals` / `sound` | 按冻结时序制作的画面段、动效和混音。 |
 | `render` / `review` | 可解码的成片和绑定该文件的验收记录。 |
