@@ -71,7 +71,7 @@ Make reasonable, reversible assumptions when they let you move the task forward 
 
 固定品牌口播与显示稿按[片头读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)执行。R、E 读英文字母名，0 读中文“零”，按正常台词速度连读；节号和节名默认只上屏。正式合成或复用前运行[片头检查](.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#片头读法与缓存检查)，按源音及最终编码核真实读法。
 
-片头只收到语速或停顿反馈时，沿用当期指定的完整口播。分别检查品牌词内连读、接篇名的换气、整句语速和接正文的留白。改了采用音就核首条中英字幕及第一句正文的接点。 [第 47 节 V4 采用干声](docs/voice-profiles/mimo-bingtang-default.md#第-47-节-v4-片头参考) · [片头复盘](docs/productions/chapter070/section47/retrospective.md#片头读音与画质)
+片头只收到语速或停顿反馈时，沿用当期指定的完整口播。分别检查品牌词内连读、接篇名的换气、整句语速和接正文的留白。改了采用音就核首条中英字幕及第一句正文的接点。 [当前确认的片头口播](docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) · [第 47 节片头复盘](docs/productions/chapter070/section47/retrospective.md#片头读音与画质)
 
 2026-11-02，用户在后续试听中确认冰糖的原始音色和默认语速，原话及样音见[冰糖默认音色记录](docs/voice-profiles/mimo-bingtang-default.md)。新制作显式使用 `mimo-v2.5-tts`、`voice: 冰糖`；顶层及各语音组都不传 `style`，文本不加括号语气或速度标签，不使用参考音频克隆，也不调整服务默认语速。API 原样样音为 24 kHz 单声道、16 秒；48 kHz 制作副本另有哈希，复核时须区分。
 
