@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildContext, buildLesson, buildRole, routes, section } from './read-stage.js';
 test('every route resolves real headings and stays within a bounded context size', async () => {
   for (const stage of Object.keys(routes)) {
-    const result = await buildContext(stage); assert.ok(result.bytes < 16000, `${stage}: ${result.bytes}`);
+    const result = await buildContext(stage); assert.ok(result.bytes < 14500, `${stage}: ${result.bytes}`);
     assert.ok(result.sections.length); assert.equal(result.sections.some(s => /history|lessons|pipeline/.test(s.file)), false);
   }
 });
@@ -241,7 +241,7 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
   await assert.rejects(buildLesson('toString'), /Unknown lesson/);
 });
 
-test('each role loads its own guidance and the shared handoff only', async () => {
+test('each role loads its own guidance, applicable defaults, and the shared handoff', async () => {
   const roles = {
     source: '原著核对',
     continuity: '人物与场景',
@@ -261,12 +261,39 @@ test('each role loads its own guidance and the shared handoff only', async () =>
     assert.ok(result.text.startsWith(`# 制作分工：${role}\n`), role);
     assert.deepEqual(result.text.split('\n').filter(line => line.startsWith('## ')), ['## 任务交接', `## ${heading}`], role);
     assert.deepEqual(result.sections.map(({ file, topic }) => [file, topic]), [
-      ['agent-work.md', '任务交接'], ['agent-work.md', heading],
+      ['production-defaults.md', '本岗规格'],
+      ['agent-work.md', '任务交接'],
+      ['agent-work.md', heading],
     ], role);
     assert.equal(result.bytes, Buffer.byteLength(result.text), role);
-    assert.ok(result.bytes < 4000, `${role}: ${result.bytes} bytes`);
+    assert.ok(result.bytes < 5500, `${role}: ${result.bytes} bytes`);
   }
+  const soundRole = await buildRole('sound');
+  assert.match(soundRole.text, /voice: 冰糖/);
+  assert.match(soundRole.text, /18 LUFS/);
+
+  const boardsWithRisk = await buildRole('boards', { risks: ['bandage'], repair: true });
+  assert.match(boardsWithRisk.text, /中指、无名指、小指/);
+  assert.match(boardsWithRisk.text, /^## 变更影响$/m);
+
   await assert.rejects(buildRole('toString'), /Unknown role: toString/);
+});
+
+test('incremental --after deduplicates sections already loaded in prior stages and voice repair loads only on demand', async () => {
+  const fullStoryboard = await buildContext('storyboard');
+  const incrementalStoryboard = await buildContext('storyboard', { after: ['plan'] });
+  assert.ok(incrementalStoryboard.bytes < fullStoryboard.bytes * 0.7, `${incrementalStoryboard.bytes} vs ${fullStoryboard.bytes}`);
+  assert.ok(incrementalStoryboard.skipped.includes('source-fidelity.md#共享素材与逐镜状态'));
+  assert.match(incrementalStoryboard.text, /已跳过前序阶段（plan）/);
+
+  const fullReview = await buildContext('review');
+  const incrementalReview = await buildContext('review', { after: ['render'] });
+  assert.ok(incrementalReview.bytes < fullReview.bytes * 0.45, `${incrementalReview.bytes} vs ${fullReview.bytes}`);
+
+  const baseVoice = await buildContext('voice');
+  assert.equal(baseVoice.sections.some(s => s.topic === '有限语音返修'), false);
+  const repairVoice = await buildContext('voice', { repair: true });
+  assert.equal(repairVoice.sections.some(s => s.topic === '有限语音返修'), true);
 });
 
 const cliScript = fileURLToPath(new URL('./read-stage.ts', import.meta.url));
@@ -275,7 +302,7 @@ const cli = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx
 test('the role CLI reports its scope without changing stage or lesson statistics', async () => {
   const help = cli('--help');
   assert.equal(help.status, 0, help.stderr);
-  assert.match(help.stdout, /--role ROLE \[--stats\]/);
+  assert.match(help.stdout, /--role ROLE \[--risk TOPIC\]\.\.\. \[--repair\] \[--stats\]/);
   assert.match(help.stdout, /^Roles: .*hands-props.*cover-review.*release$/m);
 
   const role = cli('--role', 'sound');
@@ -296,12 +323,16 @@ test('the role CLI reports its scope without changing stage or lesson statistics
   }
 });
 
-test('the role CLI rejects unknown roles and flags from the stage and lesson modes', () => {
+test('the role CLI accepts --risk and --repair while rejecting unknown roles and incompatible flags', () => {
+  const withRisk = cli('--role', 'source', '--risk', 'scene', '--repair');
+  assert.equal(withRisk.status, 0, withRisk.stderr);
+  assert.match(withRisk.stdout, /按需场景构建/);
+  assert.match(withRisk.stdout, /变更影响/);
+
   const invalid = [
     { args: ['--role'], error: /Use --role ROLE/ },
     { args: ['--role', 'unknown', '--stats'], error: /Unknown role: unknown/ },
-    { args: ['--role', 'source', '--risk', 'scene'], error: /Use --role ROLE/ },
-    { args: ['--role', 'source', '--repair'], error: /Use --role ROLE/ },
+    { args: ['--role', 'source', '--after', 'plan'], error: /Use --role ROLE/ },
     { args: ['--role', 'source', '--lesson', 'sound'], error: /Use --role ROLE/ },
   ];
   for (const { args, error } of invalid) {

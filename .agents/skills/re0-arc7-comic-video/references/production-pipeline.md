@@ -5,13 +5,10 @@
 ## 运行前检查
 
 ```bash
-node --version
-command -v ffmpeg ffprobe
-fc-match 'Noto Sans CJK SC'
-fc-match 'DejaVu Sans'
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-env.ts
 ```
 
-Node 版本按 `package.json`，目前为 `>=22.12.0`。依赖缺失时运行 `npm ci`。检查 FFmpeg 的 H.264、AAC 和 libass 支持，以及两种字体的实际匹配结果。云端调用沿用当前环境的代理与 CA 信任，以真实请求结果核凭据可用性，日志不记录密钥。
+Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行 `npm ci`。`check-env.ts` 自动检查 Node、`node_modules`、FFmpeg 的 `libx264`/`aac`/`ass`/`perspective` 支持，以及 `Noto Sans CJK SC` 与 `DejaVu Sans` 是否真实匹配（若在 macOS 等环境回退为 `PingFang.ttc`，会输出告警；传 `--strict-fonts` 则作为阻塞项报错）。云端调用沿用当前环境的代理与 CA 信任，日志不记录密钥。
 
 镜头动效需要实现参考时查 `.agents/skills/video-shotcraft/SKILL.md`。缺失时先确认 `scripts/install_skill.sh` 存在，再按需运行 `bash scripts/install_skill.sh`。
 
@@ -23,10 +20,11 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`。依赖缺失时运行 `n
 
 | 入口 | 能力与限制 |
 | --- | --- |
-| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。执行参数见[片头检查](#片头读法与缓存检查)。 |
-| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别查阶段依赖、原著映射、字幕布局和发布包结构。实际看图、听辨和授权状态按各阶段证据核对。 |
+| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份；加 `--check-body` 一并核全组冰糖默认参数、禁 `style` 与正文禁重复片头。执行参数见[片头检查](#片头读法与缓存检查)。 |
+| 技能的 `scripts/check-env.ts`、`search-errors.ts` | `check-env.ts` 预检运行环境、FFmpeg 滤镜与字幕字体回退；`search-errors.ts` 按阶段或关键词检索错题集摘要，避免读入 89 KB 全文。 |
+| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别查阶段依赖（支持可选 `plan` 阶段与死锁自动回收）、原著映射、字幕布局（含无底栏、禁中文硬换行与时间重叠）和纯 Node 跨平台发布包结构（支持 `--strict-bilibili`）。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
-| 技能的 `scripts/render-motion-preview.ts` | 用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
+| 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
 | 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
@@ -47,6 +45,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`。依赖缺失时运行 `n
 
 ```bash
 npx tsx scripts/check-re0-intro.ts \
+  --check-body \
   --plan data/productions/chapter070/sectionNN/video-vN/mimo-plan.json \
   --direction data/productions/chapter070/sectionNN/video-vN/voice-direction.json \
   --request-context data/productions/chapter070/sectionNN/video-vN/tts/records/intro-request.json

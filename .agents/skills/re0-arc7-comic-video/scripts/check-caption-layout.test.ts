@@ -186,3 +186,34 @@ test('CLI returns structured fixes without disclosing caption text', async conte
   assert.deepEqual(report.captions, { chinese: 1, english: 1 });
   assert.match(report.issues[0].message, /1500.*960/);
 });
+
+test('rejects opaque background boxes, multiline Chinese hard breaks, and partially overlapping cues', async context => {
+  const save = await fixture(context);
+  const boxed = await save('boxed', `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+[V4+ Styles]
+Format: Name, BorderStyle, Alignment, MarginL, MarginR, MarginV
+Style: Chinese,3,2,64,64,132
+Style: English,1,8,64,64,954
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 2,0:00:01.00,0:00:03.00,Chinese,,0,0,0,,带底栏的字幕
+Dialogue: 2,0:00:01.00,0:00:03.00,English,,0,0,0,,Hollow English
+`);
+  const boxReport = await checkCaptionLayout([boxed]);
+  assert.equal(boxReport.passed, false);
+  assert.ok(boxReport.issues.some(i => /BorderStyle=3/.test(i.message)));
+
+  const overlapAndMultiline = await save('overlap', ass([
+    'Dialogue: 2,0:00:01.00,0:00:03.50,Chinese,,0,0,0,,第一句中文',
+    'Dialogue: 2,0:00:03.20,0:00:05.00,Chinese,,0,0,0,,部分重叠的第二句中文',
+    'Dialogue: 2,0:00:06.00,0:00:08.00,Chinese,,0,0,0,,中文第一行\\N中文第二行',
+    'Dialogue: 2,0:00:01.00,0:00:03.50,English,,0,0,0,,First English cue',
+  ]));
+  const overlapReport = await checkCaptionLayout([overlapAndMultiline]);
+  assert.equal(overlapReport.passed, false);
+  assert.ok(overlapReport.issues.some(i => /硬换行/.test(i.message)));
+  assert.ok(overlapReport.issues.some(i => /部分重叠/.test(i.message)));
+});

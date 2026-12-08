@@ -131,3 +131,17 @@ test('rejects files renamed to PDF without a PDF header', async () => {
   f.write(files[3], '<html>分镜稿</html>');
   await assert.rejects(checkReleasePackage(f.zip()), /最终分镜稿\.pdf 缺少有效的 PDF 文件头/);
 });
+
+test('validates deflate-compressed UTF-8 archives and optional strict Bilibili title format', async () => {
+  const f = setup();
+  f.write(files[2], 'Re0帝国篇解说 第48节｜魔都的觉醒\n\n简介正文\n');
+  const deflated = path.join(f.dir, 'deflated.zip');
+  const zipped = spawnSync('zip', ['-q', '-6', deflated, ...files], { cwd: f.dir, encoding: 'utf8' });
+  assert.equal(zipped.status, 0, zipped.stderr);
+  const pass = await checkReleasePackage(deflated, { strictBilibili: true });
+  assert.equal(pass.passed, true);
+
+  const invalidTitle = setup();
+  invalidTitle.write(files[2], '第48节 随便写的标题');
+  await assert.rejects(checkReleasePackage(invalidTitle.zip(), { strictBilibili: true }), /B站标题/);
+});

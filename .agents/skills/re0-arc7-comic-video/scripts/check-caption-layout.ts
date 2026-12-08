@@ -41,6 +41,21 @@ function row(format: string[], value: string): Record<string, string> | undefine
   return Object.fromEntries(format.map((name, index) => [name, values[index]!.trim()]));
 }
 
+function parseAssTimestamp(raw: string): number | null {
+  const match = /^(\d+):([0-5]\d):([0-5]\d)\.(\d{1,3})$/.exec(raw.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  const fraction = Number(match[4]!.padEnd(3, '0'));
+  return ((hours * 3600 + minutes * 60 + seconds) * 1000) + fraction;
+}
+
+function countExplicitLines(text: string): number {
+  const plain = text.replace(/\{[^{}]*\}/g, '');
+  return plain.split(/\\N|\\n/).length;
+}
+
 function margin(style: Record<string, string>, event: Record<string, string>, field: string): number {
   const overridden = Number(event[field] || 0);
   const result = overridden === 0 ? Number(style[field]) : overridden;
@@ -140,7 +155,14 @@ function parseAss(input: string, file: string, styles: Map<string, Language>) {
   const validResolution = Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0;
   const playRes = validResolution ? { width, height } : null;
   const report: FileReport = { file, playRes, captions };
-  const anchors: { language: Language; window: string; anchor: Anchor }[] = [];
+  const anchors: {
+    language: Language;
+    window: string;
+    startMs: number | null;
+    endMs: number | null;
+    explicitLines: number;
+    anchor: Anchor;
+  }[] = [];
   if (!playRes) {
     issues.push({ file, message: 'ASS 必须显式声明正整数 PlayResX 和 PlayResY。' });
     return { report, issues, anchors };
@@ -152,6 +174,20 @@ function parseAss(input: string, file: string, styles: Map<string, Language>) {
     const definition = styleRows.get(style);
     if (!definition) {
       issues.push({ ...issue, message: '找不到该字幕的 V4+ 样式定义。' });
+      continue;
+    }
+    if (definition.borderstyle !== undefined && Number(definition.borderstyle) === 3) {
+      issues.push({ ...issue, message: '字幕样式使用了不透明底栏（BorderStyle=3），应采用镂空无底栏排版。' });
+      continue;
+    }
+    const language = styles.get(style)!;
+    const explicitLines = countExplicitLines(event.row.text ?? '');
+    if (language === 'chinese' && explicitLines > 1) {
+      issues.push({ ...issue, message: '中文字幕含显式硬换行，应保持单行底部锚点。' });
+      continue;
+    }
+    if (language === 'english' && explicitLines > 2) {
+      issues.push({ ...issue, message: '英文字幕超过两行，换行时只允许启用下方固定第二行。' });
       continue;
     }
     let position: Position;
@@ -174,8 +210,11 @@ function parseAss(input: string, file: string, styles: Map<string, Language>) {
       continue;
     }
     anchors.push({
-      language: styles.get(style)!,
+      language,
       window: `${event.row.start}/${event.row.end}`,
+      startMs: parseAssTimestamp(event.row.start ?? ''),
+      endMs: parseAssTimestamp(event.row.end ?? ''),
+      explicitLines,
       anchor: { ...position, ...issue },
     });
   }
@@ -259,6 +298,24 @@ export async function checkCaptionLayout(files: readonly string[], options: Opti
       // An anchor's height does not describe its visible glyphs. Only flag a clear inversion.
       if (lastEnglish && chinese.length && lastEnglish.y < Math.min(...chinese.map(anchor => anchor.y)) - playRes.height * .05) {
         issues.push({ file, line: lastEnglish.line, style: lastEnglish.style, message: '此字幕时段英文整体明显高于中文。' });
+      }
+    }
+    // Check partial time overlaps across distinct start/end windows at the same anchor.
+    const timed = result.anchors.filter(
+      (item): item is typeof item & { startMs: number; endMs: number } =>
+        item.startMs !== null && item.endMs !== null && item.endMs > item.startMs,
+    ).sort((a, b) => a.startMs - b.startMs || a.anchor.line - b.anchor.line);
+    for (let i = 0; i < timed.length; i++) {
+      const current = timed[i]!;
+      for (let j = i + 1; j < timed.length && timed[j]!.startMs < current.endMs; j++) {
+        const next = timed[j]!;
+        if (next.window === current.window || next.language !== current.language) continue;
+        if (Math.abs(next.anchor.y - current.anchor.y) <= precision && next.anchor.alignment === current.anchor.alignment) {
+          issues.push({
+            file, line: next.anchor.line, style: next.anchor.style,
+            message: `字幕时段与第 ${current.anchor.line} 行发生部分重叠并共用同一锚点。`,
+          });
+        }
       }
     }
   }

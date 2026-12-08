@@ -7,10 +7,10 @@
 每期在忽略目录保存 `production-state.json`，阶段检查工具位于 `../scripts/production-state.ts`（相对本文件目录）。从仓库根目录调用：
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
 ```
 
-将 `episode` 改为本期标识，在每个阶段填写实际 `inputs` / `outputs` 路径，均相对状态文件。需要run执行的阶段还要配置 `command` 字符串数组（可执行文件及每个参数），与命令行 `--` 后完全一致；命令或参数变化也使旧冻结失效。不要直接复制旧节路径或镜数。初始化只写模板，空配置不能通过执行检查；已有文件拒绝覆盖。
+省略 `--with-plan` 时兼容旧版从 `storyboard` 起步的十阶段模板；启用 `plan` 后，策划输入或输出变更会自动使 `storyboard` 及下游失效。将 `episode` 改为本期标识，在每个阶段填写实际 `inputs` / `outputs` 路径，均相对状态文件。需要run执行的阶段还要配置 `command` 字符串数组（可执行文件及每个参数），与命令行 `--` 后完全一致；命令或参数变化也使旧冻结失效。不要直接复制旧节路径或镜数。初始化只写模板，空配置不能通过执行检查；已有文件拒绝覆盖。
 
 阶段依赖见[执行规则](execution.md)，以脚本依赖表为准。
 
@@ -56,4 +56,4 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts check da
 
 退出码：0为有效/执行成功，2为check发现未冻结或失效，1为配置、依赖、证据或命令错误。`check` 默认只打印阶段、有效性和失效原因，不把长manifest或原文灌入对话。
 
-状态文件由主执行者顺序写入；写入时有锁及旧内容比较，冲突时重读再提交。冻结目录不允许后台任务改文件。阶段产物变更会使依赖检查失效；不会删缓存或自动付费重做。外部命令也可能有副作用，必须先按当前任务范围确认命令正确，不能把run视为安全沙箱。
+状态文件由主执行者顺序写入；写入时创建带进程 PID 的 `.lock` 目录并比较旧内容，若前序进程异常中断留下死进程锁会自动回收，并发冲突时需重读再提交。冻结目录不允许后台任务改文件。阶段产物变更会使依赖检查失效；不会删缓存或自动付费重做。外部命令也可能有副作用，必须先按当前任务范围确认命令正确，不能把run视为安全沙箱。

@@ -5,12 +5,12 @@
 ## 打包
 
 1. 按 `current-video.json` 和 `current-materials.json` 找到采用文件。尚未登记的产物查本轮清单。由 `current-storyboard.json`、成片采用记录和批准记录定位本片使用的完整分镜稿。成片换版后，即使沿用同一获批分镜，也要按最终 MP4 和采用清单复核现有 PDF 的彩图、口播、字幕、切镜时码及首末题字。遇到图文或时码仍沿用旧版、只有网页稿、审稿图缩过尺寸或页脚仍写「待确认」时，保留获批稿，按实际采用的原尺寸彩图和时序重新导出，标明采用的成片和分镜版本。把核过的发布 PDF 放进 ZIP，命名为 `最终分镜稿.pdf`。镜内动作或动效改变了剧情画面时，从最终采用的无字片段选一帧，让读者在 PDF 里也能看清图注所说的动作或结果。记下镜号和取帧位置，其余子镜沿用获批原画。登记批准依据和发布 PDF 的 SHA-256。另有获批 PDF 时保留其哈希。人工核 B站标题、简介、tags、必要署名和封面。 [第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿) · [第 45 节动效取帧](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) · [第 47 节发布稿](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)
-2. 新建或拟复用的发布包从仓库根目录运行以下只读检查。命令依赖 `unzip`，核 ZIP 条目、CRC、封面尺寸、文案编码及 YouTube 残留和 PDF 文件头。从 ZIP 打开最终分镜稿，核页眉页脚的采用版本、逐镜图文与页序。用 PDF 图像清单核嵌入彩图的像素尺寸，与对应采用图比对，再将包内 PDF 的 SHA-256 与发布稿核对。归档采用包路径、版本、字节数、SHA-256 和结果。 [第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
+2. 新建或拟复用的发布包从仓库根目录运行以下只读检查（纯 Node 解析 ZIP 目录与 CRC，跨 macOS 与 Linux 一致核验条目、封面尺寸、UTF-8 文案编码、YouTube 残留、B 站标题格式与 PDF 文件头）。从 ZIP 打开最终分镜稿，核页眉页脚的采用版本、逐镜图文与页序。用 PDF 图像清单核嵌入彩图的像素尺寸，与对应采用图比对，再将包内 PDF 的 SHA-256 与发布稿核对。归档采用包路径、版本、字节数、SHA-256 和结果。 [第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
 
    更换中文字体嵌入方式，或遇到阅读器之间显示不同，用两种可用的引擎实看同一份待发 PDF 的代表页，并核字体嵌入、中文提取及页序。 [第 43 节发布 PDF](../../../../docs/productions/chapter070/section43/retrospective.md#封面与素材交付)
 
    ```bash
-   npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts "<发布包.zip>"
+   npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili "<发布包.zip>"
    ```
 
 3. 封面、文案、必要署名或采用分镜稿变更时，按本轮规格重包。需再交付的旧包也按本轮规格核验。包内容和规格都相同时按哈希复用，纯成片返修按实际影响更新相应文件。已发素材的原包和回执留档，规则更新本身无需重发。

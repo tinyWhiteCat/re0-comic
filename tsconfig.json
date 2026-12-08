@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "tests", "*.config.ts", "scripts/**/*.ts"]
+  "include": ["src", "tests", "*.config.ts", "scripts/**/*.ts", ".agents/skills/re0-arc7-comic-video/scripts/**/*.ts"]
 }
