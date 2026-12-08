@@ -76,6 +76,14 @@ test('risk lookup and repair are opt-in and deduplicated', async () => {
   assert.match(r.text, /持续受力.*落定/);
   assert.match(r.text, /状态结束或转入下一状态/);
 });
+test('visual repair can load the image-quality lesson as a risk', async () => {
+  const topic = '画面模糊与压缩块';
+  const lesson = await buildLesson('image-quality');
+  const repair = await buildContext('visuals', { risks: ['continuity', 'image-quality', 'image-quality'], repair: true });
+  const fromLesson = lesson.sections.find(item => item.topic === topic);
+  assert.ok(fromLesson);
+  assert.deepEqual(repair.sections.filter(item => item.topic === topic), [fromLesson]);
+});
 test('scene construction guidance loads only when the scene risk is selected', async () => {
   const topic = '按需场景构建';
   for (const stage of ['plan', 'storyboard']) {

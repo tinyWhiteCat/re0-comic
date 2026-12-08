@@ -25,6 +25,7 @@ const risks: Record<string, [file: string, topic: string]> = {
   continuity: ['production-lessons.md', '跨镜道具与场景连续性'],
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
+  'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   effects: ['production-lessons.md', '局部动效短样'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],

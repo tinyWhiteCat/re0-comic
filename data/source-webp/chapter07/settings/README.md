@@ -36,5 +36,6 @@
 | 第44节末镜 | [塔莉塔从后门窥探](episodes/section44/sheets/storyboard-v4-shot-21.png) · [资产清单](episodes/section44/manifest.json) | 成片 V3 采用分镜 V4 第 21 镜的右手修订无字原图，1672 × 941。第45节续接时参考塔莉塔的侧脸、扶在门缝右侧木边的右手和窄缝里的日光。 |
 | 第45节末镜 | [魔都街巷远望红琉璃城](episodes/section45/sheets/storyboard-v7-shot-19.png) · [资产清单](episodes/section45/manifest.json) | 成片 V2 采用分镜 V7 第19镜无字原图，1672 × 941。续场可参考魔都石阶、两侧木架、红瓦屋和山坡上的红琉璃城。 |
 | 第46节末镜 | [路伊朝街边摊架旋飞](episodes/section46/sheets/storyboard-v5-shot-24E.png) · [资产清单](episodes/section46/manifest.json) | 成片 V4 采用分镜 V5 第24E镜的无字增强原图，3340 × 1882。路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。 |
+| 第47节末镜 | [埃布尔追问坦萨的下落](episodes/section47/sheets/storyboard-v7-shot-22.png) · [资产清单](episodes/section47/manifest.json) | 成片 V4 采用分镜 V7 第 22 镜无字原图，1672 × 941。埃布尔戴鬼面在画左俯身，羊人少年撑坐在画右，米迪娅姆在后方。第48节续接时参考红布、倒塌摊架和远处红琉璃城。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
