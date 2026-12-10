@@ -5,16 +5,23 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, stat, writ
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { z } from 'zod';
-
 const exec = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
-const requestSchema = z.object({
-  frames: z.array(z.object({
-    frame: z.number().int().nonnegative(),
-    purpose: z.string().trim().min(1),
-  })).min(1),
-});
+type FrameRequest = { frame: number; purpose: string };
+function parseFrameRequests(raw: unknown): FrameRequest[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const items = (raw as { frames?: unknown }).frames;
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const parsed: FrameRequest[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const { frame, purpose } = item as { frame?: unknown; purpose?: unknown };
+    if (typeof frame !== 'number' || !Number.isInteger(frame) || frame < 0) return [];
+    if (typeof purpose !== 'string' || !purpose.trim()) return [];
+    parsed.push({ frame, purpose: purpose.trim() });
+  }
+  return parsed;
+}
 const usage = `用法
   npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts 成片.mp4 帧请求.json 新输出目录
 
@@ -77,10 +84,10 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   });
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
-  const parsed = requestSchema.safeParse(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组，每项都要有零起整数 frame 和用途 purpose。');
+  const parsedFrames = parseFrameRequests(JSON.parse(requestBytes.toString('utf8')));
+  if (!parsedFrames.length) throw Error('帧请求须包含非空 frames 数组，每项都要有零起整数 frame 和用途 purpose。');
   const groups = new Map<number, Set<string>>();
-  for (const { frame, purpose } of parsed.data.frames) {
+  for (const { frame, purpose } of parsedFrames) {
     const purposes = groups.get(frame) ?? new Set<string>();
     purposes.add(purpose);
     groups.set(frame, purposes);

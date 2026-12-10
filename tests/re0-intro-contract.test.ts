@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { introCacheMetadata, loadIntroContract, sha256, validateIntroCache, validateIntroPlan, type IntroContract } from '../scripts/lib/re0-intro-contract.js';
+import { introCacheMetadata, loadIntroContract, sha256, validateBingtangVoicePlan, validateIntroCache, validateIntroPlan, type IntroContract } from '../scripts/lib/re0-intro-contract.js';
 
 const policy: IntroContract = {
   version: 'literal-re0-v1', displayText: 'Re:0 帝国篇原著解说。',
@@ -131,5 +131,22 @@ describe('RE0 intro prevention', () => {
     expect(validateIntroPlan(current, policy)).toEqual(original);
     Object.assign(current.groups[0], { style: { rate: 0.9 } });
     expect(validateIntroPlan(current, policy)).not.toEqual(original);
+  });
+
+  it('enforces Bingtang voice defaults and prevents duplicate brand intro across body groups', () => {
+    const valid = plan();
+    expect(validateBingtangVoicePlan(valid, policy)).toEqual({ groupCount: 2, model: 'mimo-v2.5-tts', voice: '冰糖' });
+
+    const withStyle = plan();
+    Object.assign(withStyle.groups[1]!, { style: '温柔讲述' });
+    expect(() => validateBingtangVoicePlan(withStyle, policy)).toThrow(/must not specify style/);
+
+    const wrongVoice = plan();
+    wrongVoice.voice = '茉莉';
+    expect(() => validateBingtangVoicePlan(wrongVoice)).toThrow(/mimo-v2.5-tts and voice 冰糖/);
+
+    const duplicateIntro = plan();
+    duplicateIntro.groups[1]!.text = 'RE 0，帝国篇原著解说。昴睁开眼睛。';
+    expect(() => validateBingtangVoicePlan(duplicateIntro, policy)).toThrow(/duplicates the brand intro/);
   });
 });

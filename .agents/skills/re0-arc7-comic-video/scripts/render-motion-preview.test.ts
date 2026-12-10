@@ -80,3 +80,41 @@ test('rejects an occupied output and keeps its existing bytes', async context =>
   await assert.rejects(renderMotionPreview(image, camera, output), /输出已存在/);
   assert.equal(await readFile(output, 'utf8'), 'existing result');
 });
+
+test('preserves 2x super-resolution detail during zoom-in without pre-downscaling to output size', async context => {
+  const { image, camera, output } = await fixture(context);
+  const srcW = 320, srcH = 180;
+  const hiRes = new PNG({ width: srcW, height: srcH });
+  // Draw alternating 2px vertical bars in the center region that would alias/blur if pre-downscaled to 160x90 first.
+  for (let y = 0; y < srcH; y++) {
+    for (let x = 0; x < srcW; x++) {
+      const band = Math.floor(x / 2) % 2 === 0 ? 235 : 25;
+      hiRes.data.set([band, band, band, 255], (y * srcW + x) * 4);
+    }
+  }
+  const zoom2xPlan = {
+    width: 160, height: 90, fps: 24, frames: 3,
+    camera: {
+      startZoom: 2, endZoom: 2,
+      startCenter: [0.5, 0.5], endCenter: [0.5, 0.5],
+      motionWindow: [0, 1], easing: 'smoothstep',
+    },
+  };
+  await Promise.all([
+    writeFile(image, PNG.sync.write(hiRes)),
+    writeFile(camera, JSON.stringify(zoom2xPlan)),
+  ]);
+  await renderMotionPreview(image, camera, output);
+  const { stdout: pixels } = await run('ffmpeg', [
+    '-v', 'error', '-xerror', '-nostdin', '-i', output, '-vf', 'format=gray',
+    '-frames:v', '1', '-f', 'rawvideo', 'pipe:1',
+  ], { encoding: 'buffer' });
+  let minLuma = 255, maxLuma = 0;
+  for (let x = 20; x < 140; x++) {
+    const v = pixels[45 * 160 + x]!;
+    if (v < minLuma) minLuma = v;
+    if (v > maxLuma) maxLuma = v;
+  }
+  // At 2x zoom into a 2x source, 2px source bars remain sharp 2px output bars with high contrast.
+  assert.ok(maxLuma - minLuma > 120, `expected high-frequency contrast > 120, got ${maxLuma - minLuma}`);
+});

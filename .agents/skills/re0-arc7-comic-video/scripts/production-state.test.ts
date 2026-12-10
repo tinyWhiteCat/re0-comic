@@ -82,3 +82,41 @@ test('changed evidence, missing assets and reinitialization cannot silently pass
   assert.equal(f.run('check', 'storyboard').status, 2);
   assert.equal(f.run('init').status, 1);
 });
+
+test('supports optional plan stage dependency and reclaims stale dead-PID lock directories', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 're0-state-plan-')); dirs.push(dir);
+  const stateFile = path.join(dir, 'state.json');
+  const run = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', cli, args[0]!, stateFile, ...args.slice(1)], { encoding: 'utf8' });
+  assert.equal(run('init', '--with-plan').status, 0);
+  const state = JSON.parse(readFileSync(stateFile, 'utf8')); state.episode = 'plan-episode';
+  for (const s of ['plan', 'storyboard']) {
+    state.stages[s].inputs = [`${s}.in`]; state.stages[s].outputs = [`${s}.out`];
+    writeFileSync(path.join(dir, `${s}.in`), `${s}-in`);
+    writeFileSync(path.join(dir, `${s}.out`), `${s}-out`);
+  }
+  writeFileSync(stateFile, JSON.stringify(state));
+
+  // Simulate a crashed process leaving a dead PID lock directory.
+  const lockDir = stateFile + '.lock';
+  spawnSync(process.execPath, ['-e', `const fs=require('fs');fs.mkdirSync(${JSON.stringify(lockDir)});fs.writeFileSync(${JSON.stringify(path.join(lockDir, 'owner.json'))},JSON.stringify({pid:99999999,createdAt:1}));`]);
+  assert.equal(existsSync(lockDir), true);
+
+  const hashOf = (file: string) => createHash('sha256').update(readFileSync(path.join(dir, file))).digest('hex');
+  const makeReview = (stage: string) => {
+    const rev = `${stage}.review.json`;
+    writeFileSync(path.join(dir, rev), JSON.stringify({
+      episode: 'plan-episode', stage, passed: true, unresolvedIssues: [],
+      userApproved: true, approvalReference: 'approved-v1',
+      files: { [`${stage}.in`]: hashOf(`${stage}.in`), [`${stage}.out`]: hashOf(`${stage}.out`) },
+    }));
+    return rev;
+  };
+  // Storyboard is blocked until configured plan is frozen.
+  assert.equal(run('freeze', 'storyboard', makeReview('storyboard')).status, 1);
+  // Freezing plan reclaims stale lock and succeeds.
+  assert.equal(run('freeze', 'plan', makeReview('plan')).status, 0);
+  assert.equal(run('freeze', 'storyboard', makeReview('storyboard')).status, 0);
+  // Changing plan output invalidates storyboard.
+  writeFileSync(path.join(dir, 'plan.out'), 'updated-scene-plan');
+  assert.equal(run('check', 'storyboard').status, 2);
+});

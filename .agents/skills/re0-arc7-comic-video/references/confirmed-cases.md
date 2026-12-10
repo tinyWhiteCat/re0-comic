@@ -27,8 +27,8 @@
 
 ### 第29节 会议全景与岗哨
 
-- 第04镜初稿的圆桌偏小，只画清三人，难以辨认座次。分镜V2用第28节会场参考恢复大圆桌与本镜七人。换机位前先在全景核桌沿、座椅与固定门窗，再按平面位置判断谁会入画。七人是本镜采用构图。 [会场参考清单](../../../../data/productions/chapter070/section29/storyboard-v2/references/manifest.json) · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
-- 第11镜右后方出现无名旁听者和木隔挡，第03镜的反打也带入同一对人。成片V3在第11镜安排一名帝国士兵站在右侧墙边，第03镜依机位让岗哨留在画外。原著写帝国士兵在角落待命，一人站岗属于本段演出。出图前核对各机位可见的背景人物及职责，发现多画的人就顺着正反打回查。 [第28节原著](../../../../source/novel/chapter070/28.md#L489) · [V3实际画面复核](../../../../data/productions/chapter070/section29/video-v3/records/visual-final-review.json)
+- 第04镜初稿的圆桌偏小，只画清三人，难以辨认座次。分镜V2用第28节会场参考恢复大圆桌与本镜七人。换机位前先在全景核桌沿、座椅与固定门窗，再按平面位置判断谁会入画。七人是本镜采用构图。 本地记录：`data/productions/chapter070/section29/storyboard-v2/references/manifest.json` · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
+- 第11镜右后方出现无名旁听者和木隔挡，第03镜的反打也带入同一对人。成片V3在第11镜安排一名帝国士兵站在右侧墙边，第03镜依机位让岗哨留在画外。原著写帝国士兵在角落待命，一人站岗属于本段演出。出图前核对各机位可见的背景人物及职责，发现多画的人就顺着正反打回查。 [第28节原著](../../../../source/novel/chapter070/28.md)（第 489 行） · 本地记录：`data/productions/chapter070/section29/video-v3/records/visual-final-review.json`
 
 ## 刀、鞭与佩戴状态
 
@@ -49,8 +49,8 @@
 
 ### 第29节 圆桌与铺平的地图
 
-- 分镜V1的纸边随桌沿弯成圆形，V2改为直边后又出现现实地球的轮廓。分镜V3按用户提供的前节实际铺图复原无字P05，沿用横向纸幅、虚构地形和磨损边缘。核对室内位置用会场参考，核对铺开道具用上一节实际采用图。原著提供地图从墙上取下摊到圆桌的动作，纸幅和地形图样来自本项目美术设定。 [P05设定](../../../../data/source-webp/chapter07/settings/props/02-gurall-world-map.md) · [第28节原著](../../../../source/novel/chapter070/28.md#L489)
-- 成片V1的桌径和纸幅跨镜跳变。V2先用看全桌沿和纸角的两个机位核对同一桌面平面，固定纸心和四角，再按机位投影、旋转或裁切。近景查相应纸边、木面留量和手套遮挡，不用画面宽度直接推断实体尺寸。本节桌纸比例见设定。 [V2桌图测量](../../../../data/productions/chapter070/section29/video-v2/records/measurements.json) · [V2实际画面复核](../../../../data/productions/chapter070/section29/video-v2/records/visual-final-review.json)
+- 分镜V1的纸边随桌沿弯成圆形，V2改为直边后又出现现实地球的轮廓。分镜V3按用户提供的前节实际铺图复原无字P05，沿用横向纸幅、虚构地形和磨损边缘。核对室内位置用会场参考，核对铺开道具用上一节实际采用图。原著提供地图从墙上取下摊到圆桌的动作，纸幅和地形图样来自本项目美术设定。 [P05设定](../../../../data/source-webp/chapter07/settings/props/02-gurall-world-map.md) · [第28节原著](../../../../source/novel/chapter070/28.md)（第 489 行）
+- 成片V1的桌径和纸幅跨镜跳变。V2先用看全桌沿和纸角的两个机位核对同一桌面平面，固定纸心和四角，再按机位投影、旋转或裁切。近景查相应纸边、木面留量和手套遮挡，不用画面宽度直接推断实体尺寸。本节桌纸比例见设定。 本地记录：`data/productions/chapter070/section29/video-v2/records/measurements.json`、`data/productions/chapter070/section29/video-v2/records/visual-final-review.json`
 
 ## 身体受限与整体比例
 
@@ -69,9 +69,9 @@
 
 ### 第29节 手势、伤势与远景辨识
 
-- 第02镜初稿只看清一只手。原著写双手分别伸四指和五指，采用图画左手拇指收拢、右手五指展开。比数先从肩臂沿袖口查到手腕和手指，再看最大裁切还能否数清本镜需要交代的手势。 [第29节原著](../../../../source/novel/chapter070/29.md#L41) · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
-- 第17镜初稿用木挡板藏住伤腿，坐的位置与第18、19镜接不上。改用来访者的肩背遮挡，米泽尔妲三镜持续坐在窗边靠墙的矮木箱上，第19镜才显出包扎的解剖右腿。先固定座位、支撑和伤侧，再选机位决定哪些部位可见。矮木箱和遮挡属于本段演出。 [第29节原著](../../../../source/novel/chapter070/29.md#L411) · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
-- 成片V1片头和第04镜的昴脸型、刘海与近景不同，第04镜的兹克尔肤色和军服也偏离设定。V2对照夏美同场近景及角色设定重画。多人远景出图后并排核发际线、脸型、肤色和服装，还要看实际编码画面能否辨认。 [夏美设定](../../../../data/source-webp/chapter07/settings/characters/sheets/01a-natsumi.webp) · [兹克尔设定](../../../../data/source-webp/chapter07/settings/characters/sheets/15-zikr.webp) · [V2实际画面复核](../../../../data/productions/chapter070/section29/video-v2/records/visual-final-review.json)
+- 第02镜初稿只看清一只手。原著写双手分别伸四指和五指，采用图画左手拇指收拢、右手五指展开。比数先从肩臂沿袖口查到手腕和手指，再看最大裁切还能否数清本镜需要交代的手势。 [第29节原著](../../../../source/novel/chapter070/29.md)（第 41 行） · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
+- 第17镜初稿用木挡板藏住伤腿，坐的位置与第18、19镜接不上。改用来访者的肩背遮挡，米泽尔妲三镜持续坐在窗边靠墙的矮木箱上，第19镜才显出包扎的解剖右腿。先固定座位、支撑和伤侧，再选机位决定哪些部位可见。矮木箱和遮挡属于本段演出。 [第29节原著](../../../../source/novel/chapter070/29.md)（第 411 行） · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
+- 成片V1片头和第04镜的昴脸型、刘海与近景不同，第04镜的兹克尔肤色和军服也偏离设定。V2对照夏美同场近景及角色设定重画。多人远景出图后并排核发际线、脸型、肤色和服装，还要看实际编码画面能否辨认。 [夏美设定](../../../../data/source-webp/chapter07/settings/characters/sheets/01a-natsumi.webp) · [兹克尔设定](../../../../data/source-webp/chapter07/settings/characters/sheets/15-zikr.webp) · 本地记录：`data/productions/chapter070/section29/video-v2/records/visual-final-review.json`
 
 ## 高处扑击与动作方向
 
@@ -92,13 +92,13 @@
 
 ### 第29节原稿与成片复核
 
-- 第15镜早稿省略了埃布尔先否认交情的回应。改稿交代弗洛普兄妹与谁合作，补上埃布尔的否认，再让弗洛普以一同脱险作回应，最后接埃布尔的反问。压缩对话后按原文复核谁先开口、称呼指向谁、后句回应哪一件事。 [第29节原著](../../../../source/novel/chapter070/29.md#L339) · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
-- 成片V1用普通文字替代片尾Logo且偏左。V2恢复已采用的双语透明Logo，在右下淡入并延续末镜机位。第16镜的偏软出在源图，V3保留构图并同尺寸重绘。先看采用的片尾素材和源图原尺寸，再抽成片的过渡帧与稳定帧查位置、遮挡和细节。 [V2实际画面复核](../../../../data/productions/chapter070/section29/video-v2/records/visual-final-review.json) · [V3实际画面复核](../../../../data/productions/chapter070/section29/video-v3/records/visual-final-review.json)
-- 片头的完整AAC与采用源音转写一致，单独裁出的首音转写有差异。保留两份实际识别、对应片段和文件哈希，以完整播放段核对片头内容，并单列辅助证据和实际听审状态。 [成片片头复核](../../../../data/productions/chapter070/section29/video-v1/records/final-intro-asr.json)
+- 第15镜早稿省略了埃布尔先否认交情的回应。改稿交代弗洛普兄妹与谁合作，补上埃布尔的否认，再让弗洛普以一同脱险作回应，最后接埃布尔的反问。压缩对话后按原文复核谁先开口、称呼指向谁、后句回应哪一件事。 [第29节原著](../../../../source/novel/chapter070/29.md)（第 339 行） · [分镜复盘](../../../../docs/productions/chapter070/section29/retrospective.md#分镜阶段)
+- 成片V1用普通文字替代片尾Logo且偏左。V2恢复已采用的双语透明Logo，在右下淡入并延续末镜机位。第16镜的偏软出在源图，V3保留构图并同尺寸重绘。先看采用的片尾素材和源图原尺寸，再抽成片的过渡帧与稳定帧查位置、遮挡和细节。 本地记录：`data/productions/chapter070/section29/video-v2/records/visual-final-review.json`、`data/productions/chapter070/section29/video-v3/records/visual-final-review.json`
+- 片头的完整AAC与采用源音转写一致，单独裁出的首音转写有差异。保留两份实际识别、对应片段和文件哈希，以完整播放段核对片头内容，并单列辅助证据和实际听审状态。 本地记录：`data/productions/chapter070/section29/video-v1/records/final-intro-asr.json`
 
 ### 第29节发布素材与交付
 
-- 早期封面预览引用了旧版分镜图。首版素材交付前从采用时间线定位第 15、05 镜的实际图稿，再按用户选择给两张封面使用「九神将」。视频和平台标题依展示节名《各自的处世法》。复用预览前核对源图哈希和封面主标题。 [首版封面记录](../../../../data/productions/chapter070/section29/release-materials/cover-record.json)
-- 用户反馈首版题字太朴素，素材 V2 用 ImageGen 重做。V3 放大「神」，让钢蓝和赤金在字面相接，并淡入设定集的帝国旗剑狼纹样，呼应帝都政变后争取九神将的局势。两版共用整套题字，分别用采用时间线的第 02、05 镜构图，在原尺寸和约 300 px 宽的小图复核。 [第 29 节原著](../../../../source/novel/chapter070/29.md#L43) · [V3 封面复核](../../../../data/productions/chapter070/section29/release-materials-v3/records/visual-review.json)
-- 用户反馈 V3 横版仍显朴素。素材 V4 把看点放在「帝国最强的一将却缺少人望」，用 ImageGen 新绘谈话近景、塞西尔斯的独立肖像和透明题字。以同宽缩略图比较旧版、仅有会场的近景方案和分幅方案，再核采用版的原尺寸。V4 打包时按哈希复用 4:3 封面和发布文案。 [横版返修复盘](../../../../docs/productions/chapter070/section29/retrospective.md#横版封面返修) · [现行素材](../../../../data/productions/chapter070/section29/current-materials.json)
+- 早期封面预览引用了旧版分镜图。首版素材交付前从采用时间线定位第 15、05 镜的实际图稿，再按用户选择给两张封面使用「九神将」。视频和平台标题依展示节名《各自的处世法》。复用预览前核对源图哈希和封面主标题。 本地记录：`data/productions/chapter070/section29/release-materials/cover-record.json`
+- 用户反馈首版题字太朴素，素材 V2 用 ImageGen 重做。V3 放大「神」，让钢蓝和赤金在字面相接，并淡入设定集的帝国旗剑狼纹样，呼应帝都政变后争取九神将的局势。两版共用整套题字，分别用采用时间线的第 02、05 镜构图，在原尺寸和约 300 px 宽的小图复核。 [第 29 节原著](../../../../source/novel/chapter070/29.md)（第 43 行） · 本地记录：`data/productions/chapter070/section29/release-materials-v3/records/visual-review.json`
+- 用户反馈 V3 横版仍显朴素。素材 V4 把看点放在「帝国最强的一将却缺少人望」，用 ImageGen 新绘谈话近景、塞西尔斯的独立肖像和透明题字。以同宽缩略图比较旧版、仅有会场的近景方案和分幅方案，再核采用版的原尺寸。V4 打包时按哈希复用 4:3 封面和发布文案。 [横版返修复盘](../../../../docs/productions/chapter070/section29/retrospective.md#横版封面返修) · 本地记录：`data/productions/chapter070/section29/current-materials.json`
 - 首版 Wormhole 两次回退直传，追踪发现转发漏掉了当次官方上传节点。修正后以关闭发送页、匿名解密整片及文件哈希为验收依据。下载后旧页计数滞后，另开匿名会话只看文件列表，核对当次到期和剩余次数。 [交付复盘](../../../../docs/productions/chapter070/section29/retrospective.md#交付和发布素材)

@@ -1,23 +1,60 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const dependencies = {
+const baseDependencies = {
+  plan: [],
   storyboard: [], voice: ['storyboard'], alignment: ['voice'],
   visuals: ['alignment'], sound: ['alignment'], render: ['visuals', 'sound'],
   review: ['render'], covers: ['storyboard'], package: ['review', 'covers'], delivery: ['package'],
 } satisfies Record<string, string[]>;
-type Stage = keyof typeof dependencies;
+type Stage = keyof typeof baseDependencies;
 type Snapshot = { inputs: Record<string, string>; outputs: Record<string, string>; evidence: string; evidenceHash: string; dependencies: Record<string, string>; frozenAt: string; command?: string[] };
 type Step = { inputs: string[]; outputs: string[]; command?: string[]; frozen?: Snapshot };
-type State = { version: 1; episode: string; stages: Record<Stage, Step> };
+type State = { version: 1; episode: string; stages: Partial<Record<Stage, Step>> & Record<Exclude<Stage, 'plan'>, Step> };
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
-const stages = Object.keys(dependencies) as Stage[];
+const allStages = Object.keys(baseDependencies) as Stage[];
+const requiredStages = allStages.filter((s): s is Exclude<Stage, 'plan'> => s !== 'plan');
+const staleLockAgeMs = 5 * 60 * 1000;
+
+function isProcessAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+async function acquireLock(lockDir: string): Promise<void> {
+  const ownerFile = path.join(lockDir, 'owner.json');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await mkdir(lockDir);
+      await writeFile(ownerFile, JSON.stringify({ pid: process.pid, createdAt: Date.now() }));
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || attempt > 0) throw error;
+      let reclaimable = false;
+      try {
+        const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { pid?: number };
+        if (typeof owner.pid === 'number' && !isProcessAlive(owner.pid)) reclaimable = true;
+      } catch {
+        const info = await stat(lockDir).catch(() => null);
+        if (info && Date.now() - info.mtimeMs > staleLockAgeMs) reclaimable = true;
+      }
+      if (!reclaimable) throw error;
+      await rm(lockDir, { recursive: true, force: true });
+    }
+  }
+}
+
 const [command, filename, target, ...rest] = process.argv.slice(2);
 if (!command || command === '--help') {
-  console.log('Usage: production-state.ts init STATE | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. run checks prerequisites and skips valid frozen stages; successful commands still need reviewed evidence and freeze.');
+  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. Stage `plan` becomes an active prerequisite of `storyboard` when initialized with --with-plan or configured in stages.plan.');
   process.exit(0);
 }
 const main = async () => {
@@ -35,35 +72,51 @@ const main = async () => {
   const save = async (state: State, previous?: string) => {
     await mkdir(directory, { recursive: true });
     const lock = stateFile + '.lock';
-    await mkdir(lock); // A concurrent writer must retry after rereading the state.
+    await acquireLock(lock);
     try {
       let current: string | undefined;
       try { current = await readFile(stateFile, 'utf8'); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
       if (current !== previous) throw Error('State changed; reread before saving');
       const tmp = stateFile + `.${process.pid}.tmp`;
       await writeFile(tmp, JSON.stringify(state, null, 2) + '\n'); await rename(tmp, stateFile);
-    } finally { await rm(lock, { recursive: true }); }
+    } finally { await rm(lock, { recursive: true, force: true }); }
   };
   if (command === 'init') {
-    if (target) throw Error('Unexpected init arguments');
-    await save({ version: 1, episode: 'SET_EPISODE', stages: Object.fromEntries(stages.map(s => [s, { inputs: [], outputs: [] }])) as unknown as State['stages'] });
-    console.log(JSON.stringify({ initialized: stateFile, configured: false })); return;
+    if ((target && target !== '--with-plan') || rest.length) throw Error('Unexpected init arguments');
+    const initStages = target === '--with-plan' ? allStages : requiredStages;
+    await save({ version: 1, episode: 'SET_EPISODE', stages: Object.fromEntries(initStages.map(s => [s, { inputs: [], outputs: [] }])) as unknown as State['stages'] });
+    console.log(JSON.stringify({ initialized: stateFile, configured: false, withPlan: target === '--with-plan' })); return;
   }
   const original = await readFile(stateFile, 'utf8');
   const state: State = JSON.parse(original);
   if (state.version !== 1 || typeof state.episode !== 'string' || !state.stages) throw Error('Invalid state');
-  for (const s of stages) {
+  for (const s of allStages) {
     const step = state.stages[s];
+    if (s === 'plan' && !step) continue;
     if (step?.command && (!Array.isArray(step.command) || !step.command.length || step.command.some(v => typeof v !== 'string'))) throw Error(`Invalid command: ${s}`);
     if (!step || !Array.isArray(step.inputs) || !Array.isArray(step.outputs) || [...step.inputs, ...step.outputs].some(f => typeof f !== 'string' || !f.trim())) throw Error(`Invalid paths: ${s}`);
   }
-  if (target && !stages.includes(target as Stage)) throw Error('Unknown stage');
-  const fingerprint = (s: Stage) => digest(JSON.stringify(state.stages[s].frozen?.outputs ?? {}));
+  if (target && !allStages.includes(target as Stage)) throw Error('Unknown stage');
+
+  const planConfigured = Boolean(
+    state.stages.plan && (state.stages.plan.inputs.length > 0 || state.stages.plan.outputs.length > 0 || state.stages.plan.frozen),
+  );
+  const activeStages: Stage[] = planConfigured ? allStages : requiredStages;
+  const stageDeps = (s: Stage): Stage[] => {
+    if (s === 'storyboard' && planConfigured) return ['plan'];
+    return baseDependencies[s] as Stage[];
+  };
+  const stepOf = (s: Stage): Step => {
+    if (!state.stages[s]) state.stages[s] = { inputs: [], outputs: [] };
+    return state.stages[s]!;
+  };
+
+  const fingerprint = (s: Stage) => digest(JSON.stringify(stepOf(s).frozen?.outputs ?? {}));
   const memo = new Map<Stage, Promise<string[]>>();
   const inspect = (s: Stage): Promise<string[]> => {
     if (!memo.has(s)) memo.set(s, (async () => {
-      const step = state.stages[s], reasons: string[] = [];
-      for (const dep of dependencies[s] as Stage[]) {
+      const step = stepOf(s), reasons: string[] = [];
+      for (const dep of stageDeps(s)) {
         if ((await inspect(dep)).length) reasons.push(`dependency:${dep}`);
         else if (step.frozen && step.frozen.dependencies[dep] !== fingerprint(dep)) reasons.push(`changed-dependency:${dep}`);
       }
@@ -84,15 +137,15 @@ const main = async () => {
     return memo.get(s)!;
   };
   if (command === 'check') {
-    const selected = target ? [target as Stage] : stages;
+    const selected = target ? [target as Stage] : activeStages;
     const results = await Promise.all(selected.map(async s => ({ stage: s, valid: !(await inspect(s)).length, reasons: await inspect(s) })));
     console.log(JSON.stringify({ episode: state.episode, stages: results }, null, 2));
     if (results.some(r => !r.valid)) process.exitCode = 2;
     return;
   }
   if (!target) throw Error('Stage required');
-  const stage = target as Stage, step = state.stages[stage];
-  for (const dep of dependencies[stage] as Stage[]) if ((await inspect(dep)).length) throw Error(`Blocked: ${dep} is not frozen or has changed`);
+  const stage = target as Stage, step = stepOf(stage);
+  for (const dep of stageDeps(stage)) if ((await inspect(dep)).length) throw Error(`Blocked: ${dep} is not frozen or has changed`);
   if (!step.inputs.length || !step.outputs.length) throw Error('Configure stage inputs and outputs first');
   for (const file of step.inputs) await hash(file);
   if (command === 'run') {
@@ -105,7 +158,7 @@ const main = async () => {
     console.log(JSON.stringify({ stage, commandCompleted: true, frozen: false, next: 'Review outputs, then freeze with evidence' })); return;
   }
   if (command !== 'freeze' || rest.length !== 1) throw Error('Expected freeze STATE STAGE EVIDENCE');
-  const evidenceFile = rest[0];
+  const evidenceFile = rest[0]!;
   if ([...step.inputs, ...step.outputs].some(f => local(f) === local(evidenceFile))) throw Error('Evidence must be separate from stage assets');
   const evidence = JSON.parse(await readFile(local(evidenceFile), 'utf8'));
   if (evidence.episode !== state.episode || evidence.stage !== stage) throw Error('Evidence belongs to another episode or stage');
@@ -116,7 +169,7 @@ const main = async () => {
   for (const [files, into] of [[step.inputs, inputs], [step.outputs, outputs]] as const) for (const file of files) {
     const actual = await hash(file); if (evidence.files[file] !== actual) throw Error(`Evidence not bound to current file: ${file}`); into[file] = actual;
   }
-  step.frozen = { inputs, outputs, command: step.command, evidence: evidenceFile, evidenceHash: await hash(evidenceFile), dependencies: Object.fromEntries((dependencies[stage] as Stage[]).map(dep => [dep, fingerprint(dep)])), frozenAt: new Date().toISOString() };
+  step.frozen = { inputs, outputs, command: step.command, evidence: evidenceFile, evidenceHash: await hash(evidenceFile), dependencies: Object.fromEntries(stageDeps(stage).map(dep => [dep, fingerprint(dep)])), frozenAt: new Date().toISOString() };
   await save(state, original);
   console.log(JSON.stringify({ stage, frozen: true, fingerprint: fingerprint(stage) }));
 };

@@ -137,3 +137,39 @@ export function validateIntroCache(identity: IntroIdentity, recordValue: unknown
     if (evidence.actualListening !== true || evidence.literalBrandVerified !== true || evidence.yuanZhuVerified !== true) throw new Error('Listening evidence must record actual listening and the specific reading checks');
   } else throw new Error('Intro content verification method must be raw-asr or listening');
 }
+
+const forbiddenBodyBrandPattern = /^(?:\s*(?:RE\s*0|R\s+E\s+零|Are\s+E\s+零|Re\s*:?\s*0)[，,、\s]*帝国篇原[著住]解说|从零开始[，,、\s]*帝国篇原[著住]解说)/i;
+
+export function validateBingtangVoicePlan(planValue: unknown, policy?: IntroContract): { groupCount: number; model: string; voice: string } {
+  const plan = object(planValue, 'Current synthesis plan');
+  if (policy) validateIntroPlan(planValue, policy);
+  const topModel = plan.model === undefined ? undefined : string(plan.model, 'Plan model');
+  const topVoice = plan.voice === undefined ? undefined : string(plan.voice, 'Plan voice');
+  for (const forbiddenKey of ['style', 'referenceAudioFile', 'speed', 'pitch', 'rate']) {
+    if (plan[forbiddenKey] !== undefined) {
+      throw new Error(`Top-level voice plan must not specify ${forbiddenKey} under confirmed Bingtang defaults`);
+    }
+  }
+  if (!Array.isArray(plan.groups) || !plan.groups.length) {
+    throw new Error('Current synthesis plan must contain non-empty groups');
+  }
+  for (const rawGroup of plan.groups) {
+    const group = object(rawGroup, 'Voice plan group');
+    const id = string(group.id, 'Voice group id');
+    const model = group.model !== undefined ? string(group.model, `Group ${id} model`) : topModel;
+    const voice = group.voice !== undefined ? string(group.voice, `Group ${id} voice`) : topVoice;
+    if (model !== 'mimo-v2.5-tts' || voice !== '冰糖') {
+      throw new Error(`Group ${id} must explicitly use model mimo-v2.5-tts and voice 冰糖`);
+    }
+    for (const forbiddenKey of ['style', 'referenceAudioFile', 'speed', 'pitch', 'rate']) {
+      if (group[forbiddenKey] !== undefined) {
+        throw new Error(`Group ${id} must not specify ${forbiddenKey} under confirmed Bingtang defaults`);
+      }
+    }
+    const text = string(group.text ?? group.speechText, `Group ${id} text`);
+    if (id !== 'intro' && forbiddenBodyBrandPattern.test(text)) {
+      throw new Error(`Body group ${id} duplicates the brand intro utterance`);
+    }
+  }
+  return { groupCount: plan.groups.length, model: 'mimo-v2.5-tts', voice: '冰糖' };
+}

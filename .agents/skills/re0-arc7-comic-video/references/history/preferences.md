@@ -35,3 +35,16 @@
 ## 第一节工具与路径
 
 第一节旧文档引用过 `docs/productions/`、`public/comics/`、`src/server/narration/edge.ts` 和 `video:*` 命令。当前 checkout 没有提供这些第一节制作入口；旧说明见[历史工具链快照](section01-toolchain.md)，不得直接当作现行命令执行。
+
+## 各节已确认特例与历史决议
+
+以下记录从项目顶层规则归档保留，供复现对应章节或查核批准边界；通用规则已合入[默认规格](../production-defaults.md)、[阶段验收](../quality-checklist.md)与[设定集索引](../../../../../data/source-webp/chapter07/settings/README.md)。
+
+- **第 4、5 节展示节名**：第 4 节展示节名为《勇气的抉择》，第 5 节为《一个都不能丢》；原著标题、展示节名、封面主标题与发布标题分开登记。
+- **第 8 节生图与交付状态**：用户明确不使用 Fal，按项目 ImageGen 工作流生成独立全幅图，如实记录原生尺寸，不把插值放大称为原生 4K。截至 2026-11-15，完整 `storyboard-v12-review` 已获明确确认，`video-v6` 及发布素材已按授权交付；后续先读该节 `current-*` 指针与采用清单，不恢复早期待审状态，也不重复发送相同素材。
+- **第 9 节剑狼短刀入库边界**：2026-11-12 用户要求将第 9 节 v2 的小刀收入设定集（[P01 制作说明](../../../../../data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)），右肩伤与后背新伤按角色自身解剖侧别分开核对。当时的设定入库操作本身不代表第 9 节完整分镜获批（后续分镜 v4 与视频 v2 进展见[第九节复盘](../section09-storyboard-lessons.md)）。
+- **第 10 节成片全量字幕与证据计数**：[第 10 节复盘](../../../../../docs/productions/chapter070/section10/retrospective.md)确立初次完整成片须核全部 cue 的实际字形与关键伤手/接触点，新实看与旧证据继承分开计数；用户对成片的接受另存记录，不回写代理历史听审状态。
+- **第 11 节 V3/V4 连读、声效与单轮交付范围**：2026-11-15 V3 中，用户要求品牌字母与数字按正常台词速度连读，试听候选 A 后回复“这个语速可以的”；剑击、大火、巨蛇嘶吼与爆炸按事件补足层次，火魔法沿已有轨迹加局部动效，日语低语因机械感获准移除。V3 交付后用户指出程序气流版巨蛇声怪异，试听实录与设计源对比后选定 D（Artninja 怪蛇表演设计源），V4 仅替换 8 处蛇声（采用状态查该节 `current-sound-audition.json` 与[第 11 节记录](../../../../../docs/productions/chapter070/section11.md)）。用户随后明确“这次只交付视频”，故 V4 素材仅归档不发邮件；该限制仅针对第 11 节 V4，不改变其他任务的 Gmail 默认规则。同节第 21 镜获批采用非等宽自由分格并按口播与动作顺序依次显现（[第 11 节复盘](../../../../../docs/productions/chapter070/section11/retrospective.md)）。
+- **第 12 节片尾确认边界**：[第 12 节复盘](../../../../../docs/productions/chapter070/section12/retrospective.md)确立首镜先明确作用对象与因果、掌击核肩肘腕与掌背路径及受力。用户确认了 `outro-review-v1` 的片尾单图与最后一镜右下角预览，V3 已交付；该确认仅覆盖该片尾资产与布局，不扩大为整片验收，具体坐标、淡入时长与音效数仅用于第 12 节复现。
+- **第 29 节桌图与第 32 节镜内动作**：古拉尔都市厅桌上地图统一采用 [P05 母图](../../../../../data/source-webp/chapter07/settings/props/02-gurall-world-map.md)，正反打按同一方位取景，解说字标另加图层（[第 29 节复盘](../../../../../docs/productions/chapter070/section29/retrospective.md)）。2026-11-30 用户认可[第 32 节](../../../../../docs/productions/chapter070/section32/retrospective.md)的镜内人物动作并希望后续常采用，交审分镜稿逐镜写明「镜内动作」或「运镜」。
+- **第 47 节片头与同场换机位**：片头仅收到语速或停顿反馈时保留当期指定完整口播，分别核词内连读、接篇名换气、整句语速和接正文留白（干声备份见[第 47 节 V4 采用干声](../../../../../docs/voice-profiles/mimo-bingtang-default.md#第-47-节-v4-片头参考)）；同场换机位按前后采用图核在场人物、站位与持有物（[第 47 节复盘](../../../../../docs/productions/chapter070/section47/retrospective.md)）。

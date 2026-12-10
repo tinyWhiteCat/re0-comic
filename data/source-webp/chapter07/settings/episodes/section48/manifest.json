@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "collection": "chapter07-section48-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section48",
+    "storyboardVersion": "storyboard-v2",
+    "videoVersion": "video-v2",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section48/storyboard-v2/storyboard.json",
+    "storyboardSha256": "6ab2c3342f3a3378b72618c71e4d1307ea836482cb688c8ccb0c5d9438015dc5",
+    "approval": "data/productions/chapter070/section48/storyboard-v2/storyboard-approval.json",
+    "approvalSha256": "3664c38b86fbdb8c04842389007410536d1ad5c68fb892146ffae1d6627e31ce",
+    "renderManifest": "data/productions/chapter070/section48/render-v2/render-manifest.json",
+    "renderManifestSha256": "a363e6476fedf2018702a5274136e69334de3006cbe8929990d400635fbe6ac5",
+    "pictureSourceManifest": "data/productions/chapter070/section48/visuals-v2/visual-plan.json",
+    "pictureSourceManifestSha256": "2b66e8594b69d939789c5a738157d53829a3c204881116c02e0d14dc8aa2b834",
+    "timeline": "data/productions/chapter070/section48/alignment-v2/timeline.json",
+    "timelineSha256": "0439d5fba431caa790b9bc18539daaf68770b1cb677a5d47ab566d172acc38dd",
+    "videoFile": "data/productions/chapter070/section48/render-v2/section48-v2.mp4",
+    "videoSha256": "0742cf76adae1060cc8a474b5845b9bd80fdc7017632bfd213603fcf779266d3"
+  },
+  "registration": {
+    "date": "2026-12-09",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V2 第 27 镜的无字原画。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v2",
+    "videoVersion": "video-v2",
+    "scope": "第48节魔都上层脚手架末镜。",
+    "continuityNote": "少年昴站在高处木脚手架左侧远望红琉璃城，路伊站在右侧举起双手回应；脚手架护栏、下方层叠红瓦屋与山坡上的红琉璃城供续场对照。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v2-shot-27",
+      "title": "现在由他们去找",
+      "category": "continuity",
+      "image": "sheets/storyboard-v2-shot-27.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2911668,
+      "sha256": "cd1e6c58d530d0a5e4da28cef6b2ce1d4a233518f0b74aac5004caa17f4910a1",
+      "rgbaSha256": "60ffb28b31ab58279a20fba8a9310a478989621e21d200920d701fa96eb78efb",
+      "inputSha256": "cd1e6c58d530d0a5e4da28cef6b2ce1d4a233518f0b74aac5004caa17f4910a1",
+      "sourceFile": "data/productions/chapter070/section48/storyboard-v2/images/27.png",
+      "sourceShotId": "27",
+      "inVideo": {
+        "shotId": "27",
+        "startFrame": 8910,
+        "outroStartFrame": 9324,
+        "endFrameExclusive": 9382
+      },
+      "use": "少年昴站在高处木脚手架左侧远望红琉璃城，路伊站在右侧举起双手回应；脚手架护栏、下方层叠红瓦屋与山坡上的红琉璃城供续场对照。"
+    }
+  ]
+}
