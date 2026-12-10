@@ -37,6 +37,6 @@
 | 第45节末镜 | [魔都街巷远望红琉璃城](episodes/section45/sheets/storyboard-v7-shot-19.png) · [资产清单](episodes/section45/manifest.json) | 成片 V2 采用分镜 V7 第19镜无字原图，1672 × 941。续场可参考魔都石阶、两侧木架、红瓦屋和山坡上的红琉璃城。 |
 | 第46节末镜 | [路伊朝街边摊架旋飞](episodes/section46/sheets/storyboard-v5-shot-24E.png) · [资产清单](episodes/section46/manifest.json) | 成片 V4 采用分镜 V5 第24E镜的无字增强原图，3340 × 1882。路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。 |
 | 第47节末镜 | [埃布尔追问坦萨的下落](episodes/section47/sheets/storyboard-v7-shot-22.png) · [资产清单](episodes/section47/manifest.json) | 成片 V4 采用分镜 V7 第 22 镜无字原图，1672 × 941。埃布尔戴鬼面在画左俯身，羊人少年撑坐在画右，米迪娅姆在后方。第48节续接时参考红布、倒塌摊架和远处红琉璃城。 |
-| 第48节末镜 | [现在由他们去找](episodes/section48/sheets/storyboard-v2-shot-27.png) · [资产清单](episodes/section48/manifest.json) | 成片 V1 采用分镜 V2 第 27 镜无字原图，1672 × 941。少年昴在高处木脚手架左侧远望红琉璃城，路伊在右侧举起双手回应。第49节续接时参考脚手架护栏、层叠红瓦屋与红琉璃城方位。 |
+| 第48节末镜 | [现在由他们去找](episodes/section48/sheets/storyboard-v2-shot-27.png) · [资产清单](episodes/section48/manifest.json) | 成片 V4 采用分镜 V2 第 27 镜无字原图，1672 × 941。昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。

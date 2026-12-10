@@ -34,7 +34,8 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 | 首镜或运镜近裁时发糊，难以分清原图细节与编码质量 | `visuals --repair --risk image-quality` |
 | 上一句压住下一句起音，或台词、字幕和动作在切点接不上 | `review --risk seams` |
 | 片头逐字顿读、开场口播生硬、接正文断气，或专名反复错读需补录 | `voice --repair`、`--lesson pronunciation` |
-| 动作声单听清楚，加入旁白和配乐后听不见 | `sound`、`--lesson sound` |
+| 动作声的材质不对、听成两次触地，或加入旁白和配乐后听不清 | `sound`、`--lesson sound` |
+| 配乐换了几段，听起来还是单调 | `sound` |
 | 封面悬念、题字配色、装饰数量或缩略图辨字有问题 | `covers --risk cover` |
 
 ## 阶段交接
@@ -44,7 +45,7 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 | `plan` | 原著依据、角色高光、各场共用设计、采用参考及分镜分工。 |
 | `storyboard` | 通过 `check-storyboard-sources.ts` 的编号彩图、逐镜台词、镜内动作或运镜说明、转场和估时，标出高光镜号，附批准范围。 |
 | `voice` / `alignment` | 通过 `scripts/check-re0-intro.ts --check-body` 的采用音、实测逐字时序与双语字幕。 |
-| `visuals` / `sound` | 按冻结时序制作的画面段（可先用 `render-motion-preview.ts` 试渲）、动效和混音。 |
+| `visuals` / `sound` | 按冻结时序制作的画面段（可先用 `render-motion-preview.ts` 试渲）、动效、声音分轨和混音。 |
 | `render` / `review` | 通过 `check-caption-layout.ts`、可完整解码并用 `extract-review-frames.ts` 抽帧实看的成片与验收记录。 |
 | `covers` | 获批主标题、独立排版的 4:3 与 16:9 封面和 B 站发布文案。 |
 | `package` / `delivery` | 通过 `check-release-package.ts --strict-bilibili` 的素材 ZIP、成片、交付回执及归档末镜原图。 |
@@ -54,4 +55,4 @@ description: 制作或修订 Re:0 第七章帝国篇漫画解说视频。按原�
 - [阶段验收](references/quality-checklist.md)：规定各阶段实看、试听与技术核验项；[源文与分镜记录](references/source-fidelity.md)：核原著依据与演出边界。
 - [制作脚本](references/production-pipeline.md)：收录环境预检、片头与声线检查、运镜试渲、抽帧及增量返修命令；片头读法以[片头合同](references/intro-contract.json)为准。
 - [交付操作](references/delivery-and-publishing.md)：管理发布包核验、Wormhole 匿名回验、Gmail 回执及末镜归档；旧平台排错查[旧交付经验](references/delivery-history.md)，历史特例查[历史偏好说明](references/history/preferences.md)。
-- 单节典型复盘按需直查 `docs/productions/chapter070/section{29,37,38,39,40,41,43,45,46,47}/retrospective.md` 或运行 `search-errors.ts` 定位。
+- 单节典型复盘按需直查 `docs/productions/chapter070/section{29,37,38,39,40,41,43,45,46,47,48}/retrospective.md` 或运行 `search-errors.ts` 定位。
