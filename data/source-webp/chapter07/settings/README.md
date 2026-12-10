@@ -38,5 +38,6 @@
 | 第46节末镜 | [路伊朝街边摊架旋飞](episodes/section46/sheets/storyboard-v5-shot-24E.png) · [资产清单](episodes/section46/manifest.json) | 成片 V4 采用分镜 V5 第24E镜的无字增强原图，3340 × 1882。路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。 |
 | 第47节末镜 | [埃布尔追问坦萨的下落](episodes/section47/sheets/storyboard-v7-shot-22.png) · [资产清单](episodes/section47/manifest.json) | 成片 V4 采用分镜 V7 第 22 镜无字原图，1672 × 941。埃布尔戴鬼面在画左俯身，羊人少年撑坐在画右，米迪娅姆在后方。第48节续接时参考红布、倒塌摊架和远处红琉璃城。 |
 | 第48节末镜 | [现在由他们去找](episodes/section48/sheets/storyboard-v2-shot-27.png) · [资产清单](episodes/section48/manifest.json) | 成片 V4 采用分镜 V2 第 27 镜无字原图，1672 × 941。昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。 |
+| 第49节末镜 | [星辰所求为何](episodes/section49/sheets/storyboard-v3-shot-25.png) · [资产清单](episodes/section49/manifest.json) | 分镜 V3 第 25 镜无字原图，1672 × 941。乌比尔克站在画左的板车旁，指尖轻触脸颊，望向右侧空巷。青灰布篷、木桶和石板街可供续场对照。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
