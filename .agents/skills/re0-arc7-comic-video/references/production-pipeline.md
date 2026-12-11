@@ -12,6 +12,8 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 
 镜头动效需要实现参考时查 `.agents/skills/video-shotcraft/SKILL.md`。缺失时先确认 `scripts/install_skill.sh` 存在，再按需运行 `bash scripts/install_skill.sh`。
 
+正式配音、混音或渲染前，从本期记录核对分镜批准和[声线选择](production-defaults.md)。可在同轮交分镜稿与选声试听，同范围确认直接沿用。
+
 ## 找到当前版本
 
 按本轮范围读采用指针和关联状态文件，再核实际路径与哈希。旧节缺指针时沿批准、采用清单和回执追溯。检查本期本地音轨、模型、缓存和脚本是否到位，运行命令前确认输入与输出范围。 [定位状态文件](state-tool.md#一份状态与明确依赖)
@@ -20,13 +22,14 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 
 | 入口 | 能力与限制 |
 | --- | --- |
-| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份；加 `--check-body` 一并核全组冰糖默认参数、禁 `style` 与正文禁重复片头。执行参数见[片头检查](#片头读法与缓存检查)。 |
+| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。选择冰糖时加 `--check-body` 核全组默认参数、禁 `style` 与正文禁重复片头。 [片头检查](#片头读法与缓存检查) |
 | 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
+| `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
 | 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
 
 ## 第一节已有输入的复现顺序
@@ -41,7 +44,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 
 ### 片头读法与缓存检查
 
-合成或复用前，对照用户指定的片头口播全文检查实际请求。只调整读法、语速或停顿时，保留指定口播的全部词句。默认使用[片头合同](intro-contract.json)。本节指定文案与默认稿不同时，留存本节规则，并用 `--policy` 指向该文件。请求 JSON 记录 `{ endpoint, body }`，认证信息由服务传入。
+合成或复用前，对照用户指定的片头口播全文检查实际请求。只调整读法、语速或停顿时，保留指定口播的全部词句。默认使用[片头合同](intro-contract.json)。本节指定文案与默认稿不同时，留存本节规则，并用 `--policy` 指向该文件。请求 JSON 记录 `{ endpoint, body }`，认证信息由服务传入。以下为冰糖的全组校验示例。
 
 ```bash
 npx tsx scripts/check-re0-intro.ts \
@@ -51,7 +54,9 @@ npx tsx scripts/check-re0-intro.ts \
   --request-context data/productions/chapter070/sectionNN/video-vN/tts/records/intro-request.json
 ```
 
-检查缓存时同时传 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
+使用 Fish Audio 或 Gemini 时，用 `--plan` 和 `--direction` 校验片头计划，另存实际请求并核对口播、模型、音色和参数。分别检查片头和正文是否按本期计划合成，再核实际采用音与最终 AAC。
+
+检查 MiMo 缓存时同时传 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
 
 内容核对可存 `tts/records/intro-content-verification.json`，字段包括 `policySha256`、`audioSha256`、`method`、`literalBrandVerified`、`yuanZhuVerified`、`evidenceFile`、`evidenceSha256`。`policySha256` 使用检查器输出的规范化规则哈希。`evidenceFile` 可用绝对路径，或相对内容记录的路径。独立证据须绑定可复核的原始结果和音频哈希。
 

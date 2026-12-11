@@ -6,7 +6,7 @@ export const renderProviderSchema = z.enum(['local', 'openai']);
 export const renderOptionsSchema = z.object({
   openai: z.object({ configured: z.boolean(), model: z.string().nullable() }),
 });
-export const narrationVoiceSchema = z.enum(['Leda', '冰糖']);
+export const narrationVoiceSchema = z.enum(['Leda', '冰糖', 'fish-a', 'service', 'gemini']);
 export const narrationOptionsSchema = z.object({
   defaultVoice: narrationVoiceSchema,
   voices: z.array(z.object({ value: narrationVoiceSchema, label: z.string(), configured: z.boolean() })),

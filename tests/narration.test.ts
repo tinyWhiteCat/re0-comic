@@ -7,21 +7,25 @@ import { createApp } from '../src/server/app.js';
 import { createGeminiSpeechSynthesizer, defaultGeminiTts } from '../src/server/gemini-tts.js';
 import { run } from '../src/server/media.js';
 import { createMimoSpeechSynthesizer } from '../src/server/mimo-tts.js';
+import { defaultGeminiTtsStyle, geminiLedaProfile } from '../src/server/narration/gemini-tts.js';
 import type { Project } from '../src/shared/project.js';
 
 let dataDir: string;
 let service: Awaited<ReturnType<typeof createApp>>;
 const { model, voice } = defaultGeminiTts;
 const apiKey = 'test-key';
-const options = { model, apiKey };
+const options = { model, apiKey, style: geminiLedaProfile.style };
 const pcm = Buffer.alloc(24_000 * 2 * 0.8, 1);
 const audioResponse = () => Response.json({
   status: 'completed',
   steps: [{ type: 'model_output', content: [{ type: 'audio', mime_type: 'audio/l16', data: pcm.toString('base64') }] }],
 });
 const voiceOptions = (gemini: boolean, mimo: boolean) => [
-  { value: 'Leda', label: 'Leda · Gemini', configured: gemini },
+  { value: 'Leda', label: 'Gemini · Leda（清透亲切）', configured: gemini },
   { value: '冰糖', label: '冰糖 · 小米 MiMo', configured: mimo },
+  { value: 'fish-a', label: 'fish温柔女声', configured: false },
+  { value: 'service', label: 'Fish Audio · 服务端默认音色', configured: false },
+  { value: 'gemini', label: 'Gemini · Achernar', configured: false },
 ];
 
 beforeEach(async () => { dataDir = await mkdtemp(path.join(tmpdir(), 're0-gemini-tts-')); });
@@ -75,7 +79,10 @@ it('uses the saved Leda voice, aligns the WAV to the scenes, and renders it thro
     expect(JSON.parse(String(init?.body))).toEqual({
       model,
       store: false,
-      input: [{ type: 'user_input', content: [{ type: 'text', text: project.scenes[index * 2].text }] }],
+      input: [{
+        type: 'user_input',
+        content: [{ type: 'text', text: project.scenes[index * 2].text, annotations: [{ type: 'speech_metadata', style: options.style }] }],
+      }],
       response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24_000 },
       generation_config: { speech_config: [{ voice: 'Leda' }] },
     });
@@ -102,6 +109,38 @@ it('uses the saved Leda voice, aligns the WAV to the scenes, and renders it thro
   const changed = await request(service.app).post(`${route}/narration-voice`).send({ voice: '冰糖' }).expect(200);
   expect(changed.body).toMatchObject({ status: 'done', audio: latest.audio, narrationVoice: '冰糖', narrationAudioVoice: 'Leda' });
   await request(service.app).post(`${route}/narration`).send({}).expect(503, { error: '服务器尚未配置 MIMO_API_KEY' });
+});
+
+it('uses the configurable Gemini voice separately from the saved Leda preset', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => audioResponse());
+  const configuredModel = 'gemini-3.8-flash-lite-tts';
+  const configuredVoice = 'Kore';
+  service = await createApp({
+    dataDir,
+    gemini: {
+      model,
+      synthesize: createGeminiSpeechSynthesizer({ ...options, fetch }),
+      configured: {
+        model: configuredModel, voice: configuredVoice,
+        synthesize: createGeminiSpeechSynthesizer({
+          model: configuredModel, voice: configuredVoice, style: defaultGeminiTtsStyle, apiKey, fetch,
+        }),
+      },
+    },
+  });
+  const { route } = await createDraft();
+  const { body: settings } = await request(service.app).get('/api/tts-options').expect(200);
+  expect(settings.voices).toContainEqual({ value: 'gemini', label: 'Gemini · Kore', configured: true });
+  await request(service.app).post(`${route}/narration`).send({ voice: 'gemini' }).expect(200);
+  await service.waitForJobs();
+  const { body: [latest] } = await request(service.app).get('/api/projects').expect(200);
+  expect(latest.narrationAudioVoice).toBe('gemini');
+  expect(fetch).toHaveBeenCalledTimes(2);
+  for (const [, init] of fetch.mock.calls) {
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      model: configuredModel, generation_config: { speech_config: [{ voice: configuredVoice }] },
+    });
+  }
 });
 
 it('calls MiMo with the confirmed Bingtang preset and keeps the previous audio on failure', async () => {

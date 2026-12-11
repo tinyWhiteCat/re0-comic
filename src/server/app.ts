@@ -8,6 +8,8 @@ import { narrationVoiceSelectionSchema, projectSchema, renderProviderSchema, sav
 import { defaultGeminiTts } from './gemini-tts.js';
 import { renderVideo, validateMedia } from './media.js';
 import { writeNarration, type SpeechSynthesizer } from './narration.js';
+import { createFishAudioSpeechSynthesizer, fishAudioVoiceA, type FishAudioSynthesizer } from './narration/fish-audio.js';
+import { defaultGeminiTtsVoice } from './narration/gemini-tts.js';
 import { openAICameraProfile, type CameraPlanner } from './openai-camera.js';
 
 class HttpError extends Error {
@@ -28,14 +30,35 @@ export async function createApp(options: {
   dataDir: string;
   webDir?: string;
   openai?: { model: string; plan: CameraPlanner };
-  gemini?: { model: string; synthesize: SpeechSynthesizer };
+  gemini?: {
+    model: string;
+    synthesize: SpeechSynthesizer;
+    configured?: { model: string; voice: string; synthesize: SpeechSynthesizer };
+  };
   mimo?: SpeechSynthesizer;
+  fish?: FishAudioSynthesizer;
 }) {
-  const { dataDir, openai, gemini, mimo } = options;
-  const synthesizers: Record<NarrationVoice, SpeechSynthesizer | undefined> = { Leda: gemini?.synthesize, 冰糖: mimo };
+  const { dataDir, openai, gemini, mimo, fish } = options;
+  const synthesizers: Record<NarrationVoice, SpeechSynthesizer | undefined> = {
+    Leda: gemini?.synthesize,
+    冰糖: mimo,
+    'fish-a': fish && createFishAudioSpeechSynthesizer(fish, fishAudioVoiceA),
+    service: fish && createFishAudioSpeechSynthesizer(fish),
+    gemini: gemini?.configured?.synthesize,
+  };
+  const voiceKeys: Record<NarrationVoice, string> = {
+    Leda: 'GEMINI_API_KEY',
+    冰糖: 'MIMO_API_KEY',
+    'fish-a': 'OPENROUTER_API_KEY',
+    service: 'OPENROUTER_API_KEY',
+    gemini: 'GEMINI_API_KEY',
+  };
   const voiceOptions = [
-    { value: 'Leda', label: 'Leda · Gemini', configured: !!gemini },
+    { value: 'Leda', label: 'Gemini · Leda（清透亲切）', configured: !!gemini },
     { value: '冰糖', label: '冰糖 · 小米 MiMo', configured: !!mimo },
+    { value: 'fish-a', label: 'fish温柔女声', configured: !!fish },
+    { value: 'service', label: 'Fish Audio · 服务端默认音色', configured: !!fish },
+    { value: 'gemini', label: `Gemini · ${gemini?.configured?.voice ?? defaultGeminiTtsVoice}`, configured: !!gemini?.configured },
   ] satisfies Array<{ value: NarrationVoice; label: string; configured: boolean }>;
   const defaultVoice = voiceOptions.find(option => option.configured)?.value ?? 'Leda';
   await mkdir(dataDir, { recursive: true });
@@ -231,7 +254,7 @@ export async function createApp(options: {
           const legacy = req.params.action === 'gemini-tts';
           const voice = legacy ? 'Leda' : narrationSchema.parse(req.body ?? {}).voice ?? project.narrationVoice ?? defaultVoice;
           const synthesize = synthesizers[voice];
-          if (!synthesize) throw new HttpError(503, voice === 'Leda' ? '服务器尚未配置 GEMINI_API_KEY' : '服务器尚未配置 MIMO_API_KEY');
+          if (!synthesize) throw new HttpError(503, `服务器尚未配置 ${voiceKeys[voice]}`);
           if (!project.scenes.some(scene => scene.text)) throw new HttpError(400, '请先为至少一个分镜填写解说');
           project.narrationVoice = voice;
           project.narrationJob = { status: 'generating' };

@@ -9,8 +9,13 @@ test('every route resolves real headings and stays within a bounded context size
     assert.ok(result.sections.length); assert.equal(result.sections.some(s => /history|lessons|pipeline/.test(s.file)), false);
   }
 });
-test('voice context keeps confirmed defaults without unrelated graphics or material mail', async () => {
-  const r = await buildContext('voice'); assert.match(r.text, /voice: 冰糖/); assert.match(r.text, /最多两次额外/);
+test('voice context requires an episode-specific choice without unrelated graphics or material mail', async () => {
+  const r = await buildContext('voice');
+  assert.match(r.text, /正式配音前须有用户在本期的明确选择/);
+  assert.match(r.text, /fish温柔女声/);
+  assert.match(r.text, /Gemini Leda（清透亲切）/);
+  assert.match(r.text, /MiMo 冰糖/);
+  assert.match(r.text, /最多两次额外/);
   assert.doesNotMatch(r.text, /原著对应与校对|素材邮件|封面与标题：|v5全28镜|^## 家具/m);
   assert.equal(r.sections.some(s => s.topic === '封面与标题：人物冲突与悬念'), false);
 });

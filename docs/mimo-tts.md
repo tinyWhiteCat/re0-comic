@@ -4,7 +4,7 @@ MiMo 配音通过 TypeScript 模块和 `npm run voice:mimo` 命令调用。支�
 
 本文记录制作工作区中的接入方式。配音实现未包含在本次技能文档提交中；从仓库获取技能后，先确认已有 `scripts/mimo-tts.ts`、`src/server/narration/mimo.ts` 和 `package.json` 中的 `voice:mimo` 命令，补齐后再运行下方示例。配置模板和 JSON 示例本身不包含配音实现。
 
-2026-11-02，用户在后续试听中确认了冰糖的原始音色和默认语速。Re:0 新制作显式指定 `mimo-v2.5-tts` 和 `voice: 冰糖`，不传 `style`，不加入括号语气或速度标签，不使用参考音频克隆。原话、24 kHz API 原样 WAV 与 48 kHz 制作副本的区别见[冰糖默认音色记录](voice-profiles/mimo-bingtang-default.md)。此前 [A 音色记录](voice-profiles/mimo-clear-soft-a.md)保留用于历史复现。
+2026-11-02，用户试听确认了冰糖的原始音色和默认语速。本期选冰糖时，显式指定 `mimo-v2.5-tts` 和 `voice: 冰糖`，不传 `style`，不加入括号语气或速度标签，不使用参考音频克隆。原话、24 kHz API 原样 WAV 与 48 kHz 制作副本见[冰糖音色记录](voice-profiles/mimo-bingtang-default.md)。此前 [MiMo A 音色记录](voice-profiles/mimo-clear-soft-a.md)保留用于历史复现。新视频的音色由用户在当期配音前选择。
 
 下方茉莉及语气示例展示通用接口能力，不是当前 Re:0 配音参数。通用 CLI 省略音色时仍为茉莉，已有晓晓命令也不自动切换。按当前制作偏好试音时可用：
 

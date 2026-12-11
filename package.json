@@ -14,6 +14,8 @@
     "test:skill": "node --import tsx --test .agents/skills/re0-arc7-comic-video/scripts/*.test.ts",
     "test": "vitest run && npm run test:skill",
     "test:e2e": "playwright test",
+    "voice:fish": "tsx scripts/fish-audio-tts.ts",
+    "voice:gemini": "tsx scripts/gemini-tts.ts",
     "compress:images": "tsx scripts/compress-images.ts",
     "compress:webp": "tsx scripts/compress-images.ts --format webp"
   },

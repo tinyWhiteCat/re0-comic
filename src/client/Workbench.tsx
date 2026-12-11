@@ -13,6 +13,16 @@ import { api, mediaUrl } from './api';
 import { SceneCard } from './SceneCard';
 
 const { Title, Text, Paragraph } = Typography;
+const geminiNarration = { recipient: 'Google Gemini', apiKey: 'GEMINI_API_KEY' };
+const fishNarration = { recipient: 'OpenRouter', apiKey: 'OPENROUTER_API_KEY' };
+const narrationProviders: Record<NarrationVoice, { recipient: string; apiKey: string }> = {
+  Leda: geminiNarration,
+  gemini: geminiNarration,
+  冰糖: { recipient: '小米 MiMo', apiKey: 'MIMO_API_KEY' },
+  'fish-a': fishNarration,
+  service: fishNarration,
+};
+
 export function Workbench() {
   const { message } = App.useApp();
   const [projects, setProjects] = useState<Project[]>([]);
@@ -37,9 +47,12 @@ export function Workbench() {
   const renderDisabled = busy || narrating || !project?.scenes.length;
   const openAiDisabled = renderDisabled || rendering || !openAiConfigured;
   const narrationOptions = narration === 'unavailable' ? null : narration;
-  const selectedVoice = project?.narrationVoice ?? narrationOptions?.defaultVoice;
-  const voiceConfigured = narrationOptions?.voices.find(option => option.value === selectedVoice)?.configured;
-  const narrationDisabled = locked || !voiceConfigured || !project?.scenes.some(scene => scene.text.trim());
+  const selectedVoice = project?.narrationVoice;
+  const selectedVoiceOption = narrationOptions?.voices.find(option => option.value === selectedVoice);
+  const narrationProvider = selectedVoice && narrationProviders[selectedVoice];
+  const audioVoice = project?.narrationAudioVoice;
+  const audioVoiceLabel = narrationOptions?.voices.find(option => option.value === audioVoice)?.label ?? audioVoice;
+  const narrationDisabled = locked || !selectedVoiceOption?.configured || !project?.scenes.some(scene => scene.text.trim());
 
   function select(value: Project) {
     current.current = value;
@@ -225,9 +238,10 @@ export function Workbench() {
                 <Paragraph type="secondary">导入整段配音，按分镜时长编排节奏。过长裁切，过短补静音。</Paragraph>
                 {narrationOptions && <Flex vertical gap={6} className="narration-voice-field">
                   <label htmlFor="narration-voice">配音音色</label>
-                  <Select
+                  <Select<NarrationVoice>
                     id="narration-voice"
                     aria-label="配音音色"
+                    placeholder="选择配音音色"
                     value={selectedVoice}
                     options={narrationOptions.voices.map(({ configured, ...option }) => ({ ...option, disabled: !configured }))}
                     disabled={locked}
@@ -238,24 +252,27 @@ export function Workbench() {
                   <Upload accept=".mp3,.wav,.m4a" showUploadList={false} customRequest={upload} beforeUpload={beforeUpload} disabled={locked}><Button icon={<AudioOutlined />} disabled={locked}>导入配音</Button></Upload>
                   <Popconfirm
                     key={project.id}
-                    title={selectedVoice ? `用 ${selectedVoice} 生成配音？` : '生成配音？'}
-                    description={`分镜解说会发送给${selectedVoice === '冰糖' ? '小米 MiMo' : ' Google'}。若配音比镜头长，会延长该镜头。${project.audio ? '生成成功后将替换当前配音。' : ''}`}
+                    title={selectedVoiceOption ? `使用「${selectedVoiceOption.label}」生成配音？` : '生成配音？'}
+                    description={narrationProvider && `分镜解说会发送给 ${narrationProvider.recipient}。若配音比镜头长，会延长该镜头。${project.audio ? '生成成功后将替换当前配音。' : ''}`}
                     okText="确认生成"
                     cancelText="取消"
                     placement="bottomRight"
                     disabled={narrationDisabled}
                     okButtonProps={{ disabled: narrationDisabled }}
-                    onConfirm={generateNarration}
+                    onConfirm={() => void generateNarration()}
                   >
                     <Button loading={narrating} disabled={narrationDisabled}>生成配音</Button>
                   </Popconfirm>
                 </Flex>
                 {narration === 'unavailable' && <Text type="secondary">暂时无法读取配音配置。</Text>}
-                {narrationOptions && !voiceConfigured && <Text type="secondary">在服务端设置 <Text code>{selectedVoice === '冰糖' ? 'MIMO_API_KEY' : 'GEMINI_API_KEY'}</Text> 后可使用该音色。</Text>}
+                {selectedVoiceOption && !selectedVoiceOption.configured && narrationProvider &&
+                  <Text type="secondary">在服务端设置 <Text code>{narrationProvider.apiKey}</Text> 后可使用该音色。</Text>}
+                {narrationOptions && !selectedVoice && !narrationOptions.voices.some(option => option.configured) &&
+                  <Text type="secondary">在服务端配置配音服务密钥后可选择音色。</Text>}
                 <Paragraph type="secondary" className="audio-status">
-                  {project.audio ? project.narrationAudioVoice ? `当前配音 · ${project.narrationAudioVoice}` : '已添加配音' : '未添加配音，导出为无声视频'}
+                  {project.audio ? audioVoiceLabel ? `当前配音 · ${audioVoiceLabel}` : '已添加配音' : '未添加配音，导出为无声视频'}
                 </Paragraph>
-                {project.audio && project.narrationAudioVoice && voiceConfigured && project.narrationAudioVoice !== selectedVoice &&
+                {project.audio && audioVoice && selectedVoiceOption?.configured && audioVoice !== selectedVoice &&
                   <Paragraph type="secondary">点击「生成配音」更换音色。</Paragraph>}
                 {project.audio && <><audio aria-label="配音预览" controls src={mediaUrl(project.id, project.audio)} className="audio-preview" /><Button type="text" danger disabled={locked} onClick={() => void act(async () => { await persist(true); })}>移除配音</Button></>}
                 {narrating && <Alert type="info" title="正在生成配音" description="可以切换到其他作品，生成后回来试听。" showIcon icon={<Spin size="small" />} />}

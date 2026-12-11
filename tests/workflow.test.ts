@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../src/server/app';
 import { run } from '../src/server/media';
+import { createFishAudioSynthesizer } from '../src/server/narration/fish-audio';
 import type { CameraPlanner } from '../src/server/openai-camera';
 import type { Project } from '../src/shared/project';
 
@@ -107,6 +108,86 @@ describe('comic narration workflow', () => {
     await request(service.app).get('/api/render-options').expect(200, { openai: { configured: false, model: null } });
     await request(service.app).post(`/api/projects/${project.id}/render`).send({ provider: 'openai' }).expect(503);
     await request(service.app).get('/api/projects').expect(200, [project]);
+  });
+
+  it('generates and renders scene-aligned Fish Audio narration and preserves it on failure', async () => {
+    const sample = path.join(dataDir, 'sample.mp3');
+    await run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.2', sample]);
+    const mp3 = await readFile(sample);
+    const fetchSpeech = vi.fn<typeof fetch>(async () => new Response(Uint8Array.from(mp3), { headers: { 'Content-Type': 'audio/mpeg' } }));
+    const project = await createWithImage();
+    const route = `/api/projects/${project.id}`;
+    await request(service.app).post(`${route}/narration`).send({ voice: 'service' }).expect(503);
+
+    service = await createApp({ dataDir, fish: createFishAudioSynthesizer({ apiKey: 'mock-key', fetch: fetchSpeech }) });
+    await request(service.app).post(`${route}/narration`).send({ voice: 'service' }).expect(400);
+    const { image: artwork } = project.scenes[0];
+    const scenes = ['天刚亮。', '', '旅人沿河往前走。'].map(text => ({ image: artwork, text, duration: .5 }));
+    await request(service.app).post(`${route}/save`).send({ ...project, scenes }).expect(200);
+    const { body: pending } = await request(service.app).post(`${route}/narration`).send({ voice: 'service' }).expect(200);
+    expect(pending.narrationJob).toEqual({ status: 'generating' });
+    await service.waitForJobs();
+    const { body: [generated] } = await request(service.app).get('/api/projects').expect(200);
+    expect(generated).toMatchObject({
+      status: 'draft', scenes, narrationAudioVoice: 'service', audio: expect.stringMatching(/^[a-f0-9]{32}\.wav$/),
+    });
+    expect(fetchSpeech).toHaveBeenCalledTimes(2);
+    const [url, options] = fetchSpeech.mock.calls[0];
+    expect(url).toBe('https://openrouter.ai/api/v1/audio/speech');
+    expect(options).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer mock-key' } });
+    expect(JSON.parse(options!.body as string)).toEqual({
+      model: 'fish-audio/s3-pro:free', input: '天刚亮。', response_format: 'mp3', provider: { only: ['fish-audio'] },
+    });
+    expect(JSON.parse(String(fetchSpeech.mock.calls[1][1]?.body)).input).toBe('旅人沿河往前走。');
+    await request(service.app).get(`/files/${project.id}/${generated.audio}`).expect(200).expect('Content-Type', /audio\/(?:x-)?wav/);
+    const directory = path.join(dataDir, project.id);
+    const wav = await readFile(path.join(directory, generated.audio));
+    expect(wav.length).toBe(44 + 24_000 * 2 * 1.5);
+    expect(wav.subarray(44 + 24_000, 44 + 24_000 * 2).equals(Buffer.alloc(24_000))).toBe(true);
+
+    for (const reply of [
+      new Response('broken mp3', { headers: { 'Content-Type': 'audio/mpeg' } }),
+      new Response('upstream rate limit', { status: 429 }),
+    ]) {
+      fetchSpeech.mockResolvedValueOnce(reply);
+      await request(service.app).post(`${route}/narration`).send({ voice: 'service' }).expect(200);
+      await service.waitForJobs();
+      const { body: [failed] } = await request(service.app).get('/api/projects').expect(200);
+      expect(failed).toMatchObject({ ...generated, narrationJob: { status: 'failed', error: expect.any(String) } });
+      expect((await readdir(directory)).sort()).toEqual([artwork, generated.audio, 'project.json'].sort());
+    }
+
+    await request(service.app).post(`${route}/render`).send({}).expect(200);
+    await service.waitForJobs();
+    const { stdout } = await run('ffprobe', [
+      '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', path.join(dataDir, project.id, 'render.mp4'),
+    ]);
+    expect(stdout.trim()).toBe('aac');
+  });
+
+  it('uses the selected A preset over the server voice and only accepts known choices', async () => {
+    const sample = path.join(dataDir, 'sample.mp3');
+    await run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.2', sample]);
+    const mp3 = await readFile(sample);
+    const fetchSpeech = vi.fn<typeof fetch>(async () => new Response(Uint8Array.from(mp3), { headers: { 'Content-Type': 'audio/mpeg' } }));
+    service = await createApp({
+      dataDir,
+      fish: createFishAudioSynthesizer({ apiKey: 'mock-key', voice: 'server-voice', fetch: fetchSpeech }),
+    });
+    const project = await createWithImage();
+    const route = `/api/projects/${project.id}`;
+    project.scenes[0].text = '天刚亮。';
+    await request(service.app).post(`${route}/save`).send(project).expect(200);
+
+    await request(service.app).post(`${route}/narration`).send({ voice: 'unknown-voice' }).expect(400);
+    expect(fetchSpeech).not.toHaveBeenCalled();
+    for (const voice of ['fish-a', 'service']) {
+      await request(service.app).post(`${route}/narration`).send({ voice }).expect(200);
+      await service.waitForJobs();
+    }
+    expect(fetchSpeech.mock.calls.map(([, options]) => JSON.parse(options!.body as string).voice)).toEqual([
+      '26c259f0f07247c98899ae4cfa1774be', 'server-voice',
+    ]);
   });
 
   it('exports an OpenAI plan through the normal render route and reuses it only for matching inputs', async () => {
