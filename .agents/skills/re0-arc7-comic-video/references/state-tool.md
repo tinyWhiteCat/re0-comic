@@ -1,16 +1,16 @@
 # 阶段工具使用说明
 
-仅首次配置状态、调用接口不明或工具报错时读取。本工具检查依赖和文件有效性，不证明剧情、图像或听感正确。
+续做、冻结或排查失效时查本页。状态工具校验依赖、文件和证据绑定，剧情、图像和听感按[阶段验收](quality-checklist.md)检查。
 
 ## 一份状态与明确依赖
 
-每期在忽略目录保存 `production-state.json`，阶段检查工具位于 `../scripts/production-state.ts`（相对本文件目录）。从仓库根目录调用：
+状态文件留在本节制作目录。续做先查本轮采用指针，已登记 `productionState` 时沿它定位，否则查通常使用的 `production-state.json`。缺状态的历史节先按批准、采用清单和回执核文件，再登记有证据的阶段。新节需要配置状态时，从仓库根目录调用 `init`。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
 ```
 
-省略 `--with-plan` 时兼容旧版从 `storyboard` 起步的十阶段模板；启用 `plan` 后，策划输入或输出变更会自动使 `storyboard` 及下游失效。将 `episode` 改为本期标识，在每个阶段填写实际 `inputs` / `outputs` 路径，均相对状态文件。需要run执行的阶段还要配置 `command` 字符串数组（可执行文件及每个参数），与命令行 `--` 后完全一致；命令或参数变化也使旧冻结失效。不要直接复制旧节路径或镜数。初始化只写模板，空配置不能通过执行检查；已有文件拒绝覆盖。
+`--with-plan` 将策划纳入依赖检查。历史状态可沿用从 `storyboard` 起步的十阶段格式。将 `episode` 填作本期标识，给各阶段填写实际 `inputs` / `outputs`，路径相对状态文件。通过 `run` 执行的阶段还要配置 `command` 字符串数组，与命令行 `--` 后的可执行文件和各参数完全一致。策划文件变更或命令变更时，`check` 会报告受影响的冻结状态。`init` 只写模板，并拒绝覆盖已有文件。
 
 阶段依赖见[执行规则](execution.md)，以脚本依赖表为准。
 
@@ -18,7 +18,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 ## 执行与证据
 
-例如voice已冻结、要运行本期已有的字幕对齐命令：
+先用 `check <状态文件> <目标阶段>` 定位状态。有效冻结可沿用，失效时顺着报告找到变化的前置或文件。对本期已配置的命令使用 `run`。需要人工制作、工具生成或独立审阅的阶段，按阶段流程产出并检查文件后再登记证据。只交视频、只修封面等独立任务，可用相应的指针及回执记录完成。完整 `delivery` 冻结依赖 `package`，而 `package` 依赖 `review` 与 `covers`。
+
+例如 `voice` 已冻结，要运行本期已有的字幕对齐命令。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data/productions/chapter070/sectionNN/production-state.json alignment -- npx tsx data/productions/chapter070/sectionNN/align-subtitles.ts

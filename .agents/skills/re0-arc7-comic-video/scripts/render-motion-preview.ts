@@ -3,6 +3,7 @@ import { link, lstat, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { subpixelCameraFilter } from '../../../../scripts/lib/subpixel-camera.js';
 
 const run = promisify(execFile);
 
@@ -80,28 +81,6 @@ function parsePreview(raw: unknown): Preview {
   };
 }
 
-function cropFilter({ camera, frames }: Preview): string {
-  const [start, end] = camera.motionWindow;
-  // The perspective filter counts its first incoming frame as one.
-  const progress = `clip(((in-1)/${Math.max(1, frames - 1)}-${start})/(${end}-${start}),0,1)`;
-  const eased = `${progress}*${progress}*(3-2*${progress})`;
-  const interpolate = (from: number, to: number) => `(${from}+(${to}-${from})*(${eased}))`;
-  const zoom = interpolate(camera.startZoom, camera.endZoom);
-  const x = interpolate(camera.startCenter[0], camera.endCenter[0]);
-  const y = interpolate(camera.startCenter[1], camera.endCenter[1]);
-
-  // The destination canvas samples this bounded rectangle in the aspect-matched source.
-  const left = `clip(W*${x}-W/(2*${zoom}),0,W-W/${zoom})`;
-  const top = `clip(H*${y}-H/(2*${zoom}),0,H-H/${zoom})`;
-  const right = `${left}+W/${zoom}`;
-  const bottom = `${top}+H/${zoom}`;
-  return [
-    `perspective=x0='${left}':y0='${top}'`, `x1='${right}':y1='${top}'`,
-    `x2='${left}':y2='${bottom}'`, `x3='${right}':y3='${bottom}'`,
-    'sense=source', 'interpolation=cubic', 'eval=frame',
-  ].join(':');
-}
-
 export async function renderMotionPreview(imageFile: string, cameraFile: string, outputFile: string) {
   const output = path.resolve(outputFile);
   if (path.extname(output).toLowerCase() !== '.mp4') throw new Error('输出路径须使用 .mp4 扩展名。');
@@ -136,7 +115,7 @@ export async function renderMotionPreview(imageFile: string, cameraFile: string,
     `scale=${canvasW}:${canvasH}:force_original_aspect_ratio=increase:flags=lanczos:out_color_matrix=bt709`,
     `crop=${canvasW}:${canvasH}`, 'setsar=1', 'format=yuv444p',
     ...(frames > 1 ? [`loop=loop=${frames - 1}:size=1:start=0`] : []),
-    `setpts=N/(${fps}*TB)`, cropFilter(plan),
+    `setpts=N/(${fps}*TB)`, subpixelCameraFilter(plan.camera, frames),
     ...(needsPostScale ? [`scale=${width}:${height}:flags=lanczos`] : []),
     'format=yuv420p',
   ];

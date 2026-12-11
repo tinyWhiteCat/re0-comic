@@ -4,32 +4,30 @@
 
 ## 参考来源与确认边界
 
-`S3/` 指仓库根目录下的 `data/productions/chapter070/section03/`。v5全28镜图稿获批见 `S3/video-v1/storyboard-approval.json`，封面主标题批准见 `S3/video-v1/covers/title-approval.json`。冰糖原声和 RE0 连读的确认范围见声音记录。 [声音记录](../../../../docs/voice-profiles/mimo-bingtang-default.md)
-
-第三节成片及抽帧记录了已交付的技术和视觉实现。用户批准和实际试听各按记录的范围引用。
+先开表内已归档的图、音频或制作记录。采用图的批准范围见当期分镜和成片记录，声音的试听范围见音色记录。 [声音记录](../../../../docs/voice-profiles/mimo-bingtang-default.md)
 
 | 制作内容 | 只需打开的参考 |
 | --- | --- |
-| 日常/回忆彩图 | `S3/storyboard-v5/images/shot-01.png` |
-| 对话/人物关系彩图 | `S3/storyboard-v5/images/shot-19.png` |
-| 动作/冲击彩图 | `S3/storyboard-v5/images/shot-28.png` |
-| 自然解说与情绪衔接 | `S3/storyboard-v5/storyboard.json`中01–04、19–24的narration，选择当前需要的小段；原文为`source/novel/chapter070/03.md` |
-| 字幕与片头片尾实现 | 正文和片头参考 `S3/video-v1/independent-review/final-frames/intro-middle.png`、`shot-14-middle.png`（同目录）。片尾参考 `data/productions/chapter070/section12/outro-review-v1/未完待续_效果单图.png`、`第12节_片尾右下角预览.png`（同目录），入场看实际首中末 |
-| 封面与标题 | `S3/video-v1/covers/cover-4x3.png`、`cover-16x9.png`及`title-approval.json` |
-| 已确认音色 | `data/productions/chapter070/section02/bingtang-default-audition/delivery/Bingtang-default-original.wav`，参数与批准依据查声音记录 |
-| 已确认RE0连读 | `data/productions/chapter070/section02/intro-connected-audition/candidate-a/groups/intro.wav`；仅其实际文本获批，不能把第二节整句直接套到新节 |
+| 日常/回忆彩图 | 第 40 节以镜中反射交代昴醒后的发现。 [第 01 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section40/sheets/storyboard-v11-shot-01.png) |
+| 对话/人物关系彩图 | 第 50 节末镜中，昴一手指出奥尔巴特，一手牵着路伊，尤尔娜站在两人身后。 [第 24 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section50/sheets/storyboard-v2-shot-24.png) |
+| 动作/冲击彩图 | 第 40 节回忆镜用并指的接触点和受击者后仰交代受力。 [第 16 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section40/sheets/storyboard-v11-shot-16.png) |
+| 自然解说与情绪衔接 | 参考先交代昴一行人的目标，再顺接忍者头领的条件。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名) |
+| 字幕与片头片尾实现 | 第 50 节片头透明题字、正文字幕接入的成片预览，以及片尾采用字标和放置方法。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md) · [片尾字标](#片尾放置与抽查) |
+| 封面与标题 | 第 30 节两张发布原图保留各自的构图、字标和节号。 [封面参考](../../../../docs/productions/chapter070/section30/covers/README.md) |
+| 已确认音色 | 冰糖原始预设和服务默认语速。听已归档的干声，通用参数和初次试听范围见音色记录。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
+| 已确认RE0连读 | 用户选定 B 重录版作为「RE 0 帝国篇原著解说」的制作参考。同文案复用时核口播全文和 WAV 哈希，再按当期正文对齐字幕与留白。 [确认范围与 WAV](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) |
 
 ## 彩图：动画插画质感与可读的动作
 
 已确认彩图的轮廓清楚，色彩和空间光照有层次，表情和动作一眼可辨。正文采用独立满幅动画插画，避开像素画、黑白漫画页和默认带气泡的多格版式。
 
-第 01 镜看暖光下的日常氛围，第 19 镜看对立站位和视线，第 28 镜看来箭、断裂和碎屑的受力方向。新镜按当期地点和视角构图，伤亡与破坏服从原著。
+先从上表选最接近当前场面的彩图，核空间光照、人物站位或受力方向。新镜按当期地点和视角构图，伤亡与破坏服从原著。
 
 先实看 `data/source-webp/chapter07/settings/characters/sheets/` 的适用阶段原画。依据本节的现实、回忆和服装变化选成年或幼年昴。
 
 ## 解说：原因接动作，冲突带情绪
 
-第 01–04 镜参考日常对话与轻微喜感，第 19–24 镜参考急切解释、道歉、等待回应到质问的变化。用有原文依据的短对白和反应串起前后镜。动作段及时收住，关系冲突留足理解空间，合稿连读验证承接。
+用有原文依据的短对白和反应串起前后镜。动作段及时收住，关系冲突留足理解空间，合稿连读验证承接。
 
 第一节黄发女孩摔倒曾占去过多篇幅。给次要动作合适的分量，少用逐镜报动作、等长概述、机械的“与此同时”和固定反问。润色后仍按本节原著核动机、引语和转述。 [原著校对](source-fidelity.md#两次检查各有范围)
 
@@ -57,13 +55,15 @@
 
 片头先看首镜里人物的脸、手、动作和底部字幕，再选能承接题字的景物或留白。对照片尾字标，选与本节原著场景相合的笔触、色彩或纹样。第 45 节把「魂婚」放在门板暗部，用冷白裂纹和淡紫荆枝呼应片尾。第 12 节可参考独立品牌字标与较轻节号、节名的排版层级。 [片头规格](production-defaults.md) · [第 45 节片头](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声) · [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
 
+片头题字可单独出透明图层，品牌和节号按首镜留白排版。第 50 节 V2 从片尾透明字标取冷白裂纹、淡紫描边和少量荆枝，再用深色门板衬托节名。验收时看题字完整显影、首句正文与题字短暂同屏、题字退净三处。后续按当期首镜重定位置和时点，可查看透明原图和实际编码预览。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md)
+
 ## 片尾放置与抽查
 
 片尾默认延续末镜机位，在右下角淡入。透明画布常宽于字标，以缩放后可见的笔画、裂纹、光晕和装饰定位。在最终编码的完全显影帧核右侧与底部留边，入场和退字幕按当期方案验收。 [默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
 第 12 节 `outro-review-v1` 的透明字标和最后一镜右下角预览获用户确认，批准仅覆盖该资产与布局。1080p 复现参数为左上角 (1000,770)、820×274、0.9 秒淡入。批准记录在 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。 [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
 
-恢复旧效果时沿采用清单和时间线找透明源图，候选与原版实图对照。第一、二节原版可从 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png` 和同版时间线定位。该透明图层的 SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`，与第 29 节 V2、V3 采用的源图一致。用户要求先审图时提交效果单图和最后一镜合成图，获批资产与布局再渲染，同范围批准可直接复用。
+第 50 节 V2 使用的透明源图在 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`，与第 29 节 V2、V3 的采用图一致。换环境缺图时，从已采用版本的素材备份找回透明 PNG 并核哈希。布局和淡入可从当期时间线及已交付 MP4 的片尾帧核对。用户要求先审图时提交效果单图和最后一镜合成图，获批资产与布局再渲染，同范围批准可直接复用。 [第 50 节复盘](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付)
 
 ## 封面与标题：人物冲突与悬念
 
@@ -86,5 +86,7 @@
 定方向时选 1–3 个正例，记路径、借鉴点和本期差异。参数引用原文件，新反馈只更新对应条目和确认范围。
 
 第 12 节首镜、耳光、读音和片头片尾的详情留在该节复盘。 [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
+
+复现第三节时，从 `data/productions/chapter070/section03/` 下的 `storyboard-v5/` 查看获批彩图和解说，从 `video-v1/` 查成片抽帧、封面和批准记录。冰糖原始试听和带「第七章第二节」的连读样本按当时的文字与批准范围使用。 [第二节声音记录](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认的第二节连读片头)
 
 当期制作素材保存在本地生产目录，索引使用持久来源路径。换环境缺图时沿采用记录查找正例，如实记录看图、试听和用户确认范围。

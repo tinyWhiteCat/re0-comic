@@ -84,6 +84,13 @@ test('visual repair can load the image-quality lesson as a risk', async () => {
   assert.ok(fromLesson);
   assert.deepEqual(repair.sections.filter(item => item.topic === topic), [fromLesson]);
 });
+test('motion repair loads the camera pipeline only when the motion risk is selected', async () => {
+  const topic = '单镜运镜试渲';
+  const base = await buildContext('visuals', { repair: true });
+  assert.equal(base.sections.some(item => item.topic === topic), false);
+  const selected = await buildContext('visuals', { risks: ['motion', 'motion'], repair: true });
+  assert.deepEqual(selected.sections.filter(item => item.topic === topic).map(item => item.file), ['production-pipeline.md']);
+});
 test('scene construction guidance loads only when the scene risk is selected', async () => {
   const topic = '按需场景构建';
   for (const stage of ['plan', 'storyboard']) {
@@ -217,6 +224,7 @@ test('routes flashback sources, handoff poses and recurring name repairs to thei
 });
 test('section boundaries exclude later topics; missing routing keys fail loudly', async () => {
   assert.equal(section('## A\na\n## B\nb\n', 'A'), '## A\na');
+  assert.equal(section('## A\na\n### Detail\nd\n## B\nb', 'A', false), '## A\na');
   assert.throws(() => section('## A\na', 'B'));
   await assert.rejects(buildContext('unknown')); await assert.rejects(buildContext('plan', { risks: ['unknown'] }));
 });
@@ -284,7 +292,9 @@ test('incremental --after deduplicates sections already loaded in prior stages a
   const incrementalStoryboard = await buildContext('storyboard', { after: ['plan'] });
   assert.ok(incrementalStoryboard.bytes < fullStoryboard.bytes * 0.7, `${incrementalStoryboard.bytes} vs ${fullStoryboard.bytes}`);
   assert.ok(incrementalStoryboard.skipped.includes('source-fidelity.md#共享素材与逐镜状态'));
-  assert.match(incrementalStoryboard.text, /已跳过前序阶段（plan）/);
+  assert.ok(incrementalStoryboard.skipped.includes('production-defaults.md · 表格行「图稿与故事」'));
+  assert.match(incrementalStoryboard.text, /已跳过前序阶段（plan）的基础规格行或章节/);
+  assert.match(incrementalStoryboard.text, /来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准/);
 
   const fullReview = await buildContext('review');
   const incrementalReview = await buildContext('review', { after: ['render'] });
@@ -294,6 +304,11 @@ test('incremental --after deduplicates sections already loaded in prior stages a
   assert.equal(baseVoice.sections.some(s => s.topic === '有限语音返修'), false);
   const repairVoice = await buildContext('voice', { repair: true });
   assert.equal(repairVoice.sections.some(s => s.topic === '有限语音返修'), true);
+  const incrementalSound = await buildContext('sound', { after: ['voice'] });
+  assert.ok(incrementalSound.skipped.includes('style-reference.md · 表格行「已确认音色」'));
+  const rereadReview = await buildContext('review', { after: ['review', 'review'], repair: true });
+  assert.equal(rereadReview.skipped.filter(item => item === 'execution.md#证据复用与交接').length, 1);
+  assert.match(rereadReview.text, /前序阶段（review）/);
 });
 
 const cliScript = fileURLToPath(new URL('./read-stage.ts', import.meta.url));
@@ -340,5 +355,73 @@ test('the role CLI accepts --risk and --repair while rejecting unknown roles and
     assert.equal(result.status, 1, args.join(' '));
     assert.equal(result.stdout, '');
     assert.match(result.stderr, error);
+  }
+});
+
+test('delivery can read one channel plus common completion rules while the default stays broad', async () => {
+  const base = await buildContext('delivery');
+  assert.deepEqual(base.sections.map(section => section.topic), [
+    '本阶段规格', '短样交付', '上传与核验', '仅素材邮件', '完成交付',
+  ]);
+  assert.match(base.text, /^### B站公开稿件检索复查$/m);
+  for (const [channel, procedure] of [['wormhole', '上传与核验'], ['gmail', '仅素材邮件']]) {
+    const result = await buildContext('delivery', { channel });
+    assert.ok(result.bytes < base.bytes, channel);
+    assert.deepEqual(result.sections.map(section => section.topic), ['本阶段规格', procedure, '完成交付']);
+    assert.match(result.text, new RegExp(`^# 当前阶段：delivery / ${channel}\\n`));
+    assert.match(result.text, /current-video\.json.*current-materials\.json/);
+    assert.doesNotMatch(result.text, /\| 封面与简介 \|/);
+    assert.doesNotMatch(result.text, /^### (页面更新|B站公开稿件检索复查)$/m);
+  }
+  const stats = cli('delivery', '--channel', 'gmail', '--after', 'package', '--stats');
+  assert.equal(stats.status, 0, stats.stderr);
+  const expected = await buildContext('delivery', { channel: 'gmail', after: ['package'] });
+  assert.deepEqual(JSON.parse(stats.stdout), {
+    stage: 'delivery', channel: 'gmail', bytes: expected.bytes, sections: expected.sections, skipped: expected.skipped,
+  });
+  assert.deepEqual(expected.sections.map(section => section.topic), ['仅素材邮件', '完成交付']);
+});
+
+test('the CLI permits delivery channel selection only on the delivery stage', () => {
+  const help = cli('--help');
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /delivery --channel wormhole\|gmail/);
+  assert.match(help.stdout, /\.agents\/skills\/re0-arc7-comic-video\/scripts\/read-stage\.ts/);
+  for (const [args, error] of [
+    [['delivery', '--channel'], /Invalid argument: --channel/],
+    [['delivery', '--channel', 'toString'], /Unknown delivery channel: toString/],
+    [['delivery', '--channel', 'gmail', '--channel', 'wormhole'], /Invalid argument: --channel/],
+    [['voice', '--channel', 'gmail'], /--channel is only available for the delivery stage/],
+    [['--role', 'release', '--channel', 'gmail'], /Use --role ROLE/],
+    [['--lesson', 'sound', '--channel', 'gmail'], /Use --lesson TOPIC/],
+  ] as const) {
+    const result = cli(...args);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
+
+test('standalone risks load only selected guidance and deduplicate shared context', () => {
+  const help = cli('--help');
+  assert.match(help.stdout, /--risk TOPIC \[--risk TOPIC\]\.\.\. \[--stats\]/);
+  const selection = ['--risk', 'props', '--risk', 'space', '--risk', 'props', '--risk', 'motion'];
+  const output = cli(...selection);
+  assert.equal(output.status, 0, output.stderr);
+  assert.match(output.stdout, /^# 风险说明：props, space, motion/m);
+  const stats = cli(...selection, '--stats');
+  assert.equal(stats.status, 0, stats.stderr);
+  const data = JSON.parse(stats.stdout);
+  assert.equal(data.risk, 'props, space, motion');
+  assert.equal(data.bytes, Buffer.byteLength(output.stdout.trimEnd()));
+  assert.deepEqual(data.sections.map(({ file, topic }: { file: string; topic: string }) => [file, topic]), [
+    ['confirmed-cases.md', '版本与依据'], ['confirmed-cases.md', '刀、鞭与佩戴状态'],
+    ['confirmed-cases.md', '家具背后与观察视线'], ['production-pipeline.md', '单镜运镜试渲'],
+  ]);
+  for (const args of [['--risk'], ['--risk', 'unknown'], ['--risk', 'motion', '--after', 'visuals'], ['--risk', 'motion', '--repair']]) {
+    const invalid = cli(...args);
+    assert.equal(invalid.status, 1, args.join(' '));
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, /Use --risk TOPIC|Unknown risk/);
   }
 });

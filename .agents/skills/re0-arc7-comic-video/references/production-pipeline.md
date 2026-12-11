@@ -14,15 +14,15 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 
 ## 找到当前版本
 
-从本节 `production-state.json` 和适用的 `current-storyboard.json`、`current-video.json`、`current-materials.json` 定位采用文件和证据。沿指针查实际路径与哈希；旧节缺指针时从清单和回执回查。被忽略的 `data/productions/` 可能缺少音轨、模型、缓存和当期脚本，先确认依赖是否齐全。 [阶段状态工具](state-tool.md)
+按本轮范围读采用指针和关联状态文件，再核实际路径与哈希。旧节缺指针时沿批准、采用清单和回执追溯。检查本期本地音轨、模型、缓存和脚本是否到位，运行命令前确认输入与输出范围。 [定位状态文件](state-tool.md#一份状态与明确依赖)
 
 ## 已有脚本能做什么
 
 | 入口 | 能力与限制 |
 | --- | --- |
 | `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份；加 `--check-body` 一并核全组冰糖默认参数、禁 `style` 与正文禁重复片头。执行参数见[片头检查](#片头读法与缓存检查)。 |
-| 技能的 `scripts/check-env.ts`、`search-errors.ts` | `check-env.ts` 预检运行环境、FFmpeg 滤镜与字幕字体回退；`search-errors.ts` 按阶段或关键词检索错题集摘要，避免读入 89 KB 全文。 |
-| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别查阶段依赖（支持可选 `plan` 阶段与死锁自动回收）、原著映射、字幕布局（含无底栏、禁中文硬换行与时间重叠）和纯 Node 跨平台发布包结构（支持 `--strict-bilibili`）。 |
+| 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
+| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
@@ -111,6 +111,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 ```
 
 在现有目录指定新的输出文件名。样片为单镜、无字幕、无声短片。连看实际编码并抽首、中、末帧，按[运镜与表情](production-lessons.md#运镜与表情)核取景。实音触发和字幕遮挡在叠正式声画后复验。
+
+单镜试渲已调用 `scripts/lib/subpixel-camera.ts` 的 `subpixelCameraFilter(camera, frameCount, frameOffset = 0)`。制作当期正式合成脚本时沿用同一函数。按目标比例准备原图或连续动作帧，传入相机计划和完整运镜的帧数，在叠字幕和字标前按源画布坐标取样，保留小于一个像素的位移。同一机位拆成静帧和动作帧时，各片段传同一个完整帧数，`frameOffset` 传该片段相对运镜首帧的零基偏移。调用脚本负责实际输出的帧数、帧率及画幅。 [共用取样函数](../../../../scripts/lib/subpixel-camera.ts)
+
+首轮从正式编码选实际出现的慢推、纵摇或同机位回移。按源 PTS 对齐连续帧，沿固定背景地标核取景方向、停步和反向跳动。遇到停跳时，查看正式合成的滤镜，确认它与样片共用取样函数。动画进出点另查机位和固定背景。 [第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
 
 ## 成片抽帧
 

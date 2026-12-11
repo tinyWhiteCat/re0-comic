@@ -88,6 +88,8 @@ export const routes: Record<string, Route> = {
   },
 };
 
+const deliveryChannels = { wormhole: '上传与核验', gmail: '仅素材邮件' } as const;
+
 export const risks: Record<string, [file: string, topic: string]> = {
   scene: ['execution.md', '按需场景构建'],
   highlight: ['execution.md', '角色高光'],
@@ -99,6 +101,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   continuity: ['production-lessons.md', '跨镜道具与场景连续性'],
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
+  motion: ['production-pipeline.md', '单镜运镜试渲'],
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   effects: ['production-lessons.md', '局部动效短样'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
@@ -131,7 +134,7 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   release: { heading: '发布素材核对', defaults: ['交付', '封面与简介', '封面节号'] },
 };
 
-export function section(text: string, heading: string) {
+export function section(text: string, heading: string, includeSubsections = true) {
   const lines = text.split('\n');
   let prefix = '## ';
   let start = lines.indexOf('## ' + heading);
@@ -141,7 +144,8 @@ export function section(text: string, heading: string) {
   }
   if (start < 0) throw Error(`Missing section: ${heading}`);
   let end = start + 1;
-  while (end < lines.length && !lines[end]!.startsWith(prefix)) end++;
+  while (end < lines.length && !lines[end]!.startsWith(prefix) &&
+    (includeSubsections || !lines[end]!.startsWith('#' + prefix))) end++;
   return lines.slice(start, end).join('\n').trim();
 }
 
@@ -161,10 +165,21 @@ export type ContextOptions = {
   risks?: string[];
   repair?: boolean;
   after?: string[];
+  channel?: string;
 };
 
 export async function buildContext(stage: string, options: ContextOptions = {}) {
   if (!Object.hasOwn(routes, stage)) throw Error(`Unknown stage: ${stage}`);
+  if (options.channel !== undefined) {
+    if (stage !== 'delivery') throw Error('--channel is only available for the delivery stage');
+    if (!Object.hasOwn(deliveryChannels, options.channel)) {
+      throw Error(`Unknown delivery channel: ${options.channel}. Choose wormhole or gmail.`);
+    }
+    const procedure = deliveryChannels[options.channel as keyof typeof deliveryChannels];
+    return buildSelection(stage, {
+      defaults: ['交付'], docs: [['delivery-and-publishing.md', [procedure, '完成交付']]],
+    }, options);
+  }
   return buildSelection(stage, routes[stage]!, options);
 }
 
@@ -183,15 +198,19 @@ export async function buildRole(role: string, options: { risks?: string[]; repai
   );
 }
 
+async function buildRisk(topics: string[]) {
+  return buildSelection([...new Set(topics)].join(', '), { defaults: [], docs: [] }, { risks: topics, mode: 'risk' });
+}
+
 async function buildSelection(
   stage: string,
   route: Route,
-  options: ContextOptions & { mode?: 'lesson' | 'role' },
+  options: ContextOptions & { mode?: 'lesson' | 'role' | 'risk' },
 ) {
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
 
-  const afterStages = options.after ?? [];
+  const afterStages = [...new Set(options.after)];
   const seenDefaults = new Set<string>();
   const seenChunks = new Set<string>();
   const seenStyleRows = new Set<string>();
@@ -214,25 +233,31 @@ async function buildSelection(
     return cache.get(name)!;
   };
   const chunks: Array<{ file: string; topic: string; text: string }> = [];
-  const skipped: string[] = [];
+  const skipped = new Set<string>();
   const add = (file: string, topic: string, text: string) => {
     if (seenChunks.has(`${file}::${topic}`)) {
-      skipped.push(`${file}#${topic}`);
+      skipped.add(`${file}#${topic}`);
       return;
     }
     if (!chunks.some(c => c.file === file && c.topic === topic)) chunks.push({ file, topic, text });
   };
 
-  const pendingDefaults = route.defaults.filter(item => !seenDefaults.has(item));
+  const remainingRows = (file: string, rows: string[], seen: Set<string>) => rows.filter(item => {
+    if (!seen.has(item)) return true;
+    skipped.add(`${file} · 表格行「${item}」`);
+    return false;
+  });
+  const pendingDefaults = remainingRows('production-defaults.md', route.defaults, seenDefaults);
   if (pendingDefaults.length) {
     const label = options.mode === 'lesson' ? '适用规格' : options.mode === 'role' ? '本岗规格' : '本阶段规格';
     add('production-defaults.md', label, tableRows(await load('production-defaults.md'), pendingDefaults));
-  } else if (route.defaults.length && afterStages.length) {
-    skipped.push('production-defaults.md#本阶段规格');
   }
 
   for (const [file, topics] of route.docs) {
-    for (const topic of topics) add(file, topic, section(await load(file), topic));
+    for (const topic of topics) {
+      const includeSubsections = !(options.channel && topic === '完成交付');
+      add(file, topic, section(await load(file), topic, includeSubsections));
+    }
   }
   if (options.repair && route.repairDocs) {
     for (const [file, topics] of route.repairDocs) {
@@ -241,14 +266,12 @@ async function buildSelection(
   }
   if (route.style) {
     const text = await load('style-reference.md');
-    const pendingRows = route.style.rows.filter(r => !seenStyleRows.has(r));
+    const pendingRows = remainingRows('style-reference.md', route.style.rows, seenStyleRows);
     if (pendingRows.length) {
-      const intro = section(text, '参考来源与确认边界').split('\n|')[0];
-      const references = tableRows(text, pendingRows);
       chunks.push({
         file: 'style-reference.md',
         topic: '参考来源与确认边界',
-        text: references.includes('S3/') ? intro + '\n\n' + references : references,
+        text: tableRows(text, pendingRows),
       });
     }
     for (const topic of route.style.sections) add('style-reference.md', topic, section(text, topic));
@@ -264,17 +287,19 @@ async function buildSelection(
       add('execution.md', topic, section(await load('execution.md'), topic));
     }
   }
-  const heading = { stage: '当前阶段', lesson: '制作心得', role: '制作分工' }[options.mode ?? 'stage'];
-  const skipNotice = skipped.length
-    ? `已跳过前序阶段（${afterStages.join(', ')}）已载入的 ${skipped.length} 节：${skipped.join('、')}。\n\n`
+  const heading = { stage: '当前阶段', lesson: '制作心得', role: '制作分工', risk: '风险说明' }[options.mode ?? 'stage'];
+  const selection = options.channel ? `${stage} / ${options.channel}` : stage;
+  const skipNotice = skipped.size
+    ? `已跳过前序阶段（${afterStages.join(', ')}）的基础规格行或章节：${[...skipped].join('、')}。\n\n`
     : '';
   const body = chunks.map(c => `来源：references/${c.file} · ${c.topic}\n\n${c.text}`).join('\n\n');
-  const text = `# ${heading}：${stage}\n\n以下只摘取选定资料；并非独立批准或语义验收。原著/原画仍须实际查看。已读且未变的内容复用，失败才展开相关日志。\n\n${skipNotice}${body}`;
+  const text = `# ${heading}：${selection}\n\n原著、原画和批准记录仍按当前阶段检查。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
   return {
     stage,
+    ...(options.channel ? { channel: options.channel } : {}),
     bytes: Buffer.byteLength(text),
     text,
-    skipped,
+    skipped: [...skipped],
     sections: chunks.map(({ file, topic, text: chunkText }) => ({
       file,
       topic,
@@ -283,32 +308,36 @@ async function buildSelection(
   };
 }
 
-function parseStageOrRoleFlags(args: string[], allowAfter: boolean) {
+function parseReadFlags(args: string[], stageOptions: boolean) {
   const selectedRisks: string[] = [];
   const after: string[] = [];
+  let channel: string | undefined;
   let repair = false;
   let stats = false;
   while (args.length) {
     const a = args.shift()!;
     if (a === '--risk' && args[0] && !args[0].startsWith('--')) {
       selectedRisks.push(args.shift()!);
-    } else if (allowAfter && a === '--after' && args[0] && !args[0].startsWith('--')) {
+    } else if (stageOptions && a === '--after' && args[0] && !args[0].startsWith('--')) {
       for (const item of args.shift()!.split(',').map(s => s.trim()).filter(Boolean)) after.push(item);
+    } else if (stageOptions && a === '--channel' && channel === undefined && args[0] && !args[0].startsWith('--')) {
+      channel = args.shift();
     } else if (a === '--repair') {
       repair = true;
     } else if (a === '--stats') {
       stats = true;
     } else {
-      return { error: `Invalid argument: ${a}`, selectedRisks, after, repair, stats };
+      return { error: `Invalid argument: ${a}`, selectedRisks, after, channel, repair, stats };
     }
   }
-  return { error: '', selectedRisks, after, repair, stats };
+  return { error: '', selectedRisks, after, channel, repair, stats };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), stage = args.shift();
-  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean, key: 'stage' | 'role' = 'stage') => {
+  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean, key: 'stage' | 'role' | 'risk' = 'stage') => {
     const payload: Record<string, unknown> = { [key]: result.stage, bytes: result.bytes, sections: result.sections };
+    if (result.channel) payload.channel = result.channel;
     if (result.skipped.length) payload.skipped = result.skipped;
     console.log(stats ? JSON.stringify(payload, null, 2) : result.text);
   };
@@ -322,28 +351,36 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!role || role.startsWith('--')) {
       fail(Error('Use --role ROLE [--risk TOPIC]... [--repair] [--stats]'));
     } else {
-      const parsed = parseStageOrRoleFlags(args, false);
+      const parsed = parseReadFlags(args, false);
       if (parsed.error) fail(Error(`Use --role ROLE [--risk TOPIC]... [--repair] [--stats] (${parsed.error})`));
       else buildRole(role, { risks: parsed.selectedRisks, repair: parsed.repair }).then(result => show(result, parsed.stats, 'role')).catch(fail);
     }
+  } else if (stage === '--risk') {
+    const parsed = parseReadFlags([stage, ...args], false);
+    if (parsed.error || parsed.repair) fail(Error('Use --risk TOPIC [--risk TOPIC]... [--stats]'));
+    else buildRisk(parsed.selectedRisks).then(result => show(result, parsed.stats, 'risk')).catch(fail);
   } else if (!stage || stage === '--help') {
     console.log(
       `Usage: read-stage.ts STAGE [--after PREV[,PREV...]] [--risk TOPIC]... [--repair] [--stats]\n` +
+      `       read-stage.ts delivery --channel wormhole|gmail [--after PREV[,PREV...]] [--stats]\n` +
+      `       read-stage.ts --risk TOPIC [--risk TOPIC]... [--stats]\n` +
       `       read-stage.ts --lesson TOPIC [--stats]\n` +
       `       read-stage.ts --role ROLE [--risk TOPIC]... [--repair] [--stats]\n` +
       `Lessons: ${Object.keys(lessons).join(', ')}\n` +
       `Roles: ${Object.keys(roles).join(', ')}\n` +
       `Stages: ${Object.keys(routes).join(', ')}\n` +
       `Risk topics: ${Object.keys(risks).join(', ')}\n` +
-      `Outputs only selected rules. --after skips sections already loaded in prior stages. --stats reports bytes/sections.`,
+      `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
+      `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
+      `--after marks base stage choices already read. --stats reports excerpt and section sizes in UTF-8 bytes.`,
     );
   } else {
-    const parsed = parseStageOrRoleFlags(args, true);
+    const parsed = parseReadFlags(args, true);
     if (parsed.error) {
       console.error(parsed.error);
       process.exitCode = 1;
     } else {
-      buildContext(stage, { risks: parsed.selectedRisks, repair: parsed.repair, after: parsed.after })
+      buildContext(stage, { risks: parsed.selectedRisks, repair: parsed.repair, after: parsed.after, channel: parsed.channel })
         .then(result => show(result, parsed.stats))
         .catch(fail);
     }

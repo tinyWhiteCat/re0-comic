@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
+import { subpixelCameraFilter } from '../../../../scripts/lib/subpixel-camera.js';
 import { renderMotionPreview } from './render-motion-preview.js';
 
 const run = promisify(execFile);
@@ -117,4 +118,87 @@ test('preserves 2x super-resolution detail during zoom-in without pre-downscalin
   }
   // At 2x zoom into a 2x source, 2px source bars remain sharp 2px output bars with high contrast.
   assert.ok(maxLuma - minLuma > 120, `expected high-frequency contrast > 120, got ${maxLuma - minLuma}`);
+});
+
+test('an encoded slow horizontal move advances a landmark between whole pixels', async context => {
+  const { image, camera, output } = await fixture(context);
+  const frames = 49;
+  const zoom = 1.25;
+  const startX = 0.48;
+  const endX = 0.51;
+  const still = new PNG({ width, height });
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const value = x >= 76 && x <= 83 ? 246 : 29;
+      still.data.set([value, value, value, 255], (y * width + x) * 4);
+    }
+  }
+  const plan = {
+    ...configuration, frames,
+    camera: {
+      ...configuration.camera,
+      startZoom: zoom, endZoom: zoom, startCenter: [startX, 0.5], endCenter: [endX, 0.5], motionWindow: [0, 1],
+    },
+  };
+  await Promise.all([writeFile(image, PNG.sync.write(still)), writeFile(camera, JSON.stringify(plan))]);
+  await renderMotionPreview(image, camera, output);
+  const { stdout: pixels } = await run('ffmpeg', [
+    '-v', 'error', '-xerror', '-nostdin', '-i', output, '-vf', 'format=gray',
+    '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1',
+  ], { encoding: 'buffer' });
+  assert.equal(pixels.length, frames * width * height);
+  const positions = Array.from({ length: frames }, (_, frame) => {
+    const row = (frame * height + Math.floor(height / 2)) * width;
+    let mass = 0;
+    let moment = 0;
+    for (let x = 60; x < 100; x++) {
+      const luma = Math.max(0, pixels[row + x] - 50);
+      mass += luma;
+      moment += x * luma;
+    }
+    assert.ok(mass > 1_000, `frame ${frame} contains the bright landmark`);
+    return moment / mass;
+  });
+  const travel = (endX - startX) * width * zoom;
+  const expected = positions.map((_, frame) => {
+    const t = frame / (frames - 1);
+    return -travel * t * t * (3 - 2 * t);
+  });
+  const stepErrors = positions.slice(1).map((at, index) =>
+    (at - positions[index]) - (expected[index + 1] - expected[index]));
+  const rms = Math.sqrt(stepErrors.reduce((sum, error) => sum + error * error, 0) / stepErrors.length);
+  assert.ok(rms < 0.10, `subpixel step error should stay below 0.10 px, got ${rms}`);
+  assert.ok(Math.abs(positions.at(-1)! - positions[0] + travel) < 0.3, 'total camera travel is preserved');
+});
+
+test('split renders sample the same frames as one continuous camera move', async context => {
+  const { image } = await fixture(context);
+  const still = new PNG({ width, height });
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const value = gray(x, y);
+      still.data.set([value, value, value, 255], (y * width + x) * 4);
+    }
+  }
+  await writeFile(image, PNG.sync.write(still));
+  const camera = {
+    startZoom: 1.02, endZoom: 1.2,
+    startCenter: [0.5, 0.5], endCenter: [0.55, 0.48], motionWindow: [0.2, 0.86],
+  } as const;
+  const total = 25;
+  const split = 13;
+  const render = async (count: number, offset: number) => {
+    const filters = [
+      'format=yuv444p', `loop=loop=${count - 1}:size=1:start=0`,
+      subpixelCameraFilter(camera, total, offset), 'format=gray',
+    ];
+    const { stdout } = await run('ffmpeg', [
+      '-v', 'error', '-xerror', '-nostdin', '-framerate', '24', '-i', image,
+      '-vf', filters.join(','), '-frames:v', String(count), '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1',
+    ], { encoding: 'buffer' });
+    assert.equal(stdout.length, width * height * count);
+    return stdout;
+  };
+  const [whole, before, after] = await Promise.all([render(total, 0), render(split, 0), render(total - split, split)]);
+  assert.ok(whole.equals(Buffer.concat([before, after])), 'split camera must continue at the correct offset');
 });
