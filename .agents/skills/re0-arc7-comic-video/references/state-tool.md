@@ -12,7 +12,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 将 `episode` 改为本期标识，在每个阶段填写实际 `inputs` / `outputs` 路径，均相对状态文件。需要run执行的阶段还要配置 `command` 字符串数组（可执行文件及每个参数），与命令行 `--` 后完全一致；命令或参数变化也使旧冻结失效。不要直接复制旧节路径或镜数。初始化只写模板，空配置不能通过执行检查；已有文件拒绝覆盖。
 
-阶段依赖见[执行规则](execution.md)，以脚本依赖表为准。
+完整制作按[阶段依赖](execution.md#阶段依赖)执行。每节独立建档，不把旧状态改节号后复用。交付输入分别绑定各版视频和素材包，避免只换视频时漏检。单项交付在本节记录范围与核验结果，不冻结完整 `delivery`。
 
 每个阶段的输入应包含真正影响结果的配置或素材清单，输出应包含可追溯的产物清单；清单必须绑定实际资产哈希。工具不解释任意第三方manifest的嵌套结构：需要直接验证的文件应列入inputs/outputs，或由现有资产校验器验证后把结果绑定到阶段证据。不要只登记一个不随素材变化更新的文件名。
 
@@ -45,7 +45,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 }
 ```
 
-`files` 必须覆盖该阶段配置的每个输入和输出。storyboard与covers还需 `userApproved: true` 和非空 `approvalReference`，指向真实用户批准记录；不得由代理自查替代。其他阶段也需passed、无未解决项及文件绑定。voice的 `actualListening: false` 如实说明仅做技术/识别检查，不等于已经听审；读音仍有实质疑点时不能清空未解决项。
+`files` 必须覆盖该阶段配置的每个输入和输出。`storyboard` 和 `covers` 还需 `userApproved: true` 和非空 `approvalReference`。前者引用用户对当前分镜图文的批准，后者引用排版前已确认的封面主标题。注明确认范围，不能据此推定用户验收了成图、发布文案或成片。其他阶段也需passed、无未解决项及文件绑定。voice的 `actualListening: false` 如实说明仅做技术/识别检查，不等于已经听审；读音仍有实质疑点时不能清空未解决项。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts freeze data/productions/chapter070/sectionNN/production-state.json voice audio/voice-review.json
@@ -54,4 +54,4 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts check da
 
 退出码：0为有效/执行成功，2为check发现未冻结或失效，1为配置、依赖、证据或命令错误。`check` 默认只打印阶段、有效性和失效原因，不把长manifest或原文灌入对话。
 
-状态文件由主执行者顺序写入；写入时有锁及旧内容比较，冲突时重读再提交。冻结目录不允许后台任务改文件。阶段产物变更会使依赖检查失效；不会删缓存或自动付费重做。外部命令也可能有副作用，必须先按当前任务范围确认命令正确，不能把run视为安全沙箱。
+状态文件由主执行者顺序写入；写入时有锁及旧内容比较，冲突时重读再提交。冻结目录不允许后台任务改文件。上游输出变化可能使下游冻结失效。先检查实际输入与产物哈希，未受影响的产物可沿用有效证据，更新依赖后重新冻结，无须重跑生成命令。外部命令也可能有副作用，必须先按当前任务范围确认命令正确，不能把run视为安全沙箱。
