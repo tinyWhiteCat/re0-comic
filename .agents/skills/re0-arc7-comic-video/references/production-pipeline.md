@@ -27,6 +27,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
+| 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
 | `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
@@ -158,6 +159,31 @@ npx tsx "$tools/extract-review-frames.ts" 成片.mp4 动作检查.json 动作抽
 动作检查报告记录各输入文件的 SHA-256。脚本取计划时刻或之后的第一帧作为目标帧。`deltaFrames` 负为早，正为晚。发现差异时保留报告、退出码为 2，输入错误为 1。确认词位、实图和切点后再决定如何调整。报告中的 `timingMatched` 只覆盖列出的动作及其时间。渲染前查计划用图，导出后再看取景里是否已露出结果。补录或改图后重取对应范围。
 
 长镜检查先按时长列出超过 10 秒的镜头，供试渲选段。带恒定帧率视频时，每约半秒取一次画面，避开底部四分之一，按各镜变化最小的约 3 秒内相邻缩图的平均亮度差排序。暗场、局部动作可能变化很小，转场、频闪也可能掩盖停滞。小屏连播，结合台词和有意留白判断。可把两份报告中非空的 `frames` 数组合入[成片抽帧](#成片抽帧)请求，保留原有字幕和镜界检查。
+
+## 落稳后的局部比对
+
+从动作表分别导出两份输入，制作备注留在原表。[check-action-timing.ts](#动作首帧与长镜头) 用全片帧号 `firstFrame` 查结果何时可见。`check-contact.ts` 用输入视频内的 `startFrame` 查落稳后是否跳动。第 53 节第 17 镜始于全片 F4727，镜内第 16、41 帧对应 F4743、F4768。
+
+同机位用到位原图对照落稳至下次触发后的连续帧。腾空、复杂透视或受力形变另行实看。[动作分层](production-lessons.md#落脚与连续接触) · [第 53 节两版实测](../../../../docs/productions/chapter070/section53/retrospective.md#两版实测)
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
+  "<片段.mp4>" "<到位原图.png>" "<配置.json>" > "<比对结果.json>"
+```
+
+例中三帧共向左平移两像素。按镜头改填坐标。PNG 用不透明彩图。视频按原始方向读第一条非封面视频流，须标明 BT.709、有限范围、8 位平面 YUV 420、422 或 444。
+
+```json
+{
+  "startFrame": 40,
+  "transforms": [[1, 0, 0], [1, -1, 0], [1, -2, 0]],
+  "regions": {"heel": [337, 393, 423, 469], "toes": [467, 430, 597, 498], "tiles": [365, 497, 574, 533]}
+}
+```
+
+- `startFrame` 从 0 起。`transforms` 每帧填一组 `[等比缩放, 水平平移, 垂直平移]`，按原图到输出画面的方向计算，包含裁切、推拉、边界限制和回弹。若原图左上裁掉 `left, top` 个像素再放大 `s` 倍，填 `[s, -left*s, -top*s]`。旋转、非等比变形或不同景深层各自移动时，改用分层对照。
+- `regions` 在原图分别框出接触部位和邻近稳定地标。矩形为 `[左, 上, 右, 下]`，不含右边和下边。选有辨识度的纹理，避开字幕、遮挡和变光。工具每隔两个源像素取样，在预计位置横纵各 ±3 个输出像素内寻找亮度最接近的整数偏移。
+- 先看 `all` 里触发前后的 `dx, dy` 和原位平均亮度绝对误差 `mae`。肢体和地标一起偏，先核相机参数。只有肢体偏，查支点和遮罩。偏移为零但误差突变，放大看轮廓、换底和投影。结果碰到搜索边界、光源或景深改变时，回看连续帧或关掉光效再比。`stats` 只汇总最大值，是否通过须看画面。
 
 ## 成片抽帧
 

@@ -196,6 +196,20 @@ test('each production risk adds only the requested lesson to the stage context',
     assert.ok(!result.sections.some(s => s.file === 'confirmed-cases.md'), risk);
   }
 });
+test('the action lesson combines character poses with effects and keeps both risk lookups independent', async () => {
+  const combined = await buildLesson('action');
+  const selected = await buildContext('visuals', { risks: ['action', 'effects'] });
+  assert.deepEqual(combined.sections, selected.sections.filter(item => item.file === 'production-lessons.md'));
+  assert.match(combined.text, /有固定支点的持物动作/);
+  assert.match(combined.text, /同机位的人物反应/);
+  assert.match(combined.text, /落脚与连续接触/);
+  assert.match(combined.text, /位移和转角.*短残影.*清晰本体/);
+  assert.match(combined.text, /换景首帧为零/);
+  assert.match((await buildContext('storyboard', { risks: ['action'] })).text, /脚尖为支点/);
+  assert.match((await buildLesson('effects')).text, /逐次重算接点/);
+  assert.match((await buildContext('visuals')).text, /下一次触发.*先落稳/);
+  assert.match((await buildContext('review')).text, /已停稳的手脚/);
+});
 test('section 46 checks reach the people making and reviewing the affected material', async () => {
   const storyboard = await buildContext('storyboard');
   assert.match(storyboard.text, /指定部位.*全节出场图/);
@@ -382,6 +396,15 @@ test('the role CLI accepts --risk and --repair while rejecting unknown roles and
     assert.equal(result.stdout, '');
     assert.match(result.stderr, error);
   }
+});
+
+test('storyboard review and revisions keep the Wormhole handoff after planning', async () => {
+  for (const options of [{}, { after: ['plan'] }, { after: ['plan'], repair: true }]) {
+    const { text } = await buildContext('storyboard', options);
+    assert.match(text, /初审和重审.*Wormhole.*匿名下载.*SHA-256.*版本号.*完整取件链接.*用户明确确认后再冻结/);
+  }
+  const upload = await buildContext('delivery', { channel: 'wormhole' });
+  assert.match(upload.text, /分镜送审取当前待审版/);
 });
 
 test('delivery can read one channel plus common completion rules while the default stays broad', async () => {

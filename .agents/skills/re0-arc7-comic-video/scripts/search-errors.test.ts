@@ -20,6 +20,13 @@ test('filters error catalog by stage alias and keywords within a compact context
   assert.ok(voice.entries.every(e => e.section === '配音、对齐与混音'));
 });
 
+test('action and effects searches lead to the relevant repair in the section 53 notes', async () => {
+  for (const [query, heading] of [['脚形', '两版实测'], ['速度感', '迎面近景与三次格挡'], ['瓦旋', '瓦旋烟尘与冲击']]) {
+    const result = await searchErrorCatalog({ section: 'visuals', queries: [query] });
+    assert.ok(result.text.includes('section53/retrospective.md#' + heading), query);
+  }
+});
+
 test('rejects unknown error catalog section names cleanly', async () => {
   await assert.rejects(searchErrorCatalog({ section: 'nonexistent' }), /未知错题分类/);
 });

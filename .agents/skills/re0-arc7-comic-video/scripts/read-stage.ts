@@ -36,7 +36,7 @@ export const routes: Record<string, Route> = {
       ['delivery-and-publishing.md', ['短样交付']],
     ],
     repairDocs: [['execution.md', ['有限语音返修']]],
-    style: { rows: ['已确认音色', '已确认RE0连读'], sections: ['声音：保留已确认自然说话方式'] },
+    style: { rows: ['已确认音色', '已确认RE0连读'], sections: [] },
   },
   alignment: {
     defaults: ['字幕', '读音'],
@@ -57,7 +57,7 @@ export const routes: Record<string, Route> = {
       ['quality-checklist.md', ['音效选材与混音']],
       ['delivery-and-publishing.md', ['短样交付']],
     ],
-    style: { rows: ['已确认音色'], sections: ['场景配乐', '声音：保留已确认自然说话方式'] },
+    style: { rows: ['已确认音色'], sections: ['场景配乐'] },
   },
   render: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
@@ -110,6 +110,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
 
 const lessons: Record<string, Route> = {
   continuity: { defaults: [], docs: [['production-lessons.md', ['跨镜道具与场景连续性']]] },
+  action: { defaults: [], docs: [['production-lessons.md', ['连续动作与人物轮廓', '局部动效短样']]] },
   motion: { defaults: [], docs: [['production-lessons.md', ['运镜与表情']]] },
   'image-quality': { defaults: [], docs: [['production-lessons.md', ['画面模糊与压缩块']]] },
   effects: { defaults: [], docs: [['production-lessons.md', ['局部动效短样']]] },

@@ -2,11 +2,10 @@
 
 ## 读取命令
 
-从 [SKILL.md](../SKILL.md) 选阶段。在仓库根目录运行下列示例。表内参数接在 `npx tsx "$tools/read-stage.ts"` 后。
+从 [SKILL.md](../SKILL.md) 选阶段。在仓库根目录运行，表内参数接在 `npx tsx "$tools/read-stage.ts"` 后。
 
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
-npx tsx "$tools/read-stage.ts" plan
 npx tsx "$tools/read-stage.ts" storyboard --after plan
 ```
 
@@ -27,6 +26,7 @@ npx tsx "$tools/read-stage.ts" storyboard --after plan
 | 角色高光 | `plan` 或 `storyboard` 加 `--risk highlight`。 |
 | 造型、陈设、站位不连贯 | `storyboard --risk continuity`。 |
 | 翻身、接触或受力难辨 | `storyboard --risk action`。眨眼、开扇或局部残影用 `visuals --risk action`。 |
+| [人物动作](production-lessons.md#人物动作与特效)与[局部特效](production-lessons.md#局部动效短样) | `--lesson action` 合读打斗、落地和瞬间转移。含验收用 `visuals --risk action --risk effects`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 家具遮挡、持物、身体受限、扑击、三指绷带 | `storyboard --risk` 后分别选 `space`、`props`、`body`、`fall`、`bandage`。 |
 | 相邻转场仍写旧画面 | `storyboard --repair`，用 [--previous 对照分镜](source-fidelity.md#结构检查工具)。 |
 | 读音、语气或片头连读 | `voice --repair` 或 `--lesson pronunciation`。 |

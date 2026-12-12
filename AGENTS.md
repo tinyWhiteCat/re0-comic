@@ -58,7 +58,7 @@ Make reasonable, reversible assumptions when they let you move the task forward 
 
 详细参数与分阶段操作由 `read-stage.ts` 按需载入，以下硬约束全程有效：
 
-1. **分镜先批后做**：正式配音、混音和渲染前，必须先交付完整分镜稿（编号彩图、逐镜台词、镜内动作或运镜说明、转场及估时）并取得用户对当前版本的明确确认。初始请求、沉默或代理自查通过不能代替确认；实质改动须重审受影响部分。
+1. **分镜先批后做** 正式配音、混音和渲染前，须通过 Wormhole 发送完整分镜稿（编号彩图、逐镜台词、镜内动作或运镜说明、转场及估时），并取得用户对当前版本的明确确认。初始请求、沉默、上传回执或代理自查通过都不能代替确认。实质改动须重审受影响部分。
 2. **双语底部镂空字幕与片尾**：双语台词全程固定在屏幕正下方水平居中，中文单行在上、英文在下（换行只启用固定第二行），镂空无底栏；允许局部叠在人物或道具上，只要台词和动作看得清即保留原构图。片尾「未完待续」默认只上屏，延续末镜机位在右下角淡入。
 3. **本期声线与片头合同**。正式配音前请用户选定本期声线，可与分镜确认一并询问。用户已明确指定时直接记录。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini Leda（清透亲切）](docs/voice-profiles/gemini-leda.md)和 [MiMo 冰糖](docs/voice-profiles/mimo-bingtang-default.md)的短样。2026-12-11，用户命名并保存了 Fish 试听 A，认为 Leda 的样音相对不错并将其纳入备选。正式合成前在本期记录写明服务商、模型、音色名和 ID、选择依据及适用范围。已批准的同一录音按原范围复用。选择冰糖时显式使用 `mimo-v2.5-tts` 和 `voice: 冰糖`，沿用原始音色与服务默认语速，省略组内与顶层的 `style`、括号语气及速度标签和克隆参考音。
    片头遵守[片头合同](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)。R、E 读字母名，0 读中文“零”，按正常语速连读。连读与换气可参考[第 47 节 V4 采用干声](docs/voice-profiles/mimo-bingtang-default.md#第-47-节-v4-片头参考)，节号节名默认只上屏。合成或复用前运行 `npx tsx scripts/check-re0-intro.ts`，选择冰糖时加 `--check-body` 校验全组参数。“昴”读 mǎo、“宣布”的“宣”读 xuān，多音字按词义核对，读音别名仅进指定词组的 TTS 输入。
