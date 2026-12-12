@@ -1,11 +1,55 @@
 # 第七章设定集
 
-角色与道具参考用于保持后续分镜的外形一致。开始绘图前实际查看对应设定图，并核对本节的剧情阶段、伤势和前后镜头。
+角色、道具和场景设定供后续分镜沿用。开始绘图前查看对应设定图，核对剧情阶段、人物伤势和前后镜头的变化。
 
 | 类别 | 入口 | 说明 |
 | --- | --- | --- |
 | 角色 | [角色设定图](characters/sheets/) | 正常、幼年、女装等变体按剧情选择。 |
+| 昴 · 第18节旅行装 | [服装设定图](characters/sheets/subaru-guaral-section18.webp) | 米灰单层长袖、贴颈暗橙领巾、深棕裤和皮靴。 |
+| 雷姆 · 第33节古拉尔便服 | [服装三视图](characters/sheets/rem-guaral-section33.webp) · [设定说明](characters/rem-guaral-section33.md) | 象牙白窄蓝边长衣、灰蓝褶裙，左前腰挂单包，右手持弯柄木杖。 |
+| 少年阿尔 · 第40节客栈装 | [新版三视图](characters/sheets/17a-al-child-v2.webp) · [设定说明](episodes/section40/README.md#阿尔) | 灰褐粗布蒙住鼻口，露出额头和眉眼。左上臂残端露在短袖下，右手空着。铁盔另画。 |
 | 旗帜 | [帝国旗资产清单](flags/manifest.json) · [视觉说明](../../../../docs/settings/chapter070/imperial-flag.md) | 沿用蓝底、剑贯黑狼、金色月桂环等项目设定，医帐红旗按原文区分。 |
 | 道具 P01 | [剑狼短刀多视图](props/sheets/01-sword-wolf-dagger.png) · [制作说明](props/01-sword-wolf-dagger.md) | 本项目小刀的统一外形参考，沿用第9节分镜v2；包括比例与伤势连续性。 |
+| 道具 P02 | [米迪娅姆的双蛮刀](props/sheets/02-medium-twin-blades.png) · [制作说明](props/02-medium-twin-blades.md) | 第18节分镜 V2 统一的双刀外形，也用于昴捡起其中一把挡斧的镜头。 |
+| 道具 P03 | [普莉希拉的阳剑](props/sheets/03-priscilla-sun-sword.png) · [挥剑效果图与说明](props/03-priscilla-sun-sword.md#挥剑效果) · [制作说明](props/03-priscilla-sun-sword.md) | 剑型采用第24节分镜 V3 的形制。全身效果图供后续分镜参考挥剑姿态和赤金余光。 |
+| 道具 P04 | [亚拉基亚的树枝](props/sheets/04-arakiya-branch.png) · [制作说明](props/04-arakiya-branch.md) | 统一第25节用到的长枝、短枝及持有状态。 |
+| 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
+| 场景 · 卡欧斯弗莱姆客栈 | [布局与走位](../../../../docs/settings/chapter070/chaosflame-inn.md) · [平面图](scenes/chaosflame-inn/room-plan.svg) · [场景资产清单](scenes/chaosflame-inn/manifest.json) | 第 40 节以同一间起居室贯穿，固定两间卧室、走廊门、窗、沙发和埃布尔的靠窗座位。 |
+| 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
+| 场景 · 古拉尔宅邸起居厅 | [布置与机位](../../../../docs/settings/chapter070/gurall-mansion.md) · [全景](episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](episodes/section54-B/manifest.json) | 第 54-B 节第 03 至 14 镜，核对花窗、拱门、高座和人物进出方向。 |
+| 场景 · 红琉璃城 | [外观设定图](scenes/crimson-lapis-castle/exterior.webp) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle.md) | 对照朱红层檐、石阶入口和基座的红蓝琉璃。 |
+| 场景 · 红琉璃城天守阁会客厅 | [空景](scenes/crimson-lapis-castle-audience-hall/rear-facing.webp) · [座次与机位](scenes/crimson-lapis-castle-audience-hall/floor-plan.svg) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle-audience-hall.md) | 从后入口朝上座，对照两组来客的位置、引路和递信动线。 |
+| 第18节整套设定 | [要塞都市古拉尔攻防战](episodes/section18/README.md) · [资产清单](episodes/section18/manifest.json) | 13 张人物、兵器、法洛车、物件和场景参考图，来源为分镜 V3。 |
+| 第25节末镜 | [结晶灯上的阿尔](episodes/section25/sheets/storyboard-v7-shot-35.png) | 成片采用的 V7 第 35 镜无字原图。续接时参考阿尔悬在都市厅外墙结晶灯支架下的位置，以及外墙、破损露台与夜空的关系。 |
+| 第30节末镜 | [阿尔抓住昴的肩](episodes/section30/sheets/storyboard-v3-shot-24.png) | 成片 V1 采用的分镜 V3 第 24 镜无字原图，1672 × 941。第31节续接石廊对话时，参考阿尔右手的抓肩位置和包扎的左上臂、昴回头时的视线和夏美装，以及石墙和暖灯。 |
+| 第31节末镜 | [铁盔里的低语](episodes/section31/sheets/storyboard-v4-shot-21.png) | 成片 V2 采用的分镜 V4 第 21 镜无字原图，1672 × 941。续接时参考阿尔朝画面右侧小跑的铁盔侧面、不露眼睛的暗色盔缝和暖灯在盔脊上的反光。 |
+| 第32节末镜 | [那是我该做的](episodes/section32/sheets/storyboard-v2-shot-24.png) | 成片 V3 采用的分镜 V2 第 24 镜无字原图，1672 × 941。埃布尔吐气应答后坐稳，仍在东席看向东南席的昴。第33节开场接同一场会议，参考他的视线、深红椅背、桌沿和东墙暖灯。 |
+| 第33节末镜 | [小路跟去了](episodes/section33/sheets/storyboard-v3-shot-24.png) | 成片 V2 采用的分镜 V3 第 24 镜无字原图，1672 × 941。雷姆在石廊左侧右手握杖，惊愕地望向拱窗旁叉腰的乌塔卡塔。续接时参考窗位、日光、两人的朝向和雷姆的持杖手。 |
+| 第34节末镜 | [车轮声里的抱怨](episodes/section34/sheets/storyboard-v4-shot-26.png) | 成片 V1 采用的分镜 V4 第 26 镜无字原图，1672 × 941。夏美在后排，埃布尔从中排回望她，阿尔坐在最前排。路伊在车外驾驶台，坐在塔莉塔和米迪娅姆之间。后续旅途可参考这套行装、车厢座次和左前侧卷帘窗。 |
+| 第37节末镜 | [尤尔娜当面戳破来意](episodes/section37/sheets/storyboard-v4-shot-18.png) · [成片 V1 旧版](episodes/section37/sheets/storyboard-v3-shot-18.png) | 成片 V6 采用的分镜 V4 第 18 镜无字原图，1672 × 941。从后入口朝上座看，尤尔娜持烟管，坦萨在矮台右侧等候。假皇帝一行在左，夏美一行在右。第38节续接时参考双方座次、坦萨的位置和左侧窗光。 |
+| 第38节末镜 | [砸穿马厩屋顶](episodes/section38/sheets/storyboard-v9-shot-34.png) | 成片 V3 采用的分镜 V9 第 34 镜无字原图，1672 × 941。三人坠入城下马厩的干草堆，阳光从断裂的屋顶照下来。第39节叙事转回马厩时，参考破屋顶、堆草和栏位，以及夏美已经掉帽、阿尔左上臂包扎的状态。 |
+| 第39节末镜 | [镜子里的昴](episodes/section39/sheets/storyboard-v3-shot-28.png) | 成片 V3 采用的分镜 V3 第 28 镜无字原图，1672 × 941。昴在旅馆卧房举镜，镜中映出少年的脸。续接时参考木柄手镜与握镜手的位置，以及地板上的皮包和右侧床端。 |
+| 第40节登场人物 | [人物设定](episodes/section40/README.md) · [资产清单](episodes/section40/manifest.json) | 8 位入画人物、10 套造型。按成片采用的 V11 核对客栈便服、幼年体态、旧伤、蒙面和第 16 镜的回忆形态。 |
+| 第40节末镜 | [这样还算数吗](episodes/section40/sheets/storyboard-v11-shot-27.png) | 成片 V4 采用的分镜 V11 第 27 镜无字原图，1672 × 941。昴关好走廊门，转身向屋内同伴摊手。第 41 节续场可参考浅米系带衫、深褐裤、浅布袜，以及右侧闭合的双铁箍门、铁环和斜入的晨光。 |
+| 第41节末镜 | [谁想喝茶](episodes/section41/sheets/storyboard-v6-shot-20.png) | 成片 V2 第 20 镜复用分镜 V6 第 04 镜的无字原图，1672 × 941。奥尔巴特在画右持杯，塔莉塔放低长弓，米迪娅姆抱着路伊。第42节续接时参考左侧窗光、灰绿沙发、东门及人物站位。 |
+| 第42节末镜 | [奥尔巴特提出追逐游戏](episodes/section42/sheets/storyboard-v5-shot-24.png) · [第43节续接](episodes/section42/README.md#第43节续接) · [资产清单](episodes/section42/manifest.json) | 成片 V2 采用的分镜 V5 第 24 镜无字原图，1672 × 941。续接时参考奥尔巴特的空手、灰绿沙发、左侧窗光和边几上的空杯。 |
+| 第43节末镜 | [红光过后，回到客栈](episodes/section43/sheets/storyboard-v6-shot-21.png) | 成片 V2 采用的分镜 V6 第 21 镜无字原图，1672 × 941，与第 04 镜同图。第44节续接商定捉迷藏规则的客栈谈话时，参考奥尔巴特抬起的右手、灰绿沙发、左侧窗光和右侧边几上的空杯。 |
+| 第44节末镜 | [塔莉塔从后门窥探](episodes/section44/sheets/storyboard-v4-shot-21.png) · [资产清单](episodes/section44/manifest.json) | 成片 V3 采用分镜 V4 第 21 镜的右手修订无字原图，1672 × 941。第45节续接时参考塔莉塔的侧脸、扶在门缝右侧木边的右手和窄缝里的日光。 |
+| 第45节末镜 | [魔都街巷远望红琉璃城](episodes/section45/sheets/storyboard-v7-shot-19.png) · [资产清单](episodes/section45/manifest.json) | 成片 V2 采用分镜 V7 第19镜无字原图，1672 × 941。续场可参考魔都石阶、两侧木架、红瓦屋和山坡上的红琉璃城。 |
+| 第46节末镜 | [路伊朝街边摊架旋飞](episodes/section46/sheets/storyboard-v5-shot-24E.png) · [资产清单](episodes/section46/manifest.json) | 成片 V4 采用分镜 V5 第24E镜的无字增强原图，3340 × 1882。路伊仍在空中，昴和米迪娅姆望向路伊，阿尔倒在布旁。续接可参考红棚、摊架、左侧巷墙及红琉璃城的方向。 |
+| 第47节末镜 | [埃布尔追问坦萨的下落](episodes/section47/sheets/storyboard-v7-shot-22.png) · [资产清单](episodes/section47/manifest.json) | 成片 V4 采用分镜 V7 第 22 镜无字原图，1672 × 941。埃布尔戴鬼面在画左俯身，羊人少年撑坐在画右，米迪娅姆在后方。第48节续接时参考红布、倒塌摊架和远处红琉璃城。 |
+| 第48节末镜 | [现在由他们去找](episodes/section48/sheets/storyboard-v2-shot-27.png) · [资产清单](episodes/section48/manifest.json) | 成片 V4 采用分镜 V2 第 27 镜无字原图，1672 × 941。昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。 |
+| 第49节末镜 | [星辰所求为何](episodes/section49/sheets/storyboard-v3-shot-25.png) · [资产清单](episodes/section49/manifest.json) | 分镜 V3 第 25 镜无字原图，1672 × 941。乌比尔克站在画左的板车旁，指尖轻触脸颊，望向右侧空巷。青灰布篷、木桶和石板街可供续场对照。 |
+| 第50节末镜 | [天守阁上找到奥尔巴特](episodes/section50/sheets/storyboard-v2-shot-24.png) | 成片 V2 采用分镜 V2 第 24 镜无字原图，1672 × 941。昴牵着路伊，伸手指向画面右前方的奥尔巴特。尤尔娜站在两个孩子身后，脚下是俯瞰魔都的天守阁瓦面。 |
+| 第52节末镜 | [昴捂住双眼](episodes/section52/sheets/storyboard-v2-shot-27.png) | 成片 V3 采用分镜 V2 第 27 镜无字原图，1672 × 941。昴仰面倒在天守阁的红瓦上，双手捂住受伤的眼睛，咬紧牙关，脸颊上挂着泪。 |
+| 第53节末镜 | [第十一秒之后](episodes/section53/sheets/storyboard-v1-shot-33.png) | 分镜 V3 和成片 V3 沿用分镜 V1 第 33 镜无字原图，1672 × 941。第 54-A 节续场时，奥尔巴特盘腿坐在红瓦上，昴趴在他背上哭，路伊跪坐在画面右侧。 |
+| 第54-A节末镜 | [理想乡](episodes/section54-A/sheets/storyboard-v2-shot-36.png) | 分镜 V2 第 38 页，第 36 镜无字原图，1672 × 941。黑影已吞没红琉璃城的上层和中层，正门、石阶、右侧拱桥和山下的红瓦街区仍清晰可见。第55-A节开场接城堡崩塌、黑影外溢，随后切回旅馆。 |
+| 第54-B节末镜 | [龙已降临](episodes/section54-B/sheets/storyboard-v1-shot-18.png) | 分镜 V1 第 19 页，第 18 镜无字原图，1672 × 941。玛德琳双臂交叠站在飞龙背上，蓝发向画右飘，龙头朝左。第55-B节先倒叙到空袭前的修尔特，待龙群从西面逼近古拉尔时再参考此图。 |
+| 第55-A节末镜 | [埃布尔下令弃城撤退](episodes/section55-A/sheets/storyboard-v1-shot-41.png) | 分镜 V1 第 42 页，第 41 镜无字原图，1672 × 941。埃布尔戴着鬼面，双臂交叠，望向画左。左下方的黑影仍盘踞在红琉璃城废墟上。第56-A节开场续接屋顶对话，尤尔娜听到撤退令后提出异议。 |
+| 第55-B节末镜 | [飞龙将的问罪](episodes/section55-B/sheets/storyboard-v1-shot-30.png) | 分镜 V1 第 31 页，第 30 镜无字原图，1672 × 941。玛德琳双臂交叠，眯起金色的眼睛，天蓝色头发向画右飘。第56-B节开场，弗洛普看见玛德琳在烟尘中从坑里抽出脚。 |
+| 第56-A节末镜 | [奥尔巴特笑着举起右臂](episodes/section56-A/sheets/storyboard-v1-shot-36.png) | 分镜 V1 第 38 页，第 36 镜无字原图，1672 × 941。奥尔巴特的右手已从腕处消失，抬起的右腕在画面左侧。第57-A节切回要人旅馆时，沿用左侧破窗透入的日光、后方的安乐椅和右侧木门。奥尔巴特走近，俯身看向蹲在地上的阿尔。 |
+| 第56-B节末镜 | [寻找骑士的少女](episodes/section56-B/sheets/storyboard-v1-shot-42B.png) | 分镜 V1 第 46 页，第 42B 镜无字原图，1672 × 941。艾米莉娅站在古拉尔半毁的城墙上，银发和紫色缎带向画右飘。第57-B节先回顾她寻找昴和雷姆的经过，再切回风雪中的古拉尔，沿用她的白紫衣装和城墙上的积雪。 |
+| 第57-A节末镜 | [从棋盘上消失](episodes/section57-A/sheets/storyboard-v1-shot-40B.png) | 分镜 V1 第 45 页，第 40B 镜无字原图，1672 × 941。埃布尔用戴着黑手套的左手按住鬼面，望向画左的黑影。第58-A节先回顾塔莉塔与天命的往事，再切回魔都街头。埃布尔迈步时，米迪娅姆抓住他的衣摆。 |
+| 第57-B节末镜 | [雪落下来](episodes/section57-B/sheets/storyboard-v1-shot-42.png) | 分镜 V1 第 46 页，第 42 镜无字原图，1672 × 941。弗洛普倒在医馆前庭，脸颊贴着雪地，金发散在画面左下方，白袖旁有几点血迹。第58-B节从玛德琳的视角重现弗洛普推开雷姆的那一刻。她低头看清倒地的人时，沿用此图的姿势和发带位置。 |
 
-道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大已收录的道具图。
+道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。

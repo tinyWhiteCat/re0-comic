@@ -35,6 +35,183 @@
         "dimensionNote": "本项目绘图比例基准，数值约数，不是原著明确尺寸。"
       },
       "sourceAnchors": ["02.md:627", "06.md:353", "09.md:201—227", "09.md:535", "09.md:817—823"]
+    },
+    {
+      "id": "P02-medium-twin-blades",
+      "name": "米迪娅姆的双蛮刀",
+      "status": "registered",
+      "image": "sheets/02-medium-twin-blades.png",
+      "notes": "02-medium-twin-blades.md",
+      "sha256": "7a19812f6b8951502b7c0246fcdb89b98045176dfbc491ec560f5dc86d274f71",
+      "bytes": 1788669,
+      "width": 1774,
+      "height": 887,
+      "viewCount": 2,
+      "viewNote": "同形同长的一对武器，均以侧面展示。",
+      "origin": {
+        "episode": "chapter070-section18",
+        "storyboardVersion": "v2",
+        "sourceImageName": "medium-twin-blades.png",
+        "sourcePreservedByteForByte": true
+      },
+      "registration": {
+        "date": "2026-11-23",
+        "userQuote": "⽶迪娅姆的双刀的形状不稳定，先沉淀成设定图，再更新所有分镜",
+        "scope": "将两把蛮刀的统一侧面轮廓收录为绘图参考。",
+        "episodeStoryboardApprovalGranted": false
+      },
+      "design": {
+        "blade": "深色钢刀身，宽弧刀腹，三条斜短槽及大幅银色刃面",
+        "grip": "短直深色缠柄，刀根窄",
+        "pair": "同形、同长，项目未指定精确尺寸"
+      },
+      "sourceAnchors": [
+        "16.md:273—277",
+        "18.md:659—663",
+        "18.md:719—739",
+        "18.md:849—851",
+        "18.md:885—889",
+        "27-008.jpg"
+      ]
+    },
+    {
+      "id": "P03-priscilla-sun-sword",
+      "name": "普莉希拉的阳剑",
+      "status": "registered",
+      "image": "sheets/03-priscilla-sun-sword.png",
+      "notes": "03-priscilla-sun-sword.md",
+      "sha256": "0918335b18524400982cd3e5a7e408baca3873a98b00328ea88b8b0a1cd87124",
+      "bytes": 1537262,
+      "width": 2172,
+      "height": 724,
+      "viewCount": 2,
+      "viewNote": "上排全剑侧视。下排放大同一把剑的柄尾、护手及剑根。",
+      "origin": {
+        "episode": "chapter070-section24",
+        "storyboardVersion": "v3",
+        "method": "ImageGen",
+        "sourceIllustration": "https://github.com/re-zero-khis/re0-web/blob/master/mdbook/src/res/imgs/article/chapter070/27-014.jpg",
+        "secondaryIllustration": "https://raw.githubusercontent.com/re-zero-khis/re0-web/master/mdbook/src/res/imgs/article/chapter070/30-009.jpg",
+        "colorCover": "https://cdn.kdkw.jp/cover_1000/322311/322311001287.webp"
+      },
+      "registration": {
+        "date": "2026-11-26",
+        "userQuote": "普莉希拉的赤剑需要在设定里形成稳定的设定图，现在的剑的形态不稳定",
+        "scope": "建立可复用的阳剑设定图，统一第24节第38镜的背影、回眸画面。",
+        "episodeStoryboardApprovalGranted": false
+      },
+      "design": {
+        "blade": "中段宽直，深色剑面与两侧宽赤红刃面分明。剑根外扩，靠剑尖处再外扩为一对短折角，随后沿中轴收尖。",
+        "guard": "金色护手中央有体积，两翼收尖。后接有厚半弧、三角放射纹及中央凸饰的半日轮。",
+        "grip": "细长直握柄，深褐近黑。",
+        "pommel": "金色尖环柄尾，深色凹面内有小凸饰。",
+        "glow": "赤色光从刃面透出，保留宽直轮廓与厚度。",
+        "colorNotes": "深色剑面、赤红刃面与金色配件以书籍版彩绘为准。第37卷封面最末一点被火光盖住，按可见轮廓收尖。"
+      },
+      "sourceAnchors": [
+        "24.md:1175",
+        "25.md:7",
+        "25.md:41",
+        "26.md:55",
+        "92.md:539—541",
+        "27-014.jpg",
+        "57-B.md:471—473",
+        "30-009.jpg",
+        "角川第37卷封面"
+      ],
+      "revision": {
+        "date": "2026-11-26",
+        "previousStoryboardVersion": "v2",
+        "scope": "依书内黑白插图和角川官方彩色封面复核阳剑，更新第24节第38镜两张采用图。"
+      },
+      "references": [
+        {
+          "id": "P03-priscilla-sun-sword-swing",
+          "name": "普莉希拉的阳剑 · 挥剑效果",
+          "image": "sheets/03-priscilla-sun-sword-swing.png",
+          "sha256": "b4fd429b53310c56576150abe4163a902b46792c492e58ca9e61b1d053c008d4",
+          "bytes": 2169449,
+          "width": 1672,
+          "height": 941,
+          "purpose": "全身挥剑姿态、剑尖余光轨迹和前景遮挡参考。",
+          "origin": { "method": "ImageGen", "sourcePreservedByteForByte": true },
+          "registration": { "date": "2026-11-28", "scope": "采用用户确认的新版全身挥剑效果图，参考转身、重心和右手握剑姿态。" }
+        }
+      ]
+    },
+    {
+      "id": "P04-arakiya-branch",
+      "name": "亚拉基亚的树枝",
+      "status": "registered",
+      "image": "sheets/04-arakiya-branch.png",
+      "notes": "04-arakiya-branch.md",
+      "sha256": "5424163ea8455139f44c234caf7785cae51cee0e09b0df2c02616a214d7e884b",
+      "bytes": 1284568,
+      "width": 1774,
+      "height": 887,
+      "viewCount": 2,
+      "viewNote": "上排长态，下排同一物件折短后的形态；两排共用尺寸比例。",
+      "origin": {
+        "episode": "chapter070-section25",
+        "storyboardVersion": "v3",
+        "method": "ImageGen",
+        "baselineShots": [
+          "v2/22",
+          "v2/23",
+          "v2/24"
+        ]
+      },
+      "registration": {
+        "date": "2026-11-26",
+        "scope": "统一第25节亚拉基亚所持的长枝、短枝与镜中可见状态。",
+        "episodeStoryboardApprovalGranted": false
+      },
+      "design": {
+        "full": "棕色细弯枝身，钝圆握端，近握端浅米褐旧布缠，远端错落分叉。",
+        "short": "保留原握端、布缠和小岔枝，长度约为长态四成，远端有露出木色的断口。",
+        "use": "第03镜落下，第11镜在空中，第12镜回到右手，第24镜进入短态。第26–28镜枝身不出现。"
+      },
+      "sourceAnchors": [
+        "25.md:77",
+        "25.md:207",
+        "25.md:219",
+        "25.md:421",
+        "25.md:433"
+      ]
+    },
+    {
+      "id": "P05-gurall-world-map",
+      "name": "古拉尔都市厅世界地图",
+      "status": "registered",
+      "image": "sheets/02-gurall-world-map.png",
+      "notes": "02-gurall-world-map.md",
+      "sha256": "16049f5949b469cb627993ef4d350aa63941de033ebe3aaa4daec8380538a9b4",
+      "bytes": 3691702,
+      "width": 1627,
+      "height": 967,
+      "viewCount": 1,
+      "viewNote": "无字俯视母图，供桌上正反打和局部近景取景。",
+      "origin": {
+        "episode": "chapter070-section28",
+        "sourceDescription": "用户提供的第28节带解说字标地图画面",
+        "sourcePreservedByteForByte": false,
+        "restoration": "以用户画面为图像参考，复原无字俯视地图。",
+        "restoredMasterPreservedByteForByte": true
+      },
+      "registration": {
+        "date": "2026-11-28",
+        "userQuote": "参照这个更新分镜里的地图吧，顺便沉淀到设定集里去",
+        "scope": "采用第28节地图画面作为后续分镜的道具参考，将无字母图与制作说明收入设定集。",
+        "episodeStoryboardApprovalGranted": false
+      },
+      "design": {
+        "paper": "赭色横向长方形旧纸，边缘略有磨损。",
+        "terrain": "深棕线画海岸、山脉和森林。左上和右上各有大片陆地，中上是独立山地岛，南部是横贯画面的大片陆地。",
+        "overlay": "佛拉基亚帝国、古拉尔（要塞都市）、鲁普加纳（帝都）及引线作为解说字标另加图层。"
+      },
+      "sourceAnchors": [
+        "28.md:489—501"
+      ]
     }
   ]
 }

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "collection": "chapter07-section49-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section49",
+    "storyboardVersion": "storyboard-v3",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section49/storyboard-v3/storyboard.json",
+    "storyboardSha256": "ded5e17f5c4f8e91df0206cece47d49ff3f758782dfa8fe516c1779bdd7aa751",
+    "framesManifest": "data/productions/chapter070/section49/storyboard-v3/frames-manifest.json",
+    "framesManifestSha256": "41d5a1eba8e85dc52d0cc8b3dbe521eda7072666702ac065ebda0d8a473a1de7"
+  },
+  "registration": {
+    "date": "2026-12-10",
+    "scope": "visual-reuse",
+    "sourceStatus": "awaiting-user-review",
+    "archivedFrameCount": 1,
+    "preservation": "按用户要求先归档 V3 分镜第25镜的无字原图，文件原样复制。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v3-shot-25",
+      "title": "星辰所求为何",
+      "category": "continuity",
+      "image": "sheets/storyboard-v3-shot-25.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2769436,
+      "sha256": "84772f863bdd8be973fb5f9e91bef3754a32a491e947863a7c5d9f9168b8ef10",
+      "inputSha256": "84772f863bdd8be973fb5f9e91bef3754a32a491e947863a7c5d9f9168b8ef10",
+      "sourceFile": "data/productions/chapter070/section49/storyboard-v3/frames/25.png",
+      "sourceShotId": "25",
+      "use": "乌比尔克独留在画左的板车旁，指尖轻触脸颊，望向画右的空巷。青灰布篷、木桶和石板街可供续场对照。"
+    }
+  ]
+}

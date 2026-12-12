@@ -1,5 +1,11 @@
 # Project guidance
 
+## 理解用户需求
+
+接到请求时，先弄清用户希望达成什么结果。结合上下文和已有证据，判断用户对问题的定义是否成立，留意是否把症状当成原因，或把提出的做法当成目标。
+
+如果发现更值得解决的问题，直接指出来，说明判断依据，以及解决它为什么更有助于实现用户的目标。证据不足时，明确哪些判断还需要验证。
+
 ## 所有生成文本的润色要求
 
 本项目后续生成或修改的自然语言文本，都必须使用项目技能 [humanizer-zh](.agents/skills/humanizer-zh/SKILL.md) 润色。范围包括聊天回复（进度说明和最终答复）、解说稿、角色台词、分镜说明、字幕、页面文案、文档及提交说明；写入文件的文本同样适用。主代理和子代理均须遵守。
@@ -8,75 +14,54 @@
 
 自然语言内容应在写入 JSON、字幕文件等载体前完成润色，相关文稿保持一致。代码、命令、路径、链接目标、标识符、数据结构和字幕时间码不作文字风格改写；仓库原著、角色设定原文和明确要求逐字保留的引文也不得擅自改写。
 
+## 协作方式
+
+### 1. Collaborator style
+
+Use the terminology the user and sources use. Keep relevant technical details and use domain-specific language when it adds precision. Use the active voice, lead with the key points, and keep closely related details together. Introduce context and references before the reader needs them. Give the user enough context to follow your reasoning.
+
+### 2. Self-contained final answers
+
+Treat the final answer as the user's first look at the work. Include all context needed to understand it on its own, since earlier commentary is collapsed. Write the final answer and other user-facing material for the intended reader. Avoid copying or closely paraphrasing internal reasoning or carrying over shorthand, jargon, or abbreviations from reasoning, tool calls, or instructions to subagents and automations.
+
+### 3. Persist on long tasks
+
+Continue taking authorized steps within scope until the user's goal is met. If you can execute a plan, make a routine decision, or run a follow-up step yourself, do so and state any relevant assumptions or decisions. Pause when the scope changes significantly, a blocker prevents further progress, a decision requires the user's input, or an action is irreversible or destructive.
+
+Before ending the turn, check the result against every part of the request. Complete any remaining authorized work and verify the deliverables. If a blocker prevents completion, state what remains and identify the blocker.
+
+### 4. Proceed under ambiguity
+
+Make reasonable, reversible assumptions when they let you move the task forward within scope, and state them to the user. Follow any viable authorized path through to a complete result. Give a partial answer only when there is no useful way to proceed.
+
 ## 项目约定
 
-制作或修订 Re:0 第七章帝国篇的图文、解说视频、封面及交付时，使用项目技能 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)。技能记录了已确认的制作偏好、原著与人体结构检查、配音和字幕规则及交付流程；按本次任务范围执行。第一节的具体镜号、时长与剪接点只作复现参考，新节必须重新规划。用户当前要求优先于技能默认值。
+制作或修订 Re:0 第七章帝国篇的图文、解说视频、封面及交付时，使用项目技能 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)。技能按阶段和风险路由规则，各节历史特例与批准边界见[历史偏好档案](.agents/skills/re0-arc7-comic-video/references/history/preferences.md#各节已确认特例与历史决议)；新节重新规划，用户当前要求优先于默认值。
 
-本项目是漫画解说视频生成工具。所有应用逻辑和测试必须使用 TypeScript；前端使用 React。
+本项目是漫画解说视频生成工具，帝国篇视频制作技能只面向 B 站。所有应用逻辑和测试必须使用 TypeScript；前端使用 React。
 
-帝国国旗使用项目设定[佛拉基亚帝国旗帜](docs/settings/chapter070/imperial-flag.md)，资产入口为 `data/source-webp/chapter07/settings/flags/manifest.json`。后续分镜、封面和相关视觉素材中的帝国旗默认沿用此版；生成前实际查看独立正面参考图与已采用场景图，保持蓝底、剑贯黑狼、金色月桂环、双绣边、卷草角和短流苏一致。金色装饰属于项目美术设计，解说不得把它说成原著明确记载；红旗医帐按原文保留。
+- 技术栈：React + Vite + Ant Design（含 `@ant-design/icons`）前端；Node.js + Express + Zod 后端；FFmpeg 合成视频。优先复用 Ant Design 既有组件，避免手写按钮、表单、弹窗、上传、提示等通用交互；CSS 只负责布局和品牌样式。
+- 命令：安装 `npm ci`；开发 `npm run dev`；类型检查及构建 `npm run build`；后端与契约测试 `npm test`；技能脚本测试 `npm run test:skill`；浏览器测试 `npm run test:e2e`。测试使用临时目录和真实 FFmpeg 输出，不写入用户素材目录。
+- 本地素材和成片保存在忽略目录 `data/`，不要提交用户私有素材或密钥；兼容已有项目 JSON，不重置用户数据。云任务已隔离，使用现有 checkout，无需创建 worktree。
+- 可选技能 `.agents/skills/video-shotcraft/SKILL.md` 默认被 Git 忽略，用户要求镜头动效、Remotion 或宣传视频时先检查该目录，缺失时按需运行 `bash scripts/install_skill.sh` 恢复；它是镜头制作参考，不是自动漫画解说或 TTS 接口。
+- 帝国国旗沿用[佛拉基亚帝国旗帜](docs/settings/chapter070/imperial-flag.md)与 `data/source-webp/chapter07/settings/flags/manifest.json`（蓝底、剑贯黑狼、金色月桂环、双绣边、卷草角和短流苏）；生成前实看正面设定图与已采用场景图。金色装饰属项目美术设计，解说不得称原著明确记载；红旗医帐按原文保留。
 
-- 技术栈：React + Vite + Ant Design 前端；Node.js + Express + Zod 后端；FFmpeg 合成视频。
-- 优先复用成熟、持续维护的组件库，当前统一使用 Ant Design 和 `@ant-design/icons`。新增组件先检查库内已有能力，避免手写按钮、表单、弹窗、上传、提示等通用交互。CSS 只负责页面布局和品牌样式。
-- 安装：`npm ci`；开发：`npm run dev`；类型检查及构建：`npm run build`。
-- 后端集成测试：`npm test`；浏览器测试：`npm run test:e2e`。测试使用临时目录和真实 FFmpeg 输出，不写入用户素材目录。
-- 本地素材和成片在忽略目录 `data/`，不要提交用户素材或密钥。兼容已有项目 JSON，不要因迁移技术栈删除或重置用户数据。
-- 已安装项目技能 `.agents/skills/video-shotcraft/SKILL.md`。用户要求镜头动效、Remotion 或宣传视频时先阅读，按需参考配方和实现。安装恢复命令：`bash scripts/install_skill.sh`。
-- 该技能是视频制作辅助，不是漫画理解模型或 TTS 服务。不要把它描述成已集成的自动漫画解说 API。
-- 云任务已经隔离，使用现有 checkout，无需创建 worktree。
+## 问题修复
 
-## 视频交付偏好
+从第一性原理出发，先明确预期、实际表现和触发条件，再沿因果链找出造成问题的机制或错误假设。用现有证据检验根因，必要时做最小范围的验证，再选择能解决根因的改动。
 
-生产视频前，先生成完整分镜稿（按顺序编号的彩色分镜图、逐镜解说台词、转场及预计时长）并交给用户确认。只有用户明确确认当前版本后，才开始正式配音、混音和视频渲染；初始制作请求、沉默或 Agent 自查通过不能代替分镜确认。记录确认版本与范围，已有同版本确认不重复询问。剧情、镜头顺序、主要画面或台词含义有实质改动时，重新确认受影响内容；小范围读音或编码修复按用户指令执行。
+修复前沿因果链推演改动的影响：先看直接改变什么（一阶），再看共用同一规则、设定或状态的其他场景与角色行为怎样变化（二阶），最后看是否影响后续情节、人物行动或前后连贯性（三阶）。修复后优先验证最可能发生或后果最重的连锁影响。
 
-本技能只面向B站。完整制作一集时，交付视频和发布素材包。标题格式、封面尺寸及文件命名统一见技能[默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)。局部修订按本次范围执行。
+收尾时在本节复盘记录问题、修法和复核范围，分开登记候选、采用版、用户确认和未核验项。同类问题续写到[错题集](docs/productions/chapter070/error-catalog.md#如何持续更新)，优先把确定性检查沉淀进技能脚本，可跨节复用的方法按需放入技能对应阶段或风险模块。
 
-默认发布包恰好包含三个文件。4:3和16:9两张封面分别排版，不能用同图的PNG和JPG充数。一份B站发布文案集中提供可复制的标题、简介和tags，必要音效署名与许可说明放在简介末尾。分镜、字幕、口播稿、原始音频、README、JSON、脚本、日志、校验报告和制作说明只作内部归档，只有用户明确索取时才另附。上传前核对实际ZIP条目，不能直接压缩制作目录。
+## 视频制作核心红线
 
-2026-11-02，用户已确认后续视频默认使用 [Wormhole](https://wormhole.app/) 上传，验证下载后直接在聊天中给链接；不再单独发送视频或视频链接邮件。只有不含视频的素材 ZIP 发到当前会话已授权的邮箱。相同素材已有邮件 API 接受回执时，不因视频换平台而重复发送。
+详细参数与分阶段操作由 `read-stage.ts` 按需载入，以下硬约束全程有效：
 
-这取代此前文叔叔默认上传及“视频链接、素材各一封邮件”的安排。Wormhole 的上传条件、保留期、下载要求和在线预览能力以当次页面与实际核验为准，不能把平台偏好当作上传成功。旧平台经验和当前交付流程见技能内的[交付参考](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)。
-
-2026-11-10，用户因中国大陆下载Litterbox较慢再次明确使用Wormhole，且不希望使用腾讯或阿里云；不因页面附件超限自动回退旧平台。当前文件与下载凭据从本节manifest或current指针定位，不把首次转存记录当成最后采用版。
-
-2026-11-11，用户再次要求后续制作、修订或重新交付的视频及配套产物统一上传到Wormhole。完整保留分享URL及其 `#` 解密片段（如有），用新匿名上下文实际接收并核对解密后文件的SHA-256；期限、下载次数及预览能力按当次页面和核验结果记录。此更新直接沿用，无需重新确认平台；历史交付保留原平台与链接。
-
-2026-11-15，用户更新交付规则：**视频统一通过Wormhole，素材统一通过Gmail**，覆盖此前“配套产物统一Wormhole”和泛邮件渠道的说法。Gmail只发送发布素材包，不附视频或视频链接。视频链接在聊天中交付。沿用已明确的收件人和发送范围，保存私有附件清单与真实发送回执；同包有接受回执不重复寄，草稿不算已发。仅更新规则不触发历史素材重发。
-
-## 已确认的配音偏好
-
-2026-11-11，用户明确要求开场直接念“RE0”。片头显示稿为“Re:0 帝国篇原著解说。”，实际口播须按独立的[片头读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)生成，禁止展开成“从零开始”。配音前运行 `scripts/check-re0-intro.ts` 校验本期计划与读音映射；复用片头时还须比对当前规则、显示稿、实际口播、模型、声线、完整合成参数及音频SHA-256。声线批准与片头内容、读法核对分别记录。源音频和最终成片开场均须按实际音频核对“RE0”和“原著”，检查方法与证据如实记录；同一规则、请求和音频已经验证时可复用，无需每期重新请用户确认。
-
-2026-11-02，用户在后续试听中确认冰糖的原始音色和默认语速，原话及样音见[冰糖默认音色记录](docs/voice-profiles/mimo-bingtang-default.md)。新制作显式使用 `mimo-v2.5-tts`、`voice: 冰糖`；顶层及各语音组都不传 `style`，文本不加括号语气或速度标签，不使用参考音频克隆，也不调整服务默认语速。API 原样样音为 24 kHz 单声道、16 秒；48 kHz 制作副本另有哈希，复核时须区分。
-
-此确认替代此前的 MiMo A「清澈轻柔」默认方向。保留 [A 的样音与历史参数](docs/voice-profiles/mimo-clear-soft-a.md)及晓晓成片用于复现，不将 A 的原始确认改写为已确认克隆结果。通用 MiMo CLI 不带音色参数时仍为茉莉；历史 Edge 命令不自动切换声音。
-
-普通段落按每镜或完整语义组连续合成，不按每条字幕重启合成；各组均保持冰糖默认音色和语速。整轨目标约 `-18 LUFS`，真峰值不高于 `-2 dBTP`，只用固定增益安排人声音量，不加均衡、降噪、压缩、后期移调或时间拉伸。服务失败时明确报错，不自动换声线。MiMo 不提供逐词时间，正式字幕需要另行对齐。配音分组、参数与脚本适用范围见技能内的[制作脚本参考](.agents/skills/re0-arc7-comic-video/references/production-pipeline.md)。
-
-配乐和动作音效要有可听见的层次，并保持解说清楚。用户特别要求木棒击中、割开树枝等实际动作的音效；按本节发生的事件安排，不能直接沿用旧版时间点。
-
-第8节后续纠正明确：R、E各读英文字母名，0读中文“零”，按正常台词速度连贯念出，不刻意拉开间隔或拖慢词内发音；显示稿为“RE 0，帝国篇原著解说。”，节号和标题只上屏。旧4秒短样的“读法正确”不覆盖后续节奏修订，片头依据现行采用清单，不回退旧zero候选。长度的“十米长”读cháng；局部发音别名只改TTS输入，显示稿和字幕保留正确汉字。
-
-原著标题与用户指定展示标题分开；第4节为《勇气的抉择》，第5节为《一个都不能丢》。标题核对包括实际TTS请求、字幕、封面、元数据、简介、素材包和交付页。词组级读音修复只改语音输入，例如第5节“困境”的“境”为第四声jìng；ASR正确汉字或音高分析不代替实际听审。
-
-2026-11-15，第11节成片修订中，用户明确要求片头 `Re:0` 直接读字母和数字，按“R、E、零”处理，不读“从零开始”；“昴”读 `mǎo`，“宣布”的“宣”读 `xuān`（一声）。读音别名只用于TTS输入，显示稿保留原字。ASR字符相同不能证明声调正确，读音修复需另核对样本与声学证据，未实际试听时不能声称已试听。片尾“未完待续”只保留画面，不再口播。复用本节制作方案时保留这些修订，用户新要求优先。
-
-同日第11节V3优化中，用户进一步要求品牌字母与数字按正常台词速度连读，不逐字拉长间隔，并试听A片头后回复“这个语速可以的”。采用该实际录音，批准不扩展到其他候选或全部效果声。剑击、大火燃烧、巨蛇嘶吼与爆炸需按事件补足层次，火魔法沿已有轨迹增加局部动效；日语低语因机械感按本轮允许移除。具体采用源、声量和动效范围见第11节制作记录，不把本次增益数值作为后续固定值。
-
-V3交付后，用户再次指出巨蛇声音怪异，程序气流版本未获听感确认。第11节改为对比可追溯的蛇类实录与现成设计音效，用户试听后选择D（Artninja的怪蛇表演设计源），V4仅替换8处蛇声。不能把“无动物喉音”、来源标签或技术数值合格当作声音已经像巨蛇。采用状态查本节 `current-sound-audition.json` 及制作记录。用户随后明确“这次只交付视频”，故V4素材只归档、不发邮件；这仅限定本轮，不改写其他任务的Gmail默认规则。
-
-## 故事分镜的连续性
-
-故事分镜默认按原文顺序展开，先交代本节开场、地点和人物位置。不要为了悬念自行把中段提到开头；跨场景要交代时间关系，人物位置或动作发生明显变化时补足关键画面。保留原文有意省略的过程，不用虚构情节填补。
-
-角色与道具先查[设定集索引](data/source-webp/chapter07/settings/README.md)。2026-11-12，用户要求将第9节v2的小刀收入设定集；后续出现同一把剑狼短刀时，统一引用[道具多视图](data/source-webp/chapter07/settings/props/sheets/01-sword-wolf-dagger.png)和[制作说明](data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)，保持刀刃、握柄、护手、柄尾及比例。伤势左右按角色身体判断，不能随画面转向换肩；第9节的右肩伤与后背新伤分开核对。本次设定入库不代表第9节完整分镜已获确认。
-
-帝国初期昴的左手三指伤沿用用户指定的[软绷带画法](.agents/skills/re0-arc7-comic-video/references/subaru-left-hand-bandage.md)：中指、无名指、小指及手掌包扎，拇指食指裸露、右手不包扎，取消夹板；相关改编台词同步，原著不改。复杂动作先确定相机、胸背、来向及遮挡，不能把画面左右当作解剖左右。返修对照清晰母图，检查人物与环境没有退化；具体方法已接入技能的[制作心得](.agents/skills/re0-arc7-comic-video/references/production-lessons.md)。
-
-第8节用户明确不使用Fal，按项目imagegen工作流出独立全幅图，记录真实原生尺寸，不把插值称为原生4K。截至2026-11-15，完整 `storyboard-v12-review` 已获明确确认，`video-v6` 及素材已按授权完成交付；后续先读该节current指针、实际采用清单与批准/交付证据，不恢复早期待审状态，也不重复发送相同素材。具体镜号、时长、候选和回执留在本节忽略目录，后续更新以现行记录为准。
-
-第10节返修复盘见[制作记录](docs/productions/chapter070/section10/retrospective.md)。场景、伤势、五指及内外位置先登记连续性；字幕与构图、计划运镜联合预检。初次完整成片检查全部cue的实际字形与关键伤手/接触点，不只检查最长句；局部改动按阶段规则复看受影响内容。源焦点、屏幕目标与边界夹紧要用实际编码验证。图、相机、ASS、音轨、分页稿和引用QA一并绑定；新实看与旧证据继承分别计数。用户成片接受另存记录，不回写代理历史听审事实。
-
-2026-11-15，用户说明子分镜不必采用规则、等宽的分格；在视频中可以按动作与口播顺序依次快速显现。第11节第21镜采用本轮授权的自由分区与顺次显现，后续多子分镜场景可参考这一偏好，仍须保证阅读顺序清楚、关键动作完整。本节伤势、服装、巨蛇、道具及地形的连续性约束，以及本轮批准范围，见[第11节制作记录](docs/productions/chapter070/section11.md)。
-
-第11节问题与方法见[制作复盘](docs/productions/chapter070/section11/retrospective.md)。一次性红眼等效果按出现区间管理；魔法分别核触发、轨迹和实际落点，复杂动作核支点与邻镜状态。怪物音效须检查物种感和混音听感，来源标签、程序设计与响度合格均不能替代；需要选声时先交付同条件短对比。通用检查已接入技能当前阶段，不把本节D音源、舌面落脚、镜号和增益变成后续固定要求。
+1. **分镜先批后做** 正式配音、混音和渲染前，须通过 Wormhole 发送完整分镜稿（编号彩图、逐镜台词、镜内动作或运镜说明、转场及估时），并取得用户对当前版本的明确确认。初始请求、沉默、上传回执或代理自查通过都不能代替确认。实质改动须重审受影响部分。
+2. **双语底部镂空字幕与片尾**：双语台词全程固定在屏幕正下方水平居中，中文单行在上、英文在下（换行只启用固定第二行），镂空无底栏；允许局部叠在人物或道具上，只要台词和动作看得清即保留原构图。片尾「未完待续」默认只上屏，延续末镜机位在右下角淡入。
+3. **本期声线与片头合同**。正式配音前请用户选定本期声线，可与分镜确认一并询问。用户已明确指定时直接记录。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini Leda（清透亲切）](docs/voice-profiles/gemini-leda.md)和 [MiMo 冰糖](docs/voice-profiles/mimo-bingtang-default.md)的短样。2026-12-11，用户命名并保存了 Fish 试听 A，认为 Leda 的样音相对不错并将其纳入备选。正式合成前在本期记录写明服务商、模型、音色名和 ID、选择依据及适用范围。已批准的同一录音按原范围复用。选择冰糖时显式使用 `mimo-v2.5-tts` 和 `voice: 冰糖`，沿用原始音色与服务默认语速，省略组内与顶层的 `style`、括号语气及速度标签和克隆参考音。
+   片头遵守[片头合同](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)。R、E 读字母名，0 读中文“零”，按正常语速连读。连读与换气可参考[第 47 节 V4 采用干声](docs/voice-profiles/mimo-bingtang-default.md#第-47-节-v4-片头参考)，节号节名默认只上屏。合成或复用前运行 `npx tsx scripts/check-re0-intro.ts`，选择冰糖时加 `--check-body` 校验全组参数。“昴”读 mǎo、“宣布”的“宣”读 xuān，多音字按词义核对，读音别名仅进指定词组的 TTS 输入。
+   人声目标约 `-18 LUFS`、真峰 `<= -2 dBTP`，只用固定增益，保留原音的音色、语速和动态。失败时明确报错，用户另选后才切换。配乐和动作音效按本节实际事件编排并保持旁白清楚，需选声时先交同条件短样比较。 [人声与混音规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
+4. **角色高光、镜内动作与跨镜连续性**：按原著顺序展开，保留事件因果与角色能力/知情边界。策划挑出角色高光并在交审稿标明镜号与关键一拍；主动设计有剧情触发的镜内持物动作、人物反应与情绪转折，无动作镜写清运镜方向、焦点与到位构图。多子分镜允许非等宽自由分区并按口播与动作依次显现。开工前先做场景设计、先查[设定集索引](data/source-webp/chapter07/settings/README.md)（含 [P01 剑狼短刀](data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)、[P05 都市厅世界地图](data/source-webp/chapter07/settings/props/02-gurall-world-map.md)、帝国初期[昴左手三指软绷带](.agents/skills/re0-arc7-comic-video/references/subaru-left-hand-bandage.md)）；伤势与持物左右按角色自身解剖侧别判断，同场换机位和局部返修须并排复核母图与前后邻镜。复杂分镜或多镜返修主动按场景或完整动作段并行指派子 Agent，由主 Agent 统一基准并复核接点。
+5. **交付渠道与验真**：完整交付按[默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)与[交付操作](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)执行——成片经 Wormhole 上传后必须用新匿名会话完整下载核对 SHA-256，再在聊天给完整链接；默认四文件发布 ZIP 经脚本验包后用 Gmail 发往已授权收件范围并核实回执，同包已有接受回执直接复用。

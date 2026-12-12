@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "collection": "chapter07-section44-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section44",
+    "storyboardVersion": "storyboard-v4",
+    "videoVersion": "video-v3",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section44/storyboard-v4/storyboard.json",
+    "storyboardSha256": "113a8c44ad64f79f8f22280c5d65d1ef64ec4d53f19c9591aa33b6f84939a4ea",
+    "approval": "data/productions/chapter070/section44/video-v1/qa/storyboard-approval.json",
+    "approvalSha256": "b12e7ce21be38614a4838ade781f0d1b0a01c37033d7dba9cd6b89d4a3ac14db",
+    "renderManifest": "data/productions/chapter070/section44/video-v3/manifest.json",
+    "renderManifestSha256": "8589e71e9f5f6df03785e5eb048f843f0e9899833528491cc4acd175fad04fde",
+    "timeline": "data/productions/chapter070/section44/video-v3/timeline.json",
+    "timelineSha256": "7e39d1e4a7e5e5fe5a2052b1058b2ae3b6b0cb7eca23492cd01586ac8e6c8ba0",
+    "videoFile": "data/productions/chapter070/section44/video-v3/第44节_收缩的视野_视频V3.mp4",
+    "videoSha256": "42998ff9fee6377909d4a818b265caaf2821162a69546a4cd62e77dba8f2c2d4"
+  },
+  "registration": {
+    "date": "2026-12-05",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V3 第 21 镜实际读取的右手修订 PNG。原图为全幅画板，字幕、运镜和片尾字标均在成片渲染时另行处理。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v4",
+    "videoVersion": "video-v3",
+    "scope": "第 44 节末镜至第 45 节客栈后门续场。",
+    "continuityNote": "塔莉塔先到客栈后门，深蓝发低束，穿白衬衣、黑马甲和领带。她从门内探看，右手扶窄缝右侧木边，日光从缝中照到侧脸和手。其余五人留在她身后的室内通路。第 45 节接阿尔追问人数，塔莉塔说明门外的人似在警戒，随后关上后门并压低声音。近百人是塔莉塔的估计。",
+    "sourceRefs": [
+      "source/novel/chapter070/44.md#L571",
+      "source/novel/chapter070/45.md#L11"
+    ]
+  },
+  "items": [
+    {
+      "id": "storyboard-v4-shot-21",
+      "title": "塔莉塔从后门窥探",
+      "category": "continuity",
+      "image": "sheets/storyboard-v4-shot-21.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2753556,
+      "sha256": "b880036476154034d2a78b6a5855f93156828add73735a078ddaeee8420f0165",
+      "rgbaSha256": "490c586596211ac1c4587095e92715c475df9253da1d268d480ca8af82a56aee",
+      "inputSha256": "b880036476154034d2a78b6a5855f93156828add73735a078ddaeee8420f0165",
+      "sourceFile": "data/productions/chapter070/section44/video-v3/visuals/assets/shot-21-right-hand.png",
+      "sourceShotId": "21",
+      "inVideo": {
+        "shotId": "shot-21",
+        "startFrame": 8247,
+        "outroStartFrame": 8484,
+        "endFrameExclusive": 8541
+      },
+      "use": "核对塔莉塔扶门的右手、后门窄缝、侧脸视线和入室光。起居室东门通往走廊，客栈后门通向户外。"
+    }
+  ]
+}

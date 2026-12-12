@@ -1,41 +1,41 @@
 ---
 name: re0-arc7-comic-video
-description: 为B站制作或修订 Re:0 第七章帝国篇漫画解说视频，涵盖原著校对、分镜、配音、字幕、声画合成、封面、发布文案与交付。
+description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解说，涵盖分镜、配音、字幕、视频、封面和发布交付。
 ---
 
-# Re:0 第七章漫画解说视频
+# Re:0 帝国篇漫画解说
 
-本技能只为B站制作视频和发布素材。按本轮任务范围执行，遵守仓库 [AGENTS.md](../../../AGENTS.md)。自然语言按 [humanizer-zh](../humanizer-zh/SKILL.md) 润色，已读规则直接复用。
+以用户本轮要求为准，遵守 [AGENTS.md](../../../AGENTS.md)，中文用 [humanizer-zh](../humanizer-zh/SKILL.md) 润色。
 
-## 最短执行入口
+## 从哪一步开始
 
-1. **确定范围。** 制作或修订某节时，先查 `current-storyboard`、`current-video` 和 `production-state.json` 摘要。旧节按 `manifest.json` 的 `currentVideo`、`adoptedStoryboard`、`pronunciationPatch` 等字段定位采用版，核对批准范围。只改文案、整理规则或做局部返修时，不启动整集流程，不重寄历史素材。
-2. **按阶段读取。** 从仓库根目录运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts <阶段>`。返修或中断恢复加 `--repair`，按风险选用 `--risk space`、`--risk props`、`--risk body` 或 `--risk fall`。用 `--stats` 查看字节数。已读且未变的内容不重复加载。
-3. **记录结果。** 正式制作由一人维护本节状态。新节按[阶段工具](references/state-tool.md)初始化，先 `check`，按需 `run`，验收后再 `freeze`。已有证据只记路径，[任务摘要](templates/episode-brief.md)仅补充决策、变化和阻塞项。
+- **新节** 从 `plan` 开始。核 `source/novel/chapter070/` 的节号，读本节及必要前文。首次运行或换环境时用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
+- **续做** 读[本节摘要](templates/episode-brief.md#本轮接手位置)，按[采用指针与状态文件](references/state-tool.md#一份状态与明确依赖)核当前版本和[阶段依赖](references/execution.md#阶段依赖)，从首个待办环节接手。
+- **返修** 定位反馈版本和镜号或时码，另存新版，按[变更影响](references/execution.md#变更影响)复验。仅重传走 `delivery`。
 
-## 通用制作原则
+## 读当前需要的说明
 
-- 依[原著与设定](references/source-fidelity.md)区分事实、人物判断和演出选择。生成前看适用参考图。按事件延续伤势、持有物和认知，先保证结构、因果和可读性，再处理风格。
-- 按[执行规则](references/execution.md)试做新增或变化的高风险部分，返修检查改动、保留项和邻镜接点。技术检查、实看、试听与用户批准分别记录。实质问题未解决不得冻结，脚本通过不能代替内容判断。
-- 媒体、缓存和私有回执保存在忽略目录 `data/productions/chapter070/`，不提交素材或凭据。新增逻辑和测试用 TypeScript，前端用 React 和 Ant Design。涉及镜头动效时按仓库约定读取 [video-shotcraft](../video-shotcraft/SKILL.md)。
+在仓库根目录运行，将 `plan` 换成下表阶段名。子 Agent 单独用 `--role 岗位名`。
 
-## 各阶段必查项
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+npx tsx "$tools/read-stage.ts" plan
+```
 
-`read-stage.ts` 按阶段加载[默认规格](references/production-defaults.md)、[验收清单](references/quality-checklist.md)和所需参考。只执行本次任务涉及的部分。
+返修加 `--repair`，专项按[阅读指南](references/reading-guide.md)选 `--risk`。同一会话用 `--after plan` 跳过已读策划说明，读过返修版则用 `--after plan+repair`。
 
-| 阶段 | 任务与先决条件 |
+## 按阶段推进
+
+**用户明确批准当前完整分镜并选定本期声线后，才能正式配音、混音和渲染。** 同版同范围沿用已有确认。
+
+| 阶段 | 完成条件 |
 | --- | --- |
-| `plan` | 通读 `source/novel/chapter070/` 目标节和必要前文，分支按目录顺序。建立原著锚点和共享设定。此阶段只做策划，无需冻结。 |
-| `storyboard` | 逐镜核对图文、动作连续性、字幕和计划运镜。完整分镜稿须获用户明确确认，才能正式配音。已有同范围批准直接沿用。 |
-| `voice` → `alignment` | 按[片头读法](references/intro-contract.json)和读音表核对实际录音。配音冻结后按实音对齐双语字幕。 |
-| `visuals`、`sound` | 对齐后可并行制作画面和混音。检查运镜、遮挡、动效、选声及同步。请用户选声前先提供可听的短样。 |
-| `render` → `review` | 合成后核对最终编码、完整字幕、声画接点和用户反馈项。需要独立复核时集中一次。 |
-| `covers` | 封面和[B站发布文案](references/production-defaults.md#视频标题示例)均读此阶段。封面主标题确认后排版。单改发布文案不改封面和片内节名。 |
-| `package` → `delivery` | 成片终检和封面验收通过后打包，按[交付操作](references/delivery-and-publishing.md)分别核验视频和素材。局部交付只记录授权范围内的结果。 |
+| `plan` | 核前节采用图和[设定集](../../../data/source-webp/chapter07/settings/README.md)，在本节摘要标出场景、走位、高光、接点与[分工](references/agent-work.md)。 |
+| `storyboard` | 盖图读稿、遮字看动作、合看图文。经 [Wormhole 送审](references/quality-checklist.md#分镜)，初审交完整稿，实质改动重审受影响部分。 |
+| `voice` → `alignment` | 按获批稿和[片头合同](references/intro-contract.json)录制。核读音和接句，冻结采用音后排双语字幕，分别标出触发词、切镜和拟音时点。 |
+| `visuals` 与 `sound` | 按实音时间线并行制作。试渲核[裁切](references/production-lessons.md#画面模糊与压缩块)、[动作与长镜头](references/production-pipeline.md#动作首帧与长镜头)，片头题字与片尾字标风格一致，贴合《Re:0》原著。声音交分轨与混音。 |
+| `render` → `review` | 核输入、题字图层及[规格](references/production-defaults.md)，在正式 MP4 上查动作、接点、字幕、音轨和解码，记录哈希、实看与听审范围。 |
+| `covers` | 分镜获批且用户已指定或确认主标题后制作双比例封面和发布文案，可与视频并行。 |
+| `package` → `delivery` | 成片和封面通过验收后再打完整发布包。单项交付按[本轮授权范围](references/delivery-and-publishing.md#交付范围与取件)办理。核文件与回执，更新采用指针。 |
 
-## 资料归属
-
-- **视觉参考**按出场状态查看 `data/source-webp/chapter07/settings/characters/sheets/`、[帝国旗正面与场景图](../../../docs/settings/chapter070/imperial-flag.md)、[剑狼短刀多视图](../../../data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)或[左手软绷带](references/subaru-left-hand-bandage.md)。具体表现查[风格参考](references/style-reference.md)，复杂姿态、空间与道具查[对应案例](references/confirmed-cases.md)。
-- **排错与复现**按需查[制作经验](references/production-lessons.md)、[旧脚本接口](references/production-pipeline.md)、[交付记录](references/delivery-history.md)或单节复盘。历史镜号、参数、交付渠道和批准范围只适用于相应版本。
-
-[第1节](references/section01-baseline.md) · [第2节](references/section02-lessons.md) · [第3节](references/section03-storyboard-lessons.md) · [第4节](references/section04-revision-lessons.md) · [第5节](references/section05-revision-lessons.md) · [第9节](references/section09-storyboard-lessons.md) · [第10节](../../../docs/productions/chapter070/section10/retrospective.md) · [第11节](../../../docs/productions/chapter070/section11/retrospective.md)
+主 Agent 用[状态工具](references/state-tool.md)核依赖、冻结证据，记录确认范围和待核项。每项结论只存一处，摘要引用路径。收尾更新[设定集](references/source-fidelity.md#新设定入库)、本节复盘和[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)。原音、成片和私有回执留本地。

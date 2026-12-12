@@ -1,6 +1,6 @@
 # RE:FRAME · re0-comic
 
-漫画解说视频生成工具：导入漫画图片 → 编辑逐镜头解说和时长 → 导入配音 → 导出带中文字幕的 MP4。可选用 OpenAI 为已确认的分镜编排运镜和转场。
+漫画解说视频生成工具。导入漫画图片，编辑逐镜解说和时长，生成或导入配音，再导出带中文字幕的 MP4。可选用 OpenAI 为已确认的分镜编排运镜和转场。
 
 故事画廊位于 `/gallery`，也可从工作台右上角进入。展示已收录的第七章角色原画和道具设定，支持名称或编号搜索、排序、分页与大图预览，并预留漫画彩图分类。图片清单位于 `src/client/artworks.ts`，通过静态导入随构建打包；新增已授权图片时，在清单中添加资源、标题、唯一编号和分类（`original` 角色原画、`prop` 道具设定、`comic` 漫画彩图），不会自动公开本地素材目录。
 
@@ -47,12 +47,36 @@ npm start
 1. 新建作品，填写名称，选择 9:16 竖屏或 16:9 横屏。
 2. 批量导入 PNG/JPG/WebP 漫画图片，按文件选择顺序添加分镜。单文件最多 25 MB，图片最多 4000 万像素，一个作品最多 100 个分镜。
 3. 输入每个镜头的解说和 0.5–30 秒停留时长，使用箭头调整顺序，或确认删除分镜。
-4. 可选：导入一条整段 MP3/WAV/M4A 配音。过长按视频时长裁切，过短补静音；不导入则生成无声视频。
+4. 在「声音与输出」选择 Fish Audio、Gemini 或 MiMo 音色生成配音，也可导入已有的 MP3、WAV、M4A。导入的整段配音过长会裁切，过短会补静音。没有配音时导出无声视频。
 5. 保存草稿并合成视频。完成后可预览成片、下载 MP4 和独立 SRT 字幕。
 
-导出为 720p / 24 fps，图片等比完整显示并留边，字幕烧录到画面。中文长文案按 22 字换行，配音与停留时长仍需人工对齐。
+导出为 720p / 24 fps，图片等比完整显示并留边，字幕烧录到画面。中文长文案按 22 字换行。导入整段配音时，请按听感调整各镜头时长。
 
 素材、草稿和视频位于忽略目录 `data/<项目编号>/`。保存草稿、导入素材、切换或新建作品时会持久化当前编辑；关闭页面前如有未保存修改会提示。迁移前 Python 版的项目 JSON 和素材文件继续兼容。服务重启会将中断的合成标记为失败，保留草稿供重试。合成期间对应项目锁定修改，其他作品仍可编辑。
+
+### 选择音色并生成配音
+
+工作台的备选包括 fish温柔女声、Gemini · Leda（清透亲切）和冰糖，也可选择服务端配置的 Fish Audio 或 Gemini 音色。冰糖使用小米 `mimo-v2.5-tts` 的预设音色和默认语速。新建作品后，先选择音色再生成配音。 [Fish 音色档案](docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](docs/voice-profiles/gemini-leda.md) · [冰糖音色记录](docs/voice-profiles/mimo-bingtang-default.md)
+
+服务端读取 `OPENROUTER_API_KEY`、`GEMINI_API_KEY` 和 `MIMO_API_KEY`，分别访问 `openrouter.ai`、`generativelanguage.googleapis.com` 和 `api.xiaomimimo.com`。也兼容已有云密钥绑定 `OPENROUTER_APIKEY` 和 `GEMINI_API_EKY`。本地可复制 `.env.example` 为 `.env`，填入所需密钥再重启服务。
+
+填写分镜解说后，在「声音与输出」中选择音色，再点击「生成配音」。选择会随项目保存。工作台将解说按镜头发送给对应的配音服务，生成的 WAV 可直接试听和用于视频合成。没有解说的镜头保留静音，配音比镜头长时会延长该镜头。每镜最多 30 秒，超出时请缩短解说或拆成多个分镜。已有音轨会在生成成功后替换。修改解说、镜头顺序或时长后，请重新生成配音以对齐画面。
+
+程序可通过 `GET /api/tts-options` 查询音色，通过 `POST /api/projects/<项目编号>/narration-voice` 保存选择，例如 `{ "voice": "Leda" }`。向 `POST /api/projects/<项目编号>/narration` 提交空 JSON 对象会使用项目保存的音色，也可以在请求中指定 `voice`。通过 `GET /api/projects` 查询生成进度和配音文件名。
+
+### 从命令行生成配音
+
+将实际口播稿保存为 UTF-8 文本。Fish Audio 使用 `fish-audio/s3-pro:free`，通过 `OPENROUTER_TTS_VOICE` 指定音色库 ID，留空时使用模型默认音色。命令行输出 MP3。 [模型页](https://openrouter.ai/fish-audio/s3-pro:free)
+
+```bash
+npm run voice:fish -- --text-file data/narration.txt --output data/narration-fish.mp3
+```
+
+Gemini 命令行输出 WAV。用 `--profile leda` 采用已归档试听的模型、音色和演绎提示。单独指定时可用 `--model`、`--voice` 或对应环境变量 `GEMINI_TTS_MODEL`、`GEMINI_TTS_VOICE`，默认使用 `gemini-3.8-flash-tts` 和 Achernar。 [Gemini 语音合成文档](https://ai.google.dev/gemini-api/docs/speech-generation)
+
+```bash
+npm run voice:gemini -- --profile leda --text-file data/narration.txt --output data/narration-gemini.wav
+```
 
 ### 使用 OpenAI 编排运镜和转场
 
@@ -127,15 +151,13 @@ npm run test:e2e
 
 ## Re:0 第七章漫画视频技能
 
-项目内置 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)，将制作中确认的要求整理为后续各节可复用的流程：原著与解说衔接、彩色关键分镜及人体结构检查、已确认音色配音和读音修正、固定底部中英字幕、逐镜缓慢推进、背景音乐与动作音效、Re:0 风格片尾、封面简介、Wormhole视频链接和按授权发送的素材邮件交付。
+项目内置 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)，将制作中确认的要求整理为后续各节可复用的流程：原著与解说衔接、彩色关键分镜及人体结构检查、已确认音色配音和读音修正、全片底部居中的双语字幕、逐镜缓慢推进、背景音乐与动作音效、右下角的 Re:0 风格片尾字标、封面简介、Wormhole视频链接和按授权发送的素材邮件交付。
 
-制作顺序固定为：**生成分镜稿 → 用户确认 → 制作视频 → 完整交付**。分镜稿包含编号彩图、逐镜台词、转场与预计时长；未获用户明确确认前，不开始正式配音、混音或视频渲染。已有同版本确认可沿用，实质性的图文修改需复核受影响内容。
+生成分镜稿后，由用户确认分镜稿并选择本期音色，再开始正式配音、混音和渲染。分镜稿包含编号彩图、逐镜台词、转场与预计时长。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini · Leda（清透亲切）](docs/voice-profiles/gemini-leda.md) 和 [MiMo「冰糖」](docs/voice-profiles/mimo-bingtang-default.md) 供试听。同一版本和同一范围内已有的确认可沿用，实质性的图文修改需复核受影响内容。
 
-每期完整制作默认交付视频和发布素材包。素材包恰好包含 `封面_4x3.png`、`封面_16x9.png` 和 `发布文案.txt` 三个文件，尺寸及标题格式以[默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)为准。两张封面使用已确认文案，分别适配构图。分镜、字幕、口播、原音、JSON、README、脚本及检查记录只作内部归档，用户明确索取时才另附。
+每期完整制作默认交付视频和发布素材包。素材包包含 `封面_4x3.png`、`封面_16x9.png`、`发布文案.txt` 和 `最终分镜稿.pdf`。两张封面共用获批主标题，分别适配构图。发布文案只提供一套 [B 站标题、简介和 tags](.agents/skills/re0-arc7-comic-video/references/production-defaults.md#b站发布文案)。标题突出系列标识和本节悬念，简介分段交代人物处境和看点，邀请观众讨论、支持系列。按最终混音核对配乐和音效，在简介末尾保留必要署名与许可。最终分镜稿使用成片采用并获批的完整图文版。其他制作资料按明确请求另附。 [默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
 
-本技能只为B站制作视频，每期提供一套标题、简介和tags。标题用醒目的系列标识和本节冲突留下悬念，简介分段交代人物处境和看点，再邀请观众讨论、支持系列。必要音效署名与许可说明放在简介末尾。可参考[第11节B站文案示例](.agents/skills/re0-arc7-comic-video/references/production-defaults.md#视频标题示例)。
-
-用户于2026年11月15日确认：视频通过 [Wormhole](https://wormhole.app/) 上传，发布素材通过Gmail发送。视频核验后在聊天中给完整分享链接（含 `#` 解密片段，如有），不发送视频或视频链接邮件；通过新匿名上下文接收并核对解密后文件的SHA-256，有效期与下载限制按当次页面记录。三文件素材ZIP发到会话中已授权的邮箱；同一素材已有发送接受回执时不重复发送，仅更新规则不触发历史素材重发。平台限制、保留期和预览能力以当次实测为准，网站上传成功不等于网页工作台已集成该服务。现行操作见[交付参考](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)，旧平台记录不作为当前默认。
+用户于2026年11月15日确认通过 Wormhole 上传视频、通过 Gmail 发送素材。视频在新匿名会话下载并核对解密后文件的 SHA-256，核验后在聊天中发完整分享链接（有 `#` 解密片段时一并发出）。素材 ZIP 发到会话中已授权的邮箱。同一素材已有发送接受回执时复用回执，规则更新本身无需重发。平台限制、保留期和预览能力以当次实测为准。 [Wormhole](https://wormhole.app/) · [交付参考](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)
 
 片头品牌直接念“RE0”，显示稿、实际口播和缓存复用按[独立读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)检查。`scripts/check-re0-intro.ts` 在合成或复用前校验计划、读音映射及缓存标识；源音频和成片开场另做真实声音核对。声线批准与片头内容、读法核对分别记录，相同请求及音频的有效检查可跨节复用。
 
@@ -176,9 +198,9 @@ src/client/     React 界面和 API 客户端
 src/server/     Express API 与 FFmpeg 合成
 src/shared/     共享 Zod 数据模型和 TypeScript 类型
 tests/          后端集成测试和 Playwright 浏览器测试
-scripts/        技能安装与图片压缩脚本
+scripts/        配音、技能安装与图片压缩脚本
 ```
 
 ## 后续扩展
 
-AI 漫画理解与解说稿生成、TTS 配音、按人声对齐字幕、漫画分格、推拉运镜、背景音乐混合、Remotion 镜头集成和任务取消尚未实现。当前无需 API 密钥；未来模型凭据通过环境配置，不写入仓库或项目草稿。
+AI 漫画理解与解说稿生成、按人声细分字幕时间、漫画分格、背景音乐混合、Remotion 镜头集成和任务取消尚未实现。导入素材和本地视频合成无需 API 密钥。

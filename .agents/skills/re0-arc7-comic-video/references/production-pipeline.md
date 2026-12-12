@@ -1,211 +1,260 @@
 # 制作工具与复现边界
 
-新制作先读[执行规则](execution.md)。本文件用于查找旧脚本接口与复现边界，不作为每阶段必读材料。配音检查并冻结后才进入正式对齐、混音和渲染；下列历史执行示例不允许越过该顺序。
-
-本参考保留第一节《洗礼》的实现说明，并补充第二节的已确认样音复用、局部替换和时序校验。下列命令均从仓库根目录运行；`chapter070` 是第七章的现有目录名。这里的 `section01`、24 镜、75 条正文字幕和 42 组语音属于第一节实例，不是后续各节的规格。第二节的实际返修过程见[制作复盘](section02-lessons.md)。
-
-本参考列举的部分旧制片脚本和记录可能仅存在于制作工作区；执行前逐项确认文件和依赖存在。技能目录内的阶段工具及仓库中的片头校验器随规则提交，但不包含完整制片流水线及生成素材。干净 checkout 缺少输入时，按流程补齐实现或恢复所需输入，不直接运行历史命令。
+本页记录脚本入口、已知限制和音画实现。阶段顺序见[执行规则](execution.md)，规格与验收分别见[默认规格](production-defaults.md)和[验收清单](quality-checklist.md)。命令从仓库根目录运行。
 
 ## 运行前检查
 
-开始本期正式配音、混音或视频渲染前，检查用户是否已明确确认当前版本的分镜图与逐镜台词。未确认时先按主技能交付分镜稿并等待回复；这些命令不能代替用户审稿。现有脚本没有自动验证确认状态，须由执行任务的 Agent 核对制作记录。已经确认的同版本无需重复确认。
-
-应用逻辑、制作脚本和测试使用 TypeScript。需要扩展操作界面时，使用 React、Vite 和 Ant Design，先检查组件库已有能力。当前合成由 FFmpeg 完成，不要求迁移到 Remotion。
-
 ```bash
-node --version
-command -v ffmpeg ffprobe
-fc-match 'Noto Sans CJK SC'
-fc-match 'DejaVu Sans'
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-env.ts
 ```
 
-`package.json` 要求 Node.js `>=22.12.0`。依赖缺失时运行 `npm ci`；已有依赖无需为每次制片重装。FFmpeg 需要 H.264/AAC 编码及 libass 字幕支持。运行云端语音或上传之前，按当前环境规则检查网络；保留已有代理和证书设置。
+Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行 `npm ci`。`check-env.ts` 自动检查 Node、`node_modules`、FFmpeg 的 `libx264`/`aac`/`ass`/`perspective` 支持，以及 `Noto Sans CJK SC` 与 `DejaVu Sans` 是否真实匹配（若在 macOS 等环境回退为 `PingFang.ttc`，会输出告警；传 `--strict-fonts` 则作为阻塞项报错）。云端调用沿用当前环境的代理与 CA 信任，日志不记录密钥。
 
-当前新制作使用 `src/server/narration/mimo.ts` 与 `scripts/mimo-tts.ts`，按用户确认显式指定MiMo冰糖参数，接入方式见[MiMo说明](../../../../docs/mimo-tts.md)。历史 `src/server/narration/edge.ts` 依赖 `msedge-tts`，通过 Microsoft Edge Read Aloud 联网合成，用于旧版复现；这些服务不代表蕾姆或声优声纹克隆。服务失败应保留已有音轨并明确报错，不自动切换声音。
+镜头动效需要实现参考时查 `.agents/skills/video-shotcraft/SKILL.md`。缺失时先确认 `scripts/install_skill.sh` 存在，再按需运行 `bash scripts/install_skill.sh`。
 
-云环境的凭据就绪状态按当前环境技能核验。网络密钥可能由代理注入，环境变量为占位值不能单独证明密钥缺失；保留代理和CA信任，核对服务目标及实际请求结果，不打印密钥值。
-
-`.agents/skills/video-shotcraft/SKILL.md` 提供镜头制作参考。缺失时可检查并使用仓库的 `bash scripts/install_skill.sh` 恢复；它不会自动生成漫画、配音或完整解说视频。该技能目录目前被 `.gitignore` 忽略，不能只凭文档中的“已安装”认定新环境也有它。
+正式开工与试听的确认范围见[阶段依赖](execution.md#阶段依赖)。
 
 ## 找到当前版本
 
-优先读取目标节的当前版本指针，再打开它指向的清单、验收与交付记录，确认文件存在及哈希。第二节使用 `current-video.json`、`current-intro-audition.json`，版本目录内有 `delivery-latest.json`、`intro-approval.json` 和 `final-review.json`；旧流程也可能使用 `video-manifest.json`、`video-delivery.json` 和README。文件名中的版本号或目录刚生成，不代表已经批准或交付。只有对应阶段实际完成后才更新指针，并保存旧指针快照。
-
-第一节最新参考位置：
-
-| 内容 | 路径 |
-| --- | --- |
-| 原著 | `source/novel/chapter070/01.md` |
-| 定稿、英文翻译、配音与运镜计划 | `docs/productions/chapter070/section01/keyframes-v5/continuity/` |
-| 彩色关键帧 | `public/comics/chapter070/section01/keyframes-v5/shot-01.png` 至 `shot-24.png` |
-| Re:0 片尾字标 | `public/comics/chapter070/section01/keyframes-v5/overlays/outro-re0.png` |
-| 最新读音修复记录 | `docs/productions/chapter070/section01/keyframes-v5/continuity/intro-pronunciation/` |
-| 最新成片及字幕 | `data/productions/chapter070/section01/keyframes-v5/video/continuity/intro-pronunciation/delivery/` |
-
-`data/productions/` 中的音轨、缓存、浏览器辅助脚本及 QA 脚本是本地工作产物，并未随仓库跟踪。新 checkout 缺少这些文件时，先列出缺少的输入，再恢复素材或适配制作脚本。不要将历史目录存在于当前机器等同于完整的一键部署能力。
+按[采用指针与状态文件](state-tool.md#一份状态与明确依赖)定位本轮版本。核实际路径、哈希和本地音轨、模型、缓存及脚本是否可用。
 
 ## 已有脚本能做什么
 
-| 脚本或命令 | 已实现的入口 | 使用限制 |
-| --- | --- | --- |
-| `npm run video:prepare` | `--revision 3\|5`、`--sample`、`--voice`、`--rate`、`--output-dir` | 默认仍是旧版 revision 3；v5 强制第一节 24 镜。还从 `RE0_VIDEO_TOOLS` 或 `../re0-video-tools` 加载 `sherpa-onnx-node` 读写 WAV，该包不在主项目依赖内。 |
-| `prepare-chapter-bilingual-audio.ts` | 无通用章节参数 | 固定第一节的片头文案、旧混音路径与音乐。创建片头音轨和 `intro-metadata.json`；已加入“原著”的发音覆盖。 |
-| `prepare-chapter-bilingual.ts` | 无通用章节参数 | 固定第一节标题与 70 条旧版正文字幕，生成旧版双语基础时间线。当前正文已经是 75 条，不能把这个旧脚本作为最新稿的翻译入口。 |
-| `prepare-chapter-expressive.ts` | `--config PATH` | 读取配音、翻译、镜头与输出配置，但片头仍固定从第一节 `video/bilingual/` 读取；帧率固定 24。未传配置时保留旧 70 条字幕、JoJo 箭头片尾等默认值。 |
-| `mix-chapter-soundtrack.ts` | `--timeline`、`--directory`、`--docs-manifest`、`--edition` | 可对第一节新时间线重新排布声音，但音乐库、镜头编号与音效事件仍写在脚本中；新节需适配。旧 `--outro-hit` 用于箭头落定，当前 Re:0 片尾不用。 |
-| `finalize-chapter-expressive.ts` | `--directory`、`--narration-timeline`、`--sound-manifest`、`--output` | 校验混音时长、旁白哈希和素材哈希，再生成最终时间线；各默认路径仍指向第一节旧版。 |
-| `npm run video:render` | `--timeline`、`--output`、`--preview SEGMENT_ID`、`--visuals-only` | 输入 schema 固定 1920×1080、24 fps；revision 5 使用满幅关键帧。必须明确传时间线，默认路径仍指向 revision 3。 |
-| `package-chapter-keyframe-video.ts` | `--directory`、`--source` | 强制 revision 5、24 镜，固定输出文件名，并写回第一节 `docs/.../video-manifest.json`。新节不能原样调用。 |
-| `repair-chapter-intro-pronunciation.ts` | 无通用章节参数 | 只修复已冻结第一节母版的第一句，校验旧母版的固定 SHA-256；不是任意视频的读音修复器。 |
-| `npm run video:upload` | R2 上传入口 | 属于之前的备选交付方案，需要 R2 配置；当前视频默认上传至 [Wormhole](https://wormhole.app/)，核验后在聊天中给链接，只有非视频素材发邮件。此命令仍是 R2 入口，不能用于 Wormhole。 |
-
-可安全查看已有帮助：
-
-```bash
-npm run video:prepare -- --help
-npm run video:render -- --help
-npx tsx scripts/mix-chapter-soundtrack.ts --help
-```
-
-不要向其他脚本猜测传入 `--help`：部分脚本不会识别它，可能直接开始制作或覆盖产物。
+| 入口 | 能力与限制 |
+| --- | --- |
+| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。选择冰糖时加 `--check-body` 核全组默认参数、禁 `style` 与正文禁重复片头。 [片头检查](#片头读法与缓存检查) |
+| 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
+| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
+| 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
+| 技能的 `scripts/extract-review-frames.ts` | 按成片帧号或动作词时码抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
+| 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
+| 技能的 `scripts/screen-camera-crops.ts` | 按时间线与关键帧筛出[每镜最紧裁切](production-lessons.md#画面模糊与压缩块)，分别核算原图和增强图。 |
+| 技能的 `scripts/check-phrase-gaps.ts`、`check-action-timing.ts`、`screen-long-shots.ts` | 按字尾和下一字起音筛查[词内停顿](#短语连读)，按实音与画面分段核[结果首帧和长镜头](#动作首帧与长镜头)。 |
+| 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
+| `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
+| `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
+| `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
+| 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
 
 ## 第一节已有输入的复现顺序
 
-这是第一节衔接版的既有复现链，需已有彩图、`timeline-bilingual.json`、`video/bilingual/intro-voice-mono.wav`、片头元数据和 `video/sound-design/` 的音乐及音效。运行会重写对应版本的产物；修订时先建立新的版本目录并适配所有输出路径。不要为了制作下一节运行这组第一节命令。
-
-```bash
-npx tsx scripts/prepare-chapter-expressive.ts \
-  --config docs/productions/chapter070/section01/keyframes-v5/continuity/production.json
-
-npx tsx scripts/mix-chapter-soundtrack.ts \
-  --timeline data/productions/chapter070/section01/keyframes-v5/video/continuity/narration-timeline.json \
-  --directory data/productions/chapter070/section01/keyframes-v5/video/continuity/sound-design \
-  --docs-manifest docs/productions/chapter070/section01/keyframes-v5/continuity/sound-design.json \
-  --edition continuity-re0-20261030
-
-npx tsx scripts/finalize-chapter-expressive.ts \
-  --directory data/productions/chapter070/section01/keyframes-v5/video/continuity \
-  --narration-timeline data/productions/chapter070/section01/keyframes-v5/video/continuity/narration-timeline.json \
-  --sound-manifest docs/productions/chapter070/section01/keyframes-v5/continuity/sound-design.json \
-  --output data/productions/chapter070/section01/keyframes-v5/video/continuity/timeline.json
-
-npm run video:render -- \
-  --timeline data/productions/chapter070/section01/keyframes-v5/video/continuity/timeline.json \
-  --output /workspace/artifacts/re0-chapter07-section01-v5-continuity.mp4
-
-npx tsx scripts/package-chapter-keyframe-video.ts \
-  --directory data/productions/chapter070/section01/keyframes-v5/video/continuity \
-  --source /workspace/artifacts/re0-chapter07-section01-v5-continuity.mp4
-```
-
-配音准备读取 `voice-direction.json` 的合成分组，生成实际语音时序；混音按照新镜头起止时间放置配乐与音效；最终时间线把混音、字幕、镜头和片尾组合起来。渲染后由打包脚本整理出1080p、720p、无配乐版、SRT、ASS和口播稿等制作产物。脚本输出不等于用户素材包：各视频单独交付，素材ZIP只含[默认规格](production-defaults.md)的两张封面和一份发布文案。字幕、口播、音频来源及片尾PNG等制作资料内部归档，必要署名并入发布简介；用户明确索取的额外附件另列范围。现有脚本不会自动补齐封面、发布文案和许可记录，须另行准备。
-
-最新读音修正版是在冻结的衔接版母版上执行以下专用修复得到的：
-
-```bash
-npx tsx scripts/repair-chapter-intro-pronunciation.ts
-```
-
-只有它要求的旧母版、音轨和元数据仍完整且哈希匹配时才可执行。修复在静音处接回旧音轨，固定增益匹配首句响度，保留后续 PCM 和全部视频流。重新合成整段片头可能改变时长；不能把新的片头元数据配给旧时间线，也不能删除哈希检查来强行执行。
+第一节的脚本参数、依赖、固定版本和完整命令链集中在[历史工具链快照](history/section01-toolchain.md#第一节已有输入的复现顺序)。
 
 ## 制作下一节时怎样复用
 
-1. 为新节建立独立的 `docs/productions/chapter070/sectionNN/`、`public/comics/chapter070/sectionNN/` 和 `data/productions/chapter070/sectionNN/`。镜头数按本节内容决定，不为兼容旧脚本硬凑 24 镜。
-2. 先准备本节原著映射、角色参考、逐镜稿、英文字幕、配音分组、焦点和声音事件。保存实际原著路径与 SHA-256。
-3. 在 TypeScript 中把上述脚本残留的章节路径、片头文本及音轨、镜头数量、声音事件、片尾和输出文件名改为明确配置。检查所有写入点，保证不会写回第一节。修改完成前不声称“已支持任意章节”。
-4. 当前 `prepare-chapter-expressive.ts` 的 `speechText` 只能调整标点和空白，不能通过改写显示文本塞入同音字。需要发音别名时，将 `pronunciationOverrides` 正式接入调用；字幕继续保留原字。
-5. 按“生成完整图文分镜稿 → 交付用户审阅 → 等待用户明确确认当前版本 → 语音 → 真实时间码 → 声音混合 → 镜头与字幕渲染 → 检查与打包”的顺序执行。剧情或图文发生实质修改时，重新确认受影响内容。文字或语音时长变化后，重算受影响的字幕、音效和镜头时间，不沿用旧时间码。
-6. 用户确认分镜稿后，先渲染关键镜头和片尾连接处，技术检查通过再出完整成片。参数 `--preview shot-20` 属于现有 renderer；本节的实际镜头 ID 需从时间线读取。
+优先复用配置入口。按[中断与迁移](execution.md#中断与迁移)核本期计划、旧工具和写入范围，特别查镜号格式、镜数、首尾设置、音效编号及 `root` 拼接后的绝对路径。口播别名和显示文本分开。旧 `prepare-chapter-expressive.ts` 的 `speechText` 仅调整标点和空白，接入词组别名需要单独实现 `pronunciationOverrides`。
 
 ## 音画实现要点
 
 ### 片头读法与缓存检查
 
-片头品牌直接念“RE0”。当前独立规则是 `references/intro-contract.json`，其中显示稿与允许的实际TTS输入分别列出；规则按最新用户要求维护，不能从待检查的配音计划自动生成。`原著 → 原住` 只能作为这一个词组的读音辅助，不能带出整句作品名替换。
-
-制作本期计划后、正式合成或选择缓存之前，执行只读前置检查。以下路径中的节号和版本按本期实际目录替换：
+合成或复用前，对照用户指定的片头口播全文检查实际请求。只调整读法、语速或停顿时，保留指定口播的全部词句。默认使用[片头合同](intro-contract.json)。本节指定文案与默认稿不同时，留存本节规则，并用 `--policy` 指向该文件。请求 JSON 记录 `{ endpoint, body }`，认证信息由服务传入。以下为冰糖的全组校验示例。
 
 ```bash
 npx tsx scripts/check-re0-intro.ts \
+  --check-body \
   --plan data/productions/chapter070/sectionNN/video-vN/mimo-plan.json \
-  --direction data/productions/chapter070/sectionNN/video-vN/voice-direction.json
+  --direction data/productions/chapter070/sectionNN/video-vN/voice-direction.json \
+  --request-context data/productions/chapter070/sectionNN/video-vN/tts/records/intro-request.json
 ```
 
-校验失败须先修正本期计划或代码，不能跳过检查继续合成。检查实际变换后的口播，不能只看字幕写着 `Re:0` 就通过。复用片头时使用同一检查入口的缓存参数，核对当前请求、独立规则及真实音频哈希；具体参数见 `npx tsx scripts/check-re0-intro.ts --help`。
+使用 Fish Audio 或 Gemini 时，用 `--plan` 和 `--direction` 校验片头计划，另存实际请求并核对口播、模型、音色和参数。分别检查片头和正文是否按本期计划合成，再核实际采用音与最终 AAC。
 
-缓存标识须包含规则版本与内容哈希、显示稿、口播稿、模型、声线及全部影响合成的参数。既有 `selection` 标记不能绕过检查。旧片头只有声线批准或缺少新缓存标识时不能直接复用；输入、声线、模型、语速、音高、样式、参考音频或其他合成参数变化均使该缓存失效。保留历史计划、音频和交付记录，生产入口与缓存校验代码的修改另记来源。
+检查 MiMo 缓存时，在上例中追加 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
 
-内容核对另存 `tts/records/intro-content-verification.json`，至少绑定独立规则哈希、实际音频SHA-256、核验方法、品牌与“原著”的核对结果，以及原始证据文件及其SHA-256。ASR方法读取真实识别文本，不能读取 `expectedSpeechText` 代替；听辨方法如实登记实际听审。该文件只能在完成真实检查后创建。待核验的合成断点作为候选保留，补齐证据后才可作为已验证片头复用；校验器只检查证据与音频、规则的对应关系，不自行生成“已听审”结论。
+内容核对可存 `tts/records/intro-content-verification.json`，字段包括 `policySha256`、`audioSha256`、`method`、`literalBrandVerified`、`yuanZhuVerified`、`evidenceFile`、`evidenceSha256`。`policySha256` 使用检查器输出的规范化规则哈希。`evidenceFile` 可用绝对路径，或相对内容记录的路径。独立证据须绑定可复核的原始结果和音频哈希。
 
-缓存校验使用 `--cache-record`、`--cache-audio`、`--request-context` 和 `--content-verification` 四个参数。请求上下文保存本次实际 `{ endpoint, body }`，`body` 包含服务收到的模型、口播消息及音频参数。内容记录字段为 `policySha256`、`audioSha256`、`method`、`literalBrandVerified`、`yuanZhuVerified`、`evidenceFile`、`evidenceSha256`。`raw-asr` 证据保存音频哈希、真实 `recognizedText` 和一致的 `rawResult.text`；`listening` 证据须如实记录 `actualListening` 与两项具体读法检查。结果为已核对时才写对应通过字段，不能把模板中的期望文本填成真实证据。
+`raw-asr` 需要真实 `recognizedText` 和与其一致的 `rawResult.text`。`listening` 需要实际试听和两项读法检查。转写只给出数字 `0` 或字母近音时，对照实际录音的音节边界和声学证据。校验器核身份和证据，脚本自身的 `actualListening` 为 `false`，实际听辨范围另记。
 
-`policySha256` 使用前置检查命令输出的规范化JSON哈希，不能混用规则文件原始字节的哈希；若需登记来源文件字节哈希，另列字段。`identitySha256` 则绑定规则、两份文本及完整请求参数。
-
-静态检查只验证计划与缓存一致性。源片头和最终成片开场还须核对真实声音，至少分别检查品牌读法与“原著”的 zhù。保留真实音频的原始ASR转写、方法和音频SHA-256；不能用期望稿、声线批准或文件来源相同替代声音内容核验。ASR有疑问时再用音频感知或真人听辨，无法判定则明确记录未核验。只有ASR时，`actualListening` 保持 `false`。已有同请求、同规则、同音频的可靠检查可复用，无需每次重新向用户申请批准。
+取包含品牌句和首句正文的采用音，分别检查 R、E、「零」的词内连读、「零」接篇名的短换气、整句语速及句尾接正文的留白。用音节起止定位停顿。比较整句语速时，可用音节数除以从首音节起音到末音节收音的时长。成片从实际 AAC 复核首尾音节和接缝，按采用音检查中英字幕。保留原始转写、测量和试听范围。只有技术证据时记 `actualListening: false`，用户反馈按实际确认范围另记。[配音清单](quality-checklist.md#配音) · [第 47 节片头复盘](../../../../docs/productions/chapter070/section47/retrospective.md#片头读音与画质)
 
 ### 其他音画要求
 
-- 2026-11-02 的后续确认将新制作默认改为 MiMo 冰糖原始音色和默认语速，见[样音与参数记录](../../../../docs/voice-profiles/mimo-bingtang-default.md)。通过 `npm run voice:mimo` 显式指定 `mimo-v2.5-tts` 与 `voice: 冰糖`；顶层及每组均不传 `style`，正文不加括号语气或速度标签，不使用克隆参考音频。通用 CLI 省略音色时仍为茉莉，历史 A 描述和晓晓命令仅用于复现。
-- MiMo 不返回逐词时间；清单只有实际分组时长，正式字幕需要另行对齐。现有晓晓脚本保留用于旧成片复现，其 `zh-CN-XiaoxiaoNeural`、语速 `0.97` 和原生语速、音高、音量设置不直接套给 MiMo。Edge 不支持情绪 style 标签。两条流程都按完整语义组连续合成，不按每条字幕重启。
-- 历史 Edge 合成脚本遇到服务合并字幕边界时会拆组重试。应查看实际生成组数和日志；若破坏连续性，调整标点或分组再合成，不能把“计划组数”冒充“实际组数”。
-- 冰糖使用服务默认音高和语速，保留 API 原样音频；制作流程转换采样格式时保持内容和时长。历史 Edge 正文分组中的轻微原生音高设置不套用到冰糖。人声只用固定增益调音量，不加后期移调、时间拉伸、均衡、降噪或压缩；成片目标约 `-18 LUFS`、真峰值不高于 `-2 dBTP`，峰值约束优先。
-- 历史 `edge.ts` 将“昴”在语音输入中映射为“卯”，“原著”使用局部 `{ text: '原著', spoken: '原住' }` 发音覆盖，其词组覆盖有等 Unicode 字符数约束。片头品牌按独立规则分别登记显示稿和口播稿、使用新前置检查，不能为凑等长把 `Re:0` 展开成中文作品名。显示文本保留原字；艾米莉娅完整连写，不在姓名内插入空格或句界。
-- `bilingual-bottom-fixed` 的中文字幕为 Noto Sans CJK SC 64，锚点 `(960,948)`；英文 DejaVu Sans 44，在 `y=954`、`1004` 固定排一至两行。字幕在运镜后叠加。换字体或字号后重新检查实际渲染范围。
-- `scripts/lib/shot-camera.ts` 提供逐镜焦点和缓慢推进；已确认实例多为 `1.00 → 1.08–1.16`。人物关系和关键手脚始终可读，比套统一放大幅度更重要。renderer 的 4 倍、4:4:4 中间画布用于减轻缓慢推进的像素抖动。
-- 混音保留人声主体，只对背景音乐作随人声衰减；音乐与音效需要有可听见的层次。木棒击中、切断枝叶等实际动作单独安排音效，峰值贴合动作或对应解说。镜头或配音变化后重新定位事件，不沿用第一节固定时间。授权来源、作者、下载地址和许可证保存在声音清单中。
+- MiMo 不提供逐词时间。正式字幕从冻结的采用音频另行对齐。第 28 节的 `alignment/align-ctc.ts --only <镜号或 intro>` 可更新一组，依赖本地 ONNX 模型和 `sherpa-onnx-node`，需先检查模型、运行库和配置路径。逐组缓存核模型、脚本、实际音频与显示稿、口播稿。对齐结果由 `alignment/build-subtitles.ts` 组成字幕；`alignment/audit-timing.ts` 用独立识别结果检查实音锚点。
+- 第 28 节的 `render/render-video.ts` 接受 `--root`、`--jobs` 和 `--sample`。它读取本节时间线、相机计划、图层、ASS 和混音，按段合成，字幕在运镜后烧录。布局尺寸、样式和取样参数按本期实际计划。第 28 节的渲染和校验脚本属于本节工作区，迁移前检查其中相对路径、缓存键和帧率。
+- `render/verify-video.ts --frames` 会从当前渲染清单定位 MP4、核文件哈希、解码和抽帧。要查样片，渲染和验收都传同一个 `--sample` 值。输出当前版本报告后，再按[终检清单](quality-checklist.md#成片终检)实看声画。
 
 ## 小范围修复与验证
 
-用户只改一张图、一个读音或标题时，先确认影响范围。保留已确认原稿和母版；图像修复只换受影响素材并重算缓存，语音修复优先只换相应分组。替换后时长不同就重排后续时序；仅在可验证的静音接点且时长保持一致时沿用现有时间线。
+1. 冻结旧采用目录和时间线。取实音或哈希匹配的对齐结果作裁接依据。按本期采样率和帧率换算样本边界，比例无法整除时使用一致的有理时间基准，避免逐段舍入累积。
+2. 整帧对齐后按 `deltaFrames = newFrames - oldFrames`、`deltaSeconds = deltaFrames / fps` 更新时序。仅在替换点之后正文、原音和相对时序都相同时，才整段平移字幕、镜头、配乐与音效，否则重对齐受影响的区间。 [第二节案例](section02-lessons.md#局部替换的同步与验收)
+3. 等长补录也会改变音节入点和字幕边界，按新实音更新相关 cue 及声音事件。画面与字幕时间未变时可复制视频流；字幕烧录起止改变时只重编相应段。合片核对视频包哈希、时间戳、实际帧数和段界，再按一致区间继承画面证据。第 28 节可参考 `render/check-patch-isolation.ts`。
+4. 对旁白、混音 WAV 分别逐样本比较补丁窗外的 PCM。再按有效采样时间对齐两版 AAC 解码结果，记录窗内外的差值 RMS、峰值和异常时点。局部重编时同时核复用 AAC 包的负载、时间戳、时长与标志。后续改版沿用已修正的读音时，按新时间线定位这些词，对照上一采用版的解码窗，登记实际一致范围。复看最终画面进出点与更新的字幕，并从最终 AAC 连听目标词、补丁接缝和邻句。无法试听时分别登记实看的画面和完成的音频技术检查。 [第 28 节成片复盘](../../../../docs/productions/chapter070/section28/retrospective.md#配音字幕与成片)
 
-对读法或节奏返修，先用短样核验问题；用户要求试听或当前读法、节奏仍需用户选择时，再交付短样确认，其他情况按已有授权执行。用户已批准的同一录音可直接复用。第二节最终片头使用已确认的4.32秒源音，本轮没有新的TTS请求。保留试听MP3、API原样WAV、制作WAV各自的哈希和转换关系，按批准记录选取无损源，不重新合成同一句，也不覆盖此前待确认或ASR检查记录。仅上屏的节号和节名变化不触发重录。实际口播或声线变化时，按当前片头规则核对可复用部分，只重录受影响内容。
+声明时长与实解帧数分别核。选一段非整秒短样，将首末帧的呈现时间差加上末帧显示时长，与容器声明及对应音频样本的时长对照。恒定帧率下，N 帧应占 N / fps 秒，按这个时长接下一段。局部重编需要逐包保住解码顺序时，先检查原 I/P/B 与 B 参考帧，做一段等长试编。合片比较 PTS、DTS、包时长、标记及编码配置。复制 AAC 时核实未改包的字节及起始跳过样本信息。 [第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
 
-片段长度变化时按以下顺序处理：
-
-1. 为修订建立新目录，冻结旧时间线、图稿、源音、混音声部、字幕、镜头参数和批准记录。确认改动只是局部，再决定哪些内容可以复用。
-2. 从实际音频或已有且哈希匹配的对齐结果获取边界，为新片段添加必要首尾留白并整帧对齐。只用固定增益匹配音量，不拉伸获批录音来凑旧时长，也不在已确认连读的音节间加静音。
-3. 计算 `deltaFrames = newFrames - oldFrames`，以及 `deltaSeconds = deltaFrames / fps`。只有替换点后的正文文字、原音和相对时序都不变时，才将字幕、逐词边界、镜头起点、音乐段和音效事件统一平移；正文也改了就重新对齐受影响区间。
-4. 校验接点的采样边界与画面帧边界。按当前采样率和帧率计算，不能机械套用第二节的48kHz、24fps、每帧2000采样；不是整数采样比时须使用一致的有理时间基准，检查舍入累积和接缝。
-5. 对未改区间比较解码后的PCM，对源录音、图片和可复用底片核对哈希。背景声还须衔接连续，逐项复核动作音效锚点。区别源文件字节一致、增益后源音保持、正文PCM一致和最终AAC质量检查。
-6. 缓存复用还要核对运镜、裁切、滤镜、帧数、尺寸和编码规格。烧录字幕随时间轴改变时重新生成；新片头、接缝和受影响字幕实际抽帧检查，最终视频做一次完整解码及AAC响度/真峰值测量。已确认未变的部分可依据充分证据继承旧审查，不为局部返修重做所有图稿检查。
-7. 更新内部字幕、口播稿和制作清单；只有包内封面、发布文案或必要署名变化时才重建发布素材包，不因内部时序变化重寄未变包。按实际上传与邮件结果记录交付。待确认样音、用户已批准源音、已生成成片、已验证下载分别标记；批准原样音不等于代理已试听最终混音。
-
-第二节v7→v8的例子是151帧变114帧，正文统一前移37帧；26组原音、140条正文字幕的相对顺序及正文PCM保持。具体数值和证据见[第二节复盘](section02-lessons.md#局部替换的同步与验收)，不作为下次修复的硬编码。
-
-只改音频且画面和时间轴确实不变时，可直接复制视频流；保留修复前后 SHA-256、时长、帧数和未改区间的样本对照。不要把第一节的具体接点或固定增益套给新录音。
-
-代码变化后按范围运行类型检查和相关测试：
+核混音与最终 AAC 的对时，使用同一时间原点的混音、成片和实音时间线。`shots` 每项含字符串镜号 `id`、起止秒数 `start` 和 `end`。在仓库根目录运行以下命令。
 
 ```bash
-npm run typecheck
-npx vitest run tests/edge-narration.test.ts
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-audio-offset.ts 混音.wav 成片.mp4 时间线.json
 ```
 
-上面的语音测试用于语音模块变化，不需要为单纯改文稿或图片重复执行全部应用测试。前端变更再运行构建及相应浏览器测试。
+脚本保留音轨起始时间，统一解码为 16 kHz 单声道。每镜从混音选一段 0.1 至 0.5 秒的有声样本，两端为 ±100 毫秒搜索留足空间。参考窗与各候选窗分别去均值、按能量归一化。JSON 里的 `start`、`count`、`offset` 都以 16 kHz 采样为单位，正偏移表示成片声音较晚。逐镜相关峰唯一、相关系数至少 0.99 且偏移为零时，抽查通过。
 
-完整新片检查至少包含：完整解码、音画时长与同步、每镜首中末画面、全部字幕的边界与可读性、片尾接续、响度和真峰值。局部修复按上面的变更范围检查，并保留可继承的旧验收证据。帧数、字幕数、镜头数从本节时间线读取。技术指标和自动字幕检查不能替代对读音、情绪或背景噪声的实际试听；代理未试听要如实说明，用户对特定样音的实际确认另行记录。
+退出码 1 表示输入或执行出错，2 表示有偏移或证据不足。遇到短窗、静音、越界、弱相关或多个相近峰值，另选邻近有声段复测，核容器时间戳、跳过样本和尾部填充。抽段结果只覆盖报告内的窗口，读音和听感另验。 [第 52 节片头取样越界](../../../../docs/productions/chapter070/section52/retrospective.md#复核范围)
 
-完整制作须准备成片和[默认规格](production-defaults.md)的三文件发布包：两张封面和一份发布文案。字幕、口播、原音、脚本与制作清单内部归档，不直接压缩整个制作或交付目录；额外附件只按用户明确要求提供。现有视频打包脚本不会自动生成封面和发布文案，须另行准备并核对ZIP实际条目。视频通过 https://wormhole.app/ 单独上传，用新匿名上下文下载并核对解密后文件的哈希，在聊天中提供完整分享链接，保留其中所需的 `#` 片段；发布素材ZIP通过Gmail按当前会话授权发送，已有相同素材的接受回执时不重复发送。过期链接不能作为新交付结果。
+发现窗外连续解码有残差时，先核 AAC 包字节一致性。定位差值的时点、持续区间和频段，测它相对原声的电平。再从补丁窗后的同一时码分别初始化两版解码，留出预卷后复测同一窗口。感知噪声替代（PNS）等解码器状态会受前序包影响。分别记录包字节、连续解码残差和独立解码结果，注明逐样本一致的对象与区间。
 
 ### 句末声调与旁白补丁
 
-1. 在源录音定位完整词组与两侧静音，保留显示文字，只对目标词组记录TTS读音覆盖。ASR用于核对文字、辅助语句和时序；音高轨迹用于辅助判断声调走向，均不能代替实际试听。
-2. 如果句末声尾不完整，可尝试在生成输入末尾加入辅助后句，再从可分离的候选中裁取目标分句；这不是默认给所有录音加词。裁取前核对真实语音起止与静音RMS，最终检查没有辅助句、截断或旧音重叠。没有安全接点则重新合成受影响语义组。
-3. 原始服务音频与采样率/声道归一化后的采用音频分别保存并计算哈希，明确字段所指对象，例如 `sourceAudioSha256` 与 `audioSha256`。裁接与终检绑定实际采用字节，不能用服务响应的哈希代替转换后的WAV哈希。
-4. 用固定增益匹配旁白，在冻结混音中只替换对应旁白贡献，保留背景各层；记录原有旁白增益、声道映射和总增益。分别比对旁白、带配乐与无配乐WAV的修补区外PCM，不用重新动态归一化全轨解决一个字。
-5. 单条字幕覆盖完整末句且新语音仍完全落在原窗内时，可以保留字幕窗口，但刷新受影响的逐词时序。新音频超窗则调整镜头/字幕/片尾，不强行压缩语速或截尾。
-6. 各交付版本复制各自原视频流，验证packet与时间戳、字幕字节、帧数和总时长。最终AAC单独检查接点、同步、响度、真峰值及目标词，不能只检查候选WAV。听审未执行时保留限制，并按需要交付短试听。
+同一专名反复出现时，按采用文稿逐处定位。若遇句首识别漏字或强制对齐置信偏低，对照同声线的句中读法、源录音和制作音的有声区间，核音节完整性与剪接点。
 
-第5节的候选、静音接点和验证证据见[第五节返修经验](section05-revision-lessons.md#句末声调与最小音频修复)。该节接点、声调频率和增益不作通用常数。
+多音字按词义和上下文确认读法。用户指定读音时，在口播计划里记录语音组、具体词位及带声调的拼音。读音覆盖限于指定位置，其余同字按各处词义判断。用 ASR 和强制对齐定位，再结合相邻音节分别听辨原音和候选。需要声学佐证时，按疑点对照韵母共振峰、基频走势及音节时长。
+
+补录沿用已采用的声线和合成参数。按触发位置带上下文，句首可加入短引导句或前文末句，句末声尾不全可加辅助后句。找低电平停顿作裁点，确认该处的完整词组、换气及下一词的轻起音。有安全接点时用原窗样本数等长替换。需要腾出时间时，仅裁实测无有效语音的停顿，保留两侧音节的原采样和自然断句。按需用尾部静音补齐，记录裁掉和补入的样本数，保留原语速与音高。缺少安全接点时重新合成受影响语义组。重试次数按[补录上限](production-defaults.md)。
+
+若接缝后的词变得含混，用同长短窗对比原音和接回后的音。切点已落进下一词的轻起音时，把接点前移到安全的位置，复核起音的原采样及实际字幕入点。 [第 48 节补录](../../../../docs/productions/chapter070/section48/retrospective.md#成片-v2-配音与字幕)
+
+原始服务音频、归一化采用音频各留哈希，例如 `sourceAudioSha256` 与 `audioSha256`。在冻结混音中只替换对应旁白贡献，用固定增益按原有声道映射匹配，记录旁白增益和总增益。在有配乐和无配乐版本分别核窗外样本。完整补录句仍处在原字幕窗时可沿用窗口，同时刷新逐词时序。新音超窗时按实际边界重排。 [第五节句末声调案例](section05-revision-lessons.md#句末声调与最小音频修复)
+
+## 短语连读
+
+从本期稿里挑出应一口气读完的人名和后词、重复词或剪接处。按本句语气和相邻自然读法选间隔上限。下例用 120 毫秒区分第 51 节两个版本，仅作复测示例。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-phrase-gaps.ts 时间线.json 14 昴越看越怕 120
+```
+
+用配音段 `id` 查 `shots`，该段提供 `chars[{char,start,end}]` 或 `words[{char,t,end}]`，时刻单位为秒。脚本逐次匹配短语，计算下一字起音减前一字字尾，超过上限时返回 2。找不到短语、时码无效或缺字尾返回 1。仅有字首时回听实音，不能用下一字起点充当前一字字尾。跨段短语按原录音完整意群连听。
+
+复核标记处及前后句，区分实际断词、自然停顿与对齐误差。按实音重排变化段，检查字幕、画面和拟音。即使间隙符合预期，也要听清实际措辞，逐句对照显示稿。[第 51 节「昴越看越怕」](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)
+
+## 片头片尾图层核对
+
+先把本期片头、片尾分别与[归档题字、成片预览和片尾原图](style-reference.md#运镜字幕与片头片尾)并排。标明哪一层偏了，哪一层保留。第 54-A 节 V1 只需改片头，V2 重画了正确的片尾，V3 才恢复原版。 [三版对照](../../../../docs/productions/chapter070/section54-A/retrospective.md#片头片尾)
+
+核对合成脚本实际读取的路径。沿用第 54-A 节目录结构时，生成题字和渲染清单后从仓库根目录运行下列命令。第二个参数可省略，默认读[第 02 节归档原图](style-reference.md#片尾放置与抽查)。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-title-layers.ts \
+  "<本期 video 目录>" "<系列片尾透明原图.png>"
+```
+
+- 计算 `titles/intro.png`、`titles/outro.png` 的 SHA-256，逐一核对 `titles/title-assets.json` 的 `intro.sha256`、`outro.sha256` 及 `visual/manifest.json` 的 `intro`、`outro`。核系列原图哈希及清单中 `sources.outro` 或旧版 `sources.mark` 的 `sha256`。若声明复用排好位置的图层，另查 `sources.outroPlaced.sha256`。目录或清单格式不同时，沿实际读取路径做等价核对。
+- 片尾缩放和定位会改变文件哈希。脚本按可见笔画裁去透明边距，对照宽高比、整体轮廓和英文小字区域，输出右侧及底部留边。比较只用透明度，不判断颜色和片头笔意。退出码 1 表示文件或记录有误，2 表示来源缺记录或外观差异值得复查，0 表示未触发警报。脚本只读文件。
+- 轮廓相近也要实看字形、颜色和入场效果。片头看完整显影、正文首句接入、题字退净。片尾从末条字幕退场看到字标开始淡入的前几帧，查投影或光晕有无先于笔画浮现，再核中点和末帧。合成后与项目原图并排，确认笔触、英文、留边和机位。时序没变时用同帧号比对返修前后。
+
+## 单镜运镜试渲
+
+此脚本适用单图起止运镜，先等比铺满画幅，再对缩放倍数 `zoom` 做 smoothstep 插值。画幅边长用正偶数，帧率和帧数用正整数。`startCenter`、`endCenter` 是原图等比铺满目标画幅后，取景中心在画幅内的归一化坐标。`motionWindow` 用首帧到末帧的进度标记运动的起止，范围为 0 到 1。
+
+```json
+{
+  "width": 1920, "height": 1080, "fps": 24, "frames": 96,
+  "camera": {
+    "startZoom": 1, "endZoom": 1.1,
+    "startCenter": [0.5, 0.5], "endCenter": [0.54, 0.48],
+    "motionWindow": [0.1, 0.85], "easing": "smoothstep"
+  }
+}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
+  "<原图.png>" "<相机参数.json>" "<新样片.mp4>"
+```
+
+输出到现有目录下的新文件。样片无声、无字幕。脚本核实际解码帧数、平均帧率和视频轨时长，`duration_ts × time_base` 与 `frames / fps` 的差值须在半个时基单位内。正式合成逐段核帧数和时长，叠正式声画后复验动作词和字幕遮挡。
+
+返回输入尺寸 `inputSize`、估算的最紧裁区 `tightestInputCrop` 和横向放大倍数 `inputScaleX`。若输入增强图，数值只代表增强图。原生细节按[实际裁区](production-lessons.md#画面模糊与压缩块)另核。
+
+正式合成沿用这套单图方案时，先按目标比例准备画布，叠字前调用 [subpixelCameraFilter](../../../../scripts/lib/subpixel-camera.ts) 保留亚像素位移。同机位拆段时共用完整运镜的 `frameCount`，`frameOffset` 填各段相对运镜首帧的零基偏移。多关键帧或分层合成用各自的正式相机试渲。
+
+慢推、纵摇或回移出现停跳时，按源 PTS 对齐试渲与成片，沿固定地标追踪位移和方向，核两版的取样方法及动画进出点。[第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
+
+## 动作首帧与长镜头
+
+从共用动作表导出检查用 JSON 数组，字幕、拟音和制作备注留在原表。时间用全片绝对秒，帧号从 0 起，区间含首帧、不含结束帧。报告写入本轮新目录。
+
+1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id` 和整数帧号 `startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。每项动作写配音段 `id`、触发词 `token` 和可见结果 `result`，再从下面三种定位方法中选一种。
+2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和 `cuts`。每次切入记全片绝对秒 `at` 和图号 `art`，首项对应段首帧。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。
+3. 同图变焦或局部动效用实测 `firstFrame`，在 `basis` 写清依据，如裁区、图层记录或逐帧观察。不可把计划帧抄成实测值。
+4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。画面可以早于所在配音段，照实报告提前帧数。画面内有多次揭示或回切时，核清实际取景，按上面两种方法分别检查。
+
+重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音，有意提前或延后时事先写 `offsetMs` 和 `basis`。
+
+**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在本配音段内。以独立切镜 `visualId` 为结果时可跨配音段。后续动作另记一项。
+
+```json
+[{"id":"17","token":"飞龙","result":"最前方飞龙的翼膜完全合焦","firstFrame":5583,
+  "basis":"逐帧看同一头飞龙从远处靠近，辨出翼形早于合焦",
+  "progress":[{"frame":5515,"label":"远处小点"},{"frame":5529,"label":"黑点拉长"},
+              {"frame":5540,"label":"翼形可辨"},{"frame":5560,"label":"看清颈尾"},
+              {"frame":5583,"label":"翼膜完全合焦"}]}]
+```
+
+报告的 `progressIntervals` 列出各段帧差和秒数，`frames` 收录阶段帧及可取的中点。按原速检查能否[一路跟住同一主体](production-lessons.md#连续动作与人物轮廓)。首次接触等瞬时动作可省略 `progress`，对照空隙消失前后两帧。首现恰在切点时也要看上一镜末帧。
+
+[第 51 节屋面切点](../../../../docs/productions/chapter070/section51/retrospective.md#屋面切点)的动作表为 `[{"id":"16B","token":"裂开的屋面","result":"切到孩子身后看旧缺口","visualId":"16"}]`。在 24 fps 下，「裂」起音后的首帧是第 7008 帧。第 7007 帧仍是画面 15B，左下角已有部分缺口。这里核对的是机位切换，细节何时可见要另看原帧。
+
+[第 52 节](../../../../docs/productions/chapter070/section52/retrospective.md#动作和切点)的三个例子。回切后要等「捂」字才露出双手，同图的鞋底接触则要查裁切范围。
+
+```json
+[
+  {"id":"22B","token":"这一次","result":"从回忆回到眼前","returnFrom":"15","art":"22"},
+  {"id":"22B","token":"捂着","result":"双手捂眼","art":"22B"},
+  {"id":"07","token":"抵住","result":"鞋底相抵","firstFrame":2253,"basis":"切前接触点在裁区外，切入帧可见"}
+]
+```
+
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+# 使用 art 定位时传画面清单，其他情况可省略最后一个参数
+npx tsx "$tools/check-action-timing.ts" 时间线.json 动作.json 画面清单.json > 动作检查.json
+npx tsx "$tools/screen-long-shots.ts" 时间线.json
+npx tsx "$tools/screen-long-shots.ts" 时间线.json 成片.mp4 > 长镜检查.json
+```
+
+动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。时间有差异时保留报告并返回 2，输入错误返回 1。`timingMatched` 只说明所列动作是否对时，仍须看铺垫和结果。补录、换图或改运镜后复查受影响段。
+
+长镜检查优先用 `visualShots`，缺省用 `shots`。只传时间线时列出超过 10 秒的候选。传入同时间线的恒定帧率视频后，每约半秒采样一次，排除底部四分之一，按各镜约 3 秒内最小的平均亮度变化排序。暗场、局部动作和频闪会影响排序，需按原速连看。[合并抽帧](#成片抽帧)
+
+## 落稳后的局部比对
+
+从动作表分别导出两份输入，制作备注留在原表。[check-action-timing.ts](#动作首帧与长镜头) 用全片帧号 `firstFrame` 查结果何时可见。`check-contact.ts` 用输入视频内的 `startFrame` 查落稳后是否跳动。第 53 节第 17 镜始于全片 F4727，镜内第 16、41 帧对应 F4743、F4768。
+
+同机位用到位原图对照落稳至下次触发后的连续帧。腾空、复杂透视或受力形变另行实看。[动作分层](production-lessons.md#落脚与连续接触) · [第 53 节两版实测](../../../../docs/productions/chapter070/section53/retrospective.md#两版实测)
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
+  "<片段.mp4>" "<到位原图.png>" "<配置.json>" > "<比对结果.json>"
+```
+
+例中三帧共向左平移两像素。按镜头改填坐标。PNG 用不透明彩图。视频按原始方向读第一条非封面视频流，须标明 BT.709、有限范围、8 位平面 YUV 420、422 或 444。
+
+```json
+{
+  "startFrame": 40,
+  "transforms": [[1, 0, 0], [1, -1, 0], [1, -2, 0]],
+  "regions": {"heel": [337, 393, 423, 469], "toes": [467, 430, 597, 498], "tiles": [365, 497, 574, 533]}
+}
+```
+
+- `startFrame` 从 0 起。`transforms` 每帧填一组 `[等比缩放, 水平平移, 垂直平移]`，按原图到输出画面的方向计算，包含裁切、推拉、边界限制和回弹。若原图左上裁掉 `left, top` 个像素再放大 `s` 倍，填 `[s, -left*s, -top*s]`。旋转、非等比变形或不同景深层各自移动时，改用分层对照。
+- `regions` 在原图分别框出接触部位和邻近稳定地标。矩形为 `[左, 上, 右, 下]`，不含右边和下边。选有辨识度的纹理，避开字幕、遮挡和变光。工具每隔两个源像素取样，在预计位置横纵各 ±3 个输出像素内寻找亮度最接近的整数偏移。
+- 先看 `all` 里触发前后的 `dx, dy` 和原位平均亮度绝对误差 `mae`。肢体和地标一起偏，先核相机参数。只有肢体偏，查支点和遮罩。偏移为零但误差突变，放大看轮廓、换底和投影。结果碰到搜索边界、光源或景深改变时，回看连续帧或关掉光效再比。`stats` 只汇总最大值，是否通过须看画面。
+
+## 成片抽帧
+
+全片复核用一份抽帧请求，含每镜首中末、重要切点、各条字幕实际显示区间的中点和关键动作词位。将同版动作、裁切和长镜报告中非空的 `frames` 并入这份清单。只查专项时可以直接传含非空 `frames` 的单份报告。
+
+每项填非空用途 `purpose`，在零起显示帧号 `frame` 和 `timeMs` 中二选一。词位取自采用音，`timeMs` 为相对成片首帧的非负整数毫秒，计入片头和段前留白。该字段只用于抽帧。
+
+```json
+{"frames":[{"frame":0,"purpose":"片头首帧"},{"frame":120,"purpose":"字幕中点"},{"timeMs":244195,"purpose":"读到点头时看清坦萨的脸"}]}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
+  "<成片.mp4>" "<帧请求.json>" "<新抽帧目录>"
+```
+
+脚本忽略标记丢弃的包，按源 PTS 取 `timeMs` 时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。末帧结束时刻不在片内，末帧时长未知时只接受到它的起点。
+
+触发字起音落在一帧的显示区间内且未设偏移时，抽帧取正在显示的这一帧。若起音晚于该帧起点，[动作首帧检查](#动作首帧与长镜头)的计划目标则是下一帧。先原速连播，再逐帧看触发时主体是否已入画、后续动作是否跟上。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
+
+脚本用于源视频包与显示帧逐一对应、各帧有唯一 PTS 的成片。它排序去重，保留同帧的各项用途，用平衡的 FFmpeg `select` 表达式一次抽取。`manifest.json` 绑定成片 SHA-256，按帧号登记 PNG 和经源时间戳核过的采样。FFmpeg 的 `pts:` 后有无对齐空格均可解析，实际 PTS 仍须与源时间戳匹配。再按[成片终检](quality-checklist.md#成片终检)实看并记录各项结果。
 
 ## 仓库依据
 
-- `docs/productions/chapter070/section01/keyframes-v5/continuity/README.md`
-- `docs/productions/chapter070/section01/keyframes-v5/continuity/production.json`
-- `docs/productions/chapter070/section01/keyframes-v5/continuity/voice-direction.json`
-- `docs/productions/chapter070/section01/keyframes-v5/continuity/intro-pronunciation/README.md`
-- `scripts/prepare-chapter-expressive.ts`、`scripts/mix-chapter-soundtrack.ts`、`scripts/finalize-chapter-expressive.ts`
-- `scripts/render-chapter-video.ts`、`scripts/package-chapter-keyframe-video.ts`、`scripts/repair-chapter-intro-pronunciation.ts`
-- `src/server/narration/edge.ts`、`AGENTS.md`、`package.json`
-- `src/server/narration/mimo.ts`、`scripts/mimo-tts.ts`、`docs/voice-profiles/mimo-bingtang-default.md`
-- 第二节忽略目录中的 `intro-connected-audition/approval.json`、`video-v8-connected-intro/intro-replacement.json`、`final-review.json`、`delivery-latest.json`；本地存在时才可用于复核。
+通用实现从 `package.json`、`scripts/check-re0-intro.ts`、`scripts/lib/re0-intro-contract.ts` 和技能的 `scripts/` 查起。第 28 节的对齐、渲染、返修脚本路径相对于 `data/productions/chapter070/section28/video-v1/`，详细证据索引见[制作复盘](../../../../docs/productions/chapter070/section28/retrospective.md)。

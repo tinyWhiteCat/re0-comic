@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "collection": "chapter07-characters",
+  "id": "rem-guaral-section33",
+  "title": "雷姆 · 古拉尔便服",
+  "image": "sheets/rem-guaral-section33.webp",
+  "mediaType": "image/webp",
+  "width": 1670,
+  "height": 1171,
+  "bytes": 1104568,
+  "sha256": "6e7821d3db77c55147a42fbc86bfc5fea36827a39b546c33e67776aaf1d4b945",
+  "losslessFromComposedPng": true,
+  "registeredOn": "2026-12-01",
+  "source": {
+    "episode": "chapter070-section33",
+    "storyboard": "storyboard-v3",
+    "video": "video-v2",
+    "references": [
+      {
+        "shot": "09",
+        "file": "../../../../productions/chapter070/section33/storyboard-v3/images/shot-09.png",
+        "sha256": "aceabbb0cfb6ad7d4f379c806f797476847797c029f4804fc7a4bc9487d26db3",
+        "use": "入口服装与全身比例"
+      },
+      {
+        "shot": "16",
+        "file": "../../../../productions/chapter070/section33/storyboard-v3/images/shot-16.png",
+        "sha256": "de40cb5685389b626250b7fd73966d77e10acf1f7a156dbc324f8222c609a7eb",
+        "use": "后领、腰带和背部中线"
+      },
+      {
+        "shot": "19",
+        "file": "../../../../productions/chapter070/section33/storyboard-v3/images/shot-19.png",
+        "sha256": "c0dc00af42e83916515f5b997133d4e90db732e86df3824c988024bb818461b2",
+        "use": "单枚蓝灰盘扣、前开衩和握杖"
+      },
+      {
+        "shot": "23",
+        "file": "../../../../productions/chapter070/section33/storyboard-v3/images/shot-23.png",
+        "sha256": "138643791a36a4c3a532aed8aa3e06853b2fdd9ed383230e10d88928fc45afee",
+        "use": "裙、裤袜、靴和左前腰单包"
+      },
+      {
+        "shot": "24",
+        "file": "../../../../productions/chapter070/section33/storyboard-v3/images/shot-24.png",
+        "sha256": "98c07b41e11b476fe49bff1b8db3e18856a87ef79f7b63d6dbf35a100cf7df09",
+        "use": "走廊续场的脸与持杖手"
+      }
+    ],
+    "novel": "../../../../../source/novel/chapter070/33.md#L209"
+  },
+  "creation": {
+    "artwork": "ImageGen",
+    "nativeWidth": 1670,
+    "nativeHeight": 941,
+    "turnaroundSha256": "3f4ba51b0b04e338f8c8b34028e6f5fbccaecb0b6c531c2941c7e0cdb7652c2a",
+    "composedPngSha256": "1ab7ed030e5bc31e1c4e46050dfe6838145e0be9e5b11396b0cf9e7820043882",
+    "notes": "按照成片采用图绘制正面、左侧斜面和背面。领口按第09、19镜统一，后摆按第16镜可见部分延展。"
+  },
+  "visualReview": [
+    "三视图全身和木杖完整",
+    "左前腰单包与右手持杖连续",
+    "两张正向图使用单枚蓝灰横盘扣",
+    "图上标题和三视图标签核对"
+  ]
+}

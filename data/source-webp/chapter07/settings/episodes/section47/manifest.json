@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "collection": "chapter07-section47-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section47",
+    "storyboardVersion": "storyboard-v7",
+    "videoVersion": "video-v4",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section47/storyboard-v7/storyboard.json",
+    "storyboardSha256": "8ea0d06c078f5a2ee388ec19e7a7da3edc8000c179641467bc42a077bee52d9e",
+    "approval": "data/productions/chapter070/section47/video-v1/storyboard-approval.json",
+    "approvalSha256": "8ff81e715555b03c75e48ab5ed4ad0905354ab21c6db2ae37e10488323a297ed",
+    "renderManifest": "data/productions/chapter070/section47/video-v4/render-manifest.json",
+    "renderManifestSha256": "b0773371a8274565a9499f56e1314a8c235fc797d35bf8b4d7eeb5dac60bf03a",
+    "pictureSourceManifest": "data/productions/chapter070/section47/visuals-v1/section47-silent-reframe.render.json",
+    "pictureSourceManifestSha256": "51478cd58fd3ef314f549b4d8f14ce0e2f0e6a65cd3581645aa90b8b93a58946",
+    "timeline": "data/productions/chapter070/section47/alignment-v1/cuts.json",
+    "timelineSha256": "bc20dad79d6f99be5c355c12ad674443ecb41ed754b74921de3b5b0c8aaef611",
+    "videoFile": "data/productions/chapter070/section47/video-v4/第47节_帝国篇原著解说_V4.mp4",
+    "videoSha256": "b85c3af813cf47d80ec17ecf56dddce1f8cbe888b2fe291c65d622df8dd78761"
+  },
+  "registration": {
+    "date": "2026-12-08",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V4 第 22 镜的无字原画。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v7",
+    "videoVersion": "video-v4",
+    "scope": "第47节魔都街道末镜。",
+    "continuityNote": "埃布尔戴红黑鬼面，在画面左侧俯身逼问。羊人少年撑坐在画面右侧，自己的右瞳仍亮。米迪娅姆在后方，石板红布、倒塌摊架与远处红琉璃城供续场对照。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v7-shot-22",
+      "title": "埃布尔追问坦萨的下落",
+      "category": "continuity",
+      "image": "sheets/storyboard-v7-shot-22.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2600917,
+      "sha256": "5e6f59286a5f19a096143c582dbf7c913945860d9471e36d3f245af01e1c4a98",
+      "rgbaSha256": "7ab90a828f931704e4e74a9b6804a917ea618b0fc0dabc732a56a6bf010c35fe",
+      "inputSha256": "5e6f59286a5f19a096143c582dbf7c913945860d9471e36d3f245af01e1c4a98",
+      "sourceFile": "data/productions/chapter070/section47/storyboard-v7/frames/22.png",
+      "sourceShotId": "22",
+      "inVideo": {
+        "shotId": "22",
+        "startFrame": 6843,
+        "outroStartFrame": 7267,
+        "endFrameExclusive": 7344
+      },
+      "use": "埃布尔戴红黑鬼面，在画面左侧俯身逼问。羊人少年撑坐在画面右侧，自己的右瞳仍亮。米迪娅姆在后方，石板红布、倒塌摊架与远处红琉璃城供续场对照。"
+    }
+  ]
+}

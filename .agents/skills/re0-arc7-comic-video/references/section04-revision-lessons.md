@@ -36,7 +36,7 @@
 
 - 原著标题与展示标题分开存。本节原著为“有勇气的抉择”，用户指定展示为“勇气的抉择”；覆盖片头、显示稿、中英字幕、两张封面、简介、元数据、README、压缩包和交付页，不全局改原著。
 - `Re:0` 显示不变，口播为 R、E、零；本节修订 TTS 输入为 `R E 零`。ASR 可能把 E 写成“一”，识别文本和技术检测不能代替试听。
-- 最新声线是 MiMo `mimo-v2.5-tts`“冰糖”的原始音色、默认速度，不传 style、语速/情绪标签和参考录音。依据第二节 `video-v4-bingtang/brief.md` 的用户确认及第四节沿用记录，覆盖第一节晓晓默认值；不要复用旧片头展开读法。
+- 第四节采用 MiMo `mimo-v2.5-tts`“冰糖”的原始音色和默认速度，省略 style、语速/情绪标签和参考录音。依据第二节 `video-v4-bingtang/brief.md` 的用户确认及第四节沿用记录。复现本节片头时采用此处登记的 R、E、零读法。
 - 用户先要求局部修订时，只交受影响图、音频或短片；后来明确要求重生成整片时，合入这些已确认修订，未改素材优先复用。只重算受时长变化影响的字幕、镜头、音乐和音效，不为整片导出重新请求全部图像或TTS。
 
 ## 修订合入与交付前检查
@@ -60,7 +60,7 @@ FFmpeg时间戳、缓存和失败即停止的要求见[制作脚本参考](produ
 | --- | --- |
 | 新声线确认 | `data/productions/chapter070/section02/video-v4-bingtang/brief.md` |
 | 较早的视频邮件附件准备方案 | `data/productions/chapter070/section02/video-v4-bingtang/direct-email/setup.md`、同目录 `prepared-plan.json`；后来实际视频采用Litterbox直链，不把该计划当成最终方案 |
-| 实际收到的Litterbox视频链接和独立素材交付 | Gmail消息 `1a19bee1f7aec838`（2026-11-02视频链接）、`1a1a03f142db14cd`（2026-11-03第三节素材附件）；正文证据见[交付参考](delivery-and-publishing.md) |
+| 实际收到的 Litterbox 视频链接和独立素材交付 | 历史送达时间见[旧交付经验](delivery-history.md)，消息与回执按私有交付记录核对。 |
 | 15镜左右手修正 | `data/productions/chapter070/section04/patch-v2-shot15-hands/manifest.json` |
 | 19镜遗漏与补修依据 | `data/productions/chapter070/section04/patch-v3-shot19-hand/manifest.json` |
 | 最终采用与复用清单 | `data/productions/chapter070/section04/video-v2-bingtang/storyboard-approval.json`、`reuse-manifest.json` |

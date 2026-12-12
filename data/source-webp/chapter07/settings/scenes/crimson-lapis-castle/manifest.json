@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "crimson-lapis-castle",
+  "version": "crimson-lapis-castle-v1",
+  "title": "红琉璃城外观",
+  "status": "adopted-project-design",
+  "pathBase": "repository-root",
+  "specification": "docs/settings/chapter070/crimson-lapis-castle.md",
+  "adoption": {
+    "date": "2026-12-02",
+    "timezone": "Asia/Shanghai",
+    "scope": "reusable-exterior-visual-setting"
+  },
+  "sources": {
+    "novel": [
+      {
+        "path": "source/novel/chapter070/36.md",
+        "lineRanges": [[25, 37], [211, 227]],
+        "sha256": "4bf11395e137f1e1e895eed277811f4ed057edb47357a83b31bfb4c0f228f45c"
+      },
+      {
+        "path": "source/novel/chapter070/37.md",
+        "lineRanges": [[5, 19]],
+        "sha256": "30e8cfed74ce166546b7eb24d66b9cbbef30cfc900c0381e97d2f0f47c6f02c2"
+      }
+    ],
+    "referenceEpisode": "chapter070-section36",
+    "referenceEdition": "storyboard-v2",
+    "referenceVideoEdition": "video-v1",
+    "referenceManifest": {
+      "path": "data/productions/chapter070/section36/storyboard-v2/review-manifest.json",
+      "sha256": "a11bb9fa3d0205b5b8c81d519dac13aaf97707fae3b9ed5bdfe8bab0803a8cc3"
+    },
+    "referenceShots": [
+      {
+        "shotId": "02",
+        "purpose": "核对城堡与环城街区、街道和木栈桥的相对位置",
+        "path": "data/productions/chapter070/section36/storyboard-v2/images/shot-02.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 3389168,
+        "sha256": "e9ca44bff7d22984f405a896a566b84e50226d195c3f573a265a200cabc9a1df"
+      },
+      {
+        "shotId": "12",
+        "purpose": "核对主楼轮廓、两翼小塔、城台和正阶",
+        "path": "data/productions/chapter070/section36/storyboard-v2/images/shot-12.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2678881,
+        "sha256": "564a3e9385d46a07ff8a8f439c748489893273b7d42acad5330ae8aadd8d868e"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "role": "exterior-reference",
+      "purpose": "完整正面外观及右下角琉璃石材质细节，供后续分镜制图",
+      "path": "data/source-webp/chapter07/settings/scenes/crimson-lapis-castle/exterior.webp",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2661462,
+      "sha256": "820623452bf0a4e359e59a42ef07953c3ced8fbcf9b61b22882753adb338534f",
+      "generationMethod": "imagegen-reconstruction-from-adopted-storyboard",
+      "localInput": "/workspace/generated_images/exec-26dd8a91-49de-4b8d-8431-f98583e3f223.png",
+      "inputWidth": 1672,
+      "inputHeight": 941,
+      "inputBytes": 3388202,
+      "inputSha256": "b2caf1249cd46a346c51c71a8702ebd935888b37cc125adb3ad40c01067333b6",
+      "losslessPixelsVerified": true
+    }
+  ]
+}

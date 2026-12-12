@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1010" width="1480" height="1010" role="img" aria-labelledby="title description">
+  <title id="title">红琉璃城天守阁会客厅俯视图</title>
+  <desc id="description">以后方入口朝空上座为基准。先客组在左，三名使者在右，左侧是开敞窗栏。座次、机位和通道为第36节采用画面的布位示意。第37节城主由前区门入场，门的横向位置按项目布位标示。</desc>
+  <defs>
+    <marker id="cameraArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#4e6e80"/>
+    </marker>
+    <marker id="guideArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#24776a"/>
+    </marker>
+    <marker id="envoyArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#a24e5b"/>
+    </marker>
+    <marker id="sightArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#755b83"/>
+    </marker>
+    <g id="guestSeat">
+      <circle r="12" fill="#526a81"/>
+      <path d="M -4 2 L 0 -3 L 4 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="envoySeat">
+      <circle r="12" fill="#a24e5b"/>
+      <path d="M -4 2 L 0 -3 L 4 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <style>
+      text { font-family: 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif; fill: #302c27; }
+      .title { font-size: 40px; font-weight: 700; }
+      .subtitle { font-size: 21px; fill: #685e53; }
+      .head { font-size: 23px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 600; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #645c50; }
+      .wall { fill: none; stroke: #67523f; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+      .pillar { fill: #843e33; stroke: #672f27; stroke-width: 1.6; }
+      .axis { fill: none; stroke: #b49c7f; stroke-width: 2; stroke-dasharray: 6 7; }
+      .camera { fill: none; stroke: #4e6e80; stroke-width: 2.4; stroke-dasharray: 6 5; marker-end: url(#cameraArrow); }
+      .guide { fill: none; stroke: #24776a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#guideArrow); }
+      .later { stroke-dasharray: 7 6; }
+      .envoys { fill: none; stroke: #a24e5b; stroke-width: 2.8; stroke-linecap: round; marker-end: url(#envoyArrow); }
+      .sight { fill: none; stroke: #755b83; stroke-width: 2; stroke-dasharray: 4 4; marker-start: url(#sightArrow); marker-end: url(#sightArrow); }
+      .cameraTag { fill: #eff4f7; stroke: #8ba1ad; stroke-width: 1.2; }
+      .cameraText { font-size: 15.5px; fill: #3b5d70; font-weight: 700; text-anchor: middle; }
+      .guestText { fill: #405d74; }
+      .envoyText { fill: #883e4c; }
+      .guideText { fill: #176858; }
+    </style>
+  </defs>
+
+  <rect width="1480" height="1010" fill="#faf7ee"/>
+  <text x="48" y="64" class="title">红琉璃城天守阁会客厅</text>
+  <text x="48" y="104" class="subtitle">俯视座次与机位示意</text>
+  <text x="1432" y="101" text-anchor="end" class="small">以后方入口朝上座为观察基准 · 示意图不按比例</text>
+  <path d="M 48 124 H 1432" stroke="#d9cdbb" stroke-width="1.5"/>
+
+  <g id="layout">
+    <rect x="48" y="153" width="968" height="807" rx="13" fill="#fffdf7" stroke="#d8cbb8" stroke-width="1.5"/>
+    <rect x="126" y="194" width="850" height="633" fill="#f4ebda"/>
+    <rect x="96" y="205" width="32" height="609" rx="5" fill="#e9f0ee"/>
+    <path d="M 127 194 H 976 V 263 M 976 332 V 827 H 657 M 459 827 H 126 V 797 M 126 229 V 194" class="wall"/>
+    <path d="M 126 229 V 797" stroke="#78958f" stroke-width="2.5"/>
+    <path d="M 117 233 V 793" stroke="#a9b9b2" stroke-width="1.7"/>
+    <path d="M 108 249 V 771" stroke="#c0cfcb" stroke-width="1.6"/>
+    <g id="window-columns">
+      <rect x="120" y="234" width="12" height="18" rx="2.5" class="pillar"/>
+      <rect x="120" y="342" width="12" height="18" rx="2.5" class="pillar"/>
+      <rect x="120" y="454" width="12" height="18" rx="2.5" class="pillar"/>
+      <rect x="120" y="565" width="12" height="18" rx="2.5" class="pillar"/>
+      <rect x="120" y="675" width="12" height="18" rx="2.5" class="pillar"/>
+      <rect x="120" y="775" width="12" height="18" rx="2.5" class="pillar"/>
+    </g>
+    <text x="79" y="482" class="label" text-anchor="middle" transform="rotate(-90 79 482)">左侧开敞窗栏 · 临空</text>
+
+    <rect x="107" y="472" width="51" height="89" rx="4" fill="#dce9e4" fill-opacity="0.42" stroke="#67887c" stroke-width="1.8" stroke-dasharray="5 4"/>
+    <text x="175" y="517" class="small" text-anchor="middle" transform="rotate(-90 175 517)">第 3 开间</text>
+
+    <path d="M 552 361 V 807" class="axis"/>
+    <rect x="487" y="606" width="130" height="29" rx="7" fill="#f4ebda"/>
+    <text x="552" y="626" class="small" text-anchor="middle">中央通道留空</text>
+
+    <g id="upper-seat">
+      <rect x="406" y="226" width="292" height="107" rx="3" fill="#e6d5ba" stroke="#a4815b" stroke-width="1.7"/>
+      <path d="M 406 319 H 698 M 406 326 H 698" fill="none" stroke="#ad8c65" stroke-width="1.5"/>
+      <path d="M 523 250 H 581 V 286 H 523 Z M 518 253 V 288 M 586 253 V 288" fill="#aa514c" stroke="#825342" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M 526 250 H 578" stroke="#6f4536" stroke-width="5" stroke-linecap="round"/>
+      <text x="552" y="311" class="label" text-anchor="middle">低背座椅与靠肘</text>
+      <text x="552" y="353" class="small" text-anchor="middle">第 36 节空上座 → 第 37 节尤尔娜就座</text>
+      <circle cx="639" cy="266" r="7" fill="#eaf5f0" stroke="#24776a" stroke-width="2"/>
+      <path d="M 647 266 H 701 L 715 251" fill="none" stroke="#24776a" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="721" y="252" class="small guideText">坦萨随侍递烟管</text>
+    </g>
+
+    <g id="front-door-proposed">
+      <path d="M 976 263 V 332" stroke="#9e775b" stroke-width="5.2" stroke-dasharray="7 5"/>
+      <path d="M 973 267 H 967 M 973 327 H 967" stroke="#9e775b" stroke-width="2"/>
+      <text x="948" y="228" class="small" text-anchor="end">前区门 · 项目布位</text>
+      <path d="M 969 296 H 770 Q 731 296 704 284" class="guide later"/>
+      <text x="849" y="320" class="small guideText" text-anchor="middle">第 37 节坦萨开门引尤尔娜</text>
+    </g>
+
+    <g id="seating-and-distance">
+      <rect x="190" y="461" width="315" height="138" rx="12" fill="#e6edf1" stroke="#9fb2c0" stroke-width="1.4"/>
+      <text x="210" y="488" class="label guestText">先客组 · 下座</text>
+      <use href="#guestSeat" x="243" y="529"/>
+      <text x="243" y="560" class="body" text-anchor="middle">奥尔巴特</text>
+      <text x="243" y="582" class="small" text-anchor="middle">外侧 · 盘腿</text>
+      <use href="#guestSeat" x="349" y="529"/>
+      <text x="349" y="560" class="body" text-anchor="middle">星咏</text>
+      <text x="349" y="582" class="small" text-anchor="middle">居中</text>
+      <use href="#guestSeat" x="455" y="529"/>
+      <text x="455" y="560" class="body" text-anchor="middle">卡夫马</text>
+      <text x="455" y="582" class="small" text-anchor="middle">靠代表</text>
+
+      <use href="#guestSeat" x="455" y="407"/>
+      <text x="455" y="438" class="label guestText" text-anchor="middle">先客代表</text>
+      <text x="407" y="408" class="small" text-anchor="end">比三人略前</text>
+
+      <rect x="677" y="461" width="264" height="138" rx="12" fill="#f4e5e6" stroke="#c9a2a9" stroke-width="1.4"/>
+      <text x="697" y="488" class="label envoyText">使者组 · 下座</text>
+      <use href="#envoySeat" x="743" y="529"/>
+      <text x="743" y="560" class="body" text-anchor="middle">阿尔</text>
+      <use href="#envoySeat" x="874" y="529"/>
+      <text x="874" y="560" class="body" text-anchor="middle">米迪娅姆</text>
+      <text x="809" y="582" class="small" text-anchor="middle">两人在夏美身后</text>
+      <use href="#envoySeat" x="720" y="407"/>
+      <text x="720" y="438" class="label envoyText" text-anchor="middle">夏美（昴）</text>
+
+      <path d="M 473 407 H 702" class="sight"/>
+      <rect x="541" y="390" width="94" height="29" rx="6" fill="#f4ebda"/>
+      <text x="588" y="411" class="small" style="fill:#6a4e79" text-anchor="middle">约五米</text>
+    </g>
+
+    <g id="arrival">
+      <path d="M 620 912 V 825 Q 620 795 649 783 L 696 771" class="guide"/>
+      <text x="646" y="901" class="body guideText">坦萨领三人入厅</text>
+      <text x="552" y="852" class="label" text-anchor="middle">后方入口</text>
+      <path d="M 730 750 C 765 723 797 673 805 614" class="envoys"/>
+      <rect x="700" y="759" width="209" height="39" rx="9" fill="#f9eff0" stroke="#c9a2a9" stroke-width="1.3"/>
+      <text x="805" y="785" class="body envoyText" text-anchor="middle">使者到场 · 门边停步</text>
+    </g>
+
+    <g id="cameras">
+      <path d="M 392 903 Q 445 888 476 855" class="camera"/>
+      <rect x="276" y="886" width="111" height="31" rx="7" class="cameraTag"/>
+      <text x="331.5" y="907" class="cameraText">21 廊道引路</text>
+
+      <path d="M 508 795 V 676" class="camera"/>
+      <rect x="396" y="795" width="109" height="30" rx="7" class="cameraTag"/>
+      <text x="450.5" y="815" class="cameraText">22 后门全景</text>
+
+      <path d="M 667 688 Q 690 719 726 754" class="camera"/>
+      <rect x="588" y="654" width="115" height="31" rx="7" class="cameraTag"/>
+      <text x="645.5" y="675" class="cameraText">23 回拍门边</text>
+
+      <path d="M 884 657 Q 722 653 511 568" class="camera"/>
+      <rect x="841" y="656" width="109" height="31" rx="7" class="cameraTag"/>
+      <text x="895.5" y="677" class="cameraText">24 越肩看客</text>
+
+      <path d="M 519 478 Q 579 472 681 452" class="camera"/>
+      <rect x="539" y="480" width="115" height="31" rx="7" class="cameraTag"/>
+      <text x="596.5" y="501" class="cameraText">25 回拍夏美</text>
+
+      <path d="M 724 359 Q 627 351 479 394" class="camera"/>
+      <rect x="723" y="343" width="113" height="31" rx="7" class="cameraTag"/>
+      <text x="779.5" y="364" class="cameraText">26 代表正面</text>
+    </g>
+  </g>
+
+  <g id="notes">
+    <rect x="1042" y="153" width="390" height="807" rx="13" fill="#fffdf7" stroke="#d8cbb8" stroke-width="1.5"/>
+    <text x="1070" y="195" class="head">到场与入席</text>
+    <text x="1070" y="229" class="body">
+      <tspan x="1070">坦萨领使者从后方进入。先客已</tspan>
+      <tspan x="1070" dy="26">背向入口坐好，城主尚未现身。</tspan>
+      <tspan x="1070" dy="34">坦萨退下后，阿尔在门边拍肩。</tspan>
+      <tspan x="1070" dy="26">三人走向右侧，夏美稍前。</tspan>
+      <tspan x="1070" dy="34">两拨人分坐木地板，身朝上座。</tspan>
+      <tspan x="1070" dy="26">约五米是夏美和先客代表之间</tspan>
+      <tspan x="1070" dy="26">的距离。代表到第 26 镜才露脸。</tspan>
+    </text>
+    <path d="M 1070 447 H 1404" stroke="#dfd2c0" stroke-width="1.3"/>
+
+    <text x="1070" y="486" class="head">后续镜头衔接</text>
+    <text x="1070" y="520" class="body">
+      <tspan x="1070">第 37 节坦萨返回，从前区另门</tspan>
+      <tspan x="1070" dy="26">引尤尔娜就座。原著未定</tspan>
+      <tspan x="1070" dy="26">门在哪面墙，图示是项目布位。</tspan>
+      <tspan x="1070" dy="36">第 38 节先破木格，再踢窗下木墙。</tspan>
+      <tspan x="1070" dy="26">项目取左窗列从后门数第 3 开间。</tspan>
+      <tspan x="1070" dy="26">第 39 节接同一破口，木墙随后</tspan>
+      <tspan x="1070" dy="26">修复。原著未定具体扇格。</tspan>
+    </text>
+    <path d="M 1070 714 H 1404" stroke="#dfd2c0" stroke-width="1.3"/>
+
+    <text x="1070" y="754" class="head">图例</text>
+    <use href="#guestSeat" x="1082" y="788"/>
+    <text x="1107" y="795" class="body">先客座位</text>
+    <use href="#envoySeat" x="1244" y="788"/>
+    <text x="1269" y="795" class="body">使者座位</text>
+    <path d="M 1072 826 H 1123" class="guide"/>
+    <text x="1140" y="832" class="body">坦萨引路方向</text>
+    <path d="M 1072 862 H 1123" class="envoys"/>
+    <text x="1140" y="868" class="body">使者入席方向</text>
+    <path d="M 1072 898 H 1123" class="camera"/>
+    <text x="1140" y="904" class="body">镜头方向，位置为示意</text>
+    <text x="1070" y="936" class="small">座位圆点内的箭头示坐姿朝向。</text>
+  </g>
+
+  <text x="48" y="987" class="small">布位依据 · 第 36 节交付版第 21–26 镜与第 36–39 节原著</text>
+</svg>

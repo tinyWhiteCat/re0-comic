@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "collection": "chapter07-section40-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section40",
+    "storyboardVersion": "storyboard-v11",
+    "videoVersion": "video-v3",
+    "provenancePathBase": "repository-root",
+    "assetManifest": "data/productions/chapter070/section40/storyboard-v11/review-manifest.json",
+    "assetManifestSha256": "652a4db375e9f3fb4996436bf2deb94cdadeecc7e744b97a1956372fcd53ef79",
+    "storyboard": "data/productions/chapter070/section40/plan-v11/storyboard.json",
+    "storyboardSha256": "7584c0c62d0ef8bfa500fccb6da07e66b2f4fde22cd5ebf66a8a1809f48b84ed",
+    "approval": "data/productions/chapter070/section40/storyboard-v11/approval.json",
+    "approvalSha256": "0cc25ec21e23a610e193ad671368042a40d2df862ae61aff1b79daf071497fd8",
+    "renderVerification": "data/productions/chapter070/section40/video-v3/render/verification.json",
+    "renderVerificationSha256": "b1fefefbd8428bf9364bfae8870f9600875fd6ac8b759e32183bc976bc192541"
+  },
+  "registration": {
+    "date": "2026-12-03",
+    "scope": "visual-reuse",
+    "storyboardReviewStatusAtRegistration": "user-approved",
+    "characterCount": 8,
+    "appearanceCount": 10,
+    "archivedFrameCount": 14,
+    "preservation": "按 V11 审稿清单和成片采用记录核对原图，以无字 PNG 原字节入库。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v11",
+    "videoVersion": "video-v3",
+    "scope": "第 40 节客栈清晨和前一日天守阁回忆中实际登场的人物及装束。",
+    "unchangedFromV10Frames": [
+      "01",
+      "03",
+      "05",
+      "08A",
+      "08B",
+      "12",
+      "13",
+      "17",
+      "18",
+      "22",
+      "24",
+      "26",
+      "27"
+    ],
+    "publishedSection38Reuse": {
+      "currentFrameId": "16",
+      "itemId": "storyboard-v11-shot-16"
+    }
+  },
+  "characters": [
+    {
+      "id": "subaru",
+      "name": "昴",
+      "forms": [
+        {
+          "id": "subaru-child",
+          "title": "幼年客栈装",
+          "scenes": "客栈清晨",
+          "description": "短黑发，宽松浅米色系带长袖衫，深褐长裤和浅色布袜。右手握镜柄，第 08B 镜拉开领口露出原有的浅疤。",
+          "primaryFrameId": "01",
+          "referenceFrameIds": [
+            "01",
+            "03",
+            "05",
+            "08B",
+            "13",
+            "17",
+            "18",
+            "24",
+            "27"
+          ]
+        },
+        {
+          "id": "subaru-natsumi",
+          "title": "成年夏美装",
+          "scenes": "前一日天守阁回忆",
+          "description": "深红金边军装和长裤，红色羽帽、深色长假发与金色发结。以第 38 节采用的点胸镜头为准。",
+          "primaryFrameId": "16",
+          "referenceFrameIds": [
+            "16"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "medium",
+      "name": "米迪娅姆",
+      "forms": [
+        {
+          "id": "medium-child",
+          "title": "幼年客栈装",
+          "scenes": "客栈清晨",
+          "description": "金色双辫、蓝眼睛，裹浅米色薄布，穿深色短靴。第 03 镜核对身量，第 22 镜核对接抱路伊的手位。",
+          "primaryFrameId": "03",
+          "referenceFrameIds": [
+            "03",
+            "05",
+            "22"
+          ]
+        },
+        {
+          "id": "medium-adult",
+          "title": "成年蓝金战装",
+          "scenes": "前一日天守阁回忆",
+          "description": "双金辫，蓝金短战装配浅色内搭、棕色长靴和前臂缠布。",
+          "primaryFrameId": "16",
+          "referenceFrameIds": [
+            "16"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al",
+      "name": "阿尔",
+      "forms": [
+        {
+          "id": "al-child",
+          "title": "幼年客栈装",
+          "scenes": "客栈清晨",
+          "description": "短黑发、灰褐粗布蒙住鼻口，深橄榄色短袖和褐色长裤。左臂从上臂中段往下缺失，铁盔放在旁边的矮凳上。",
+          "primaryFrameId": "08A",
+          "referenceFrameIds": [
+            "08A",
+            "13",
+            "17"
+          ],
+          "settingSheet": {
+            "version": 2,
+            "image": "../../characters/sheets/17a-al-child-v2.webp",
+            "mediaType": "image/webp",
+            "width": 1536,
+            "height": 1024,
+            "bytes": 1368000,
+            "sha256": "f0556194a96175a7ca94aeb4eaf264fb8189ca1384ad249dfbe95ccf57c89b9d",
+            "rgbaSha256": "f128d0bee4ec24e3effe54aecf0baa1a185e67424e271875c357c487c694097c",
+            "inputSha256": "086368e28a718de7d6959f39058ff01eaf981462621ab937b258fa29676d2c24",
+            "source": "根据 V11 第 08A、13、17 镜，用 ImageGen 重绘正面、左侧和背面。",
+            "scope": "第 40 节清晨客栈装。成人铁盔为独立细节图，角色三视图均为布蒙脸、右手空着。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "abel",
+      "name": "埃布尔",
+      "forms": [
+        {
+          "id": "abel-inn",
+          "title": "鬼面客栈装",
+          "scenes": "客栈清晨",
+          "description": "深色长外衣带暗红边，戴黑手套和红黑鬼面，露出嘴和下颌。坐在灰绿沙发靠窗的一端。",
+          "primaryFrameId": "12",
+          "referenceFrameIds": [
+            "12",
+            "17",
+            "18",
+            "22",
+            "26"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "taritta",
+      "name": "塔莉塔",
+      "forms": [
+        {
+          "id": "taritta-inn",
+          "title": "白衫黑马甲",
+          "scenes": "客栈清晨",
+          "description": "蓝染长发低束，穿白衬衫、黑马甲和黑长裤。抱起路伊和交接时都穿这套便装。",
+          "primaryFrameId": "18",
+          "referenceFrameIds": [
+            "05",
+            "18",
+            "22"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "louis",
+      "name": "路伊",
+      "forms": [
+        {
+          "id": "louis-inn",
+          "title": "浅色长裙",
+          "scenes": "客栈清晨",
+          "description": "披散长金发，浅色长袖长衣，赤脚。第 05 镜核腋下抱起，第 18、22 镜核托抱及交接时的衣褶。",
+          "primaryFrameId": "05",
+          "referenceFrameIds": [
+            "05",
+            "18",
+            "22"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tanza",
+      "name": "坦萨",
+      "forms": [
+        {
+          "id": "tanza-inn",
+          "title": "酒红鹿纹和服",
+          "scenes": "客栈来访",
+          "description": "浅茶色短发、鹿耳与分叉鹿角，酒红和服配深色织金宽腰带、白足袋和深色履。下摆的浅色鹿纹和枝叶以第 26 镜为准。",
+          "primaryFrameId": "26",
+          "referenceFrameIds": [
+            "24",
+            "26"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "olbart",
+      "name": "奥尔巴特",
+      "forms": [
+        {
+          "id": "olbart-strike",
+          "title": "天守阁深灰宽袖装",
+          "scenes": "前一日天守阁回忆",
+          "description": "银白长发在后颈低束，深灰褐宽袖装、布腰带和系绳草履。采用图保留低身跨步与两手分别并指出击的姿势。",
+          "primaryFrameId": "16",
+          "referenceFrameIds": [
+            "16"
+          ]
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "storyboard-v11-shot-01",
+      "title": "昴 · 卧室照镜",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-01.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1724588,
+      "sha256": "ce341661344500a6e8d79ce7f818979a2f785c078032312d6ece8c86196556ba",
+      "rgbaSha256": "19b93aeae9b0764e7d3031fdd8053c58e8df73b86cb40e15dee88a49f261655b",
+      "inputSha256": "ce341661344500a6e8d79ce7f818979a2f785c078032312d6ece8c86196556ba",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-01.png",
+      "sourceFrameIds": [
+        "01"
+      ],
+      "sourceShotId": "01",
+      "characterFormIds": [
+        "subaru-child"
+      ],
+      "use": "近看幼年昴的短发、浅米色衣袖和右手握木柄的姿势。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-01.png",
+        "sha256": "ce341661344500a6e8d79ce7f818979a2f785c078032312d6ece8c86196556ba"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-03",
+      "title": "昴与米迪娅姆 · 客栈初见",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-03.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2039729,
+      "sha256": "93593b4f7d03dae2760f9208196e2ca2f5315fd06b7e450ea3ab4384cc29a42d",
+      "rgbaSha256": "82b3126ad5b389f27d909b888030d258825fe92133a458dd4156f7108444e848",
+      "inputSha256": "93593b4f7d03dae2760f9208196e2ca2f5315fd06b7e450ea3ab4384cc29a42d",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-03.png",
+      "sourceFrameIds": [
+        "03"
+      ],
+      "sourceShotId": "03",
+      "characterFormIds": [
+        "subaru-child",
+        "medium-child"
+      ],
+      "use": "两人站在同一地面，便于核对浅色衣装、发式和幼年身量。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-03.png",
+        "sha256": "93593b4f7d03dae2760f9208196e2ca2f5315fd06b7e450ea3ab4384cc29a42d"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-05",
+      "title": "塔莉塔、路伊、昴与米迪娅姆 · 抱离",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-05.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 940,
+      "bytes": 2090217,
+      "sha256": "d74b9c9bd4c0852d7c8553ad772caf179c792c98ad9644483424a238a5f8a423",
+      "rgbaSha256": "18f74d990629f2d4798f503aa77e9e5537f564edca8ff148261a359df23ffaf1",
+      "inputSha256": "d74b9c9bd4c0852d7c8553ad772caf179c792c98ad9644483424a238a5f8a423",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-05.png",
+      "sourceFrameIds": [
+        "05"
+      ],
+      "sourceShotId": "05",
+      "characterFormIds": [
+        "taritta-inn",
+        "louis-inn",
+        "subaru-child",
+        "medium-child"
+      ],
+      "use": "塔莉塔穿白衫黑马甲，从腋下托起穿浅色长衣的路伊。昴和米迪娅姆在旁。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-05.png",
+        "sha256": "d74b9c9bd4c0852d7c8553ad772caf179c792c98ad9644483424a238a5f8a423"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-08A",
+      "title": "阿尔 · 蒙脸布与左上臂",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-08A.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1784350,
+      "sha256": "79de0c32fb08fd01cd5ec3c7d6c22b23e2c644ae475d6afe83c1c1b053821b3e",
+      "rgbaSha256": "5cdc947685d20c040ef9dc925a900e135b9c49e0a6804bbd837a8106cc9e7f2e",
+      "inputSha256": "79de0c32fb08fd01cd5ec3c7d6c22b23e2c644ae475d6afe83c1c1b053821b3e",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-08-a.png",
+      "sourceFrameIds": [
+        "08A"
+      ],
+      "sourceShotId": "08",
+      "characterFormIds": [
+        "al-child"
+      ],
+      "use": "近看灰褐蒙脸布、深橄榄短袖和左上臂残端。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-08-a.png",
+        "sha256": "79de0c32fb08fd01cd5ec3c7d6c22b23e2c644ae475d6afe83c1c1b053821b3e"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-08B",
+      "title": "昴 · 衣领与旧伤",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-08B.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 940,
+      "bytes": 1777501,
+      "sha256": "189009397bb82b7648de8268b1e04e4be34c624450db690216babbe10b13be0c",
+      "rgbaSha256": "48b2b9be94022bdd389f8b16cb27c9d81af75589f51d9c12e6bccf28a5c742de",
+      "inputSha256": "189009397bb82b7648de8268b1e04e4be34c624450db690216babbe10b13be0c",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-08.png",
+      "sourceFrameIds": [
+        "08B"
+      ],
+      "sourceShotId": "08",
+      "characterFormIds": [
+        "subaru-child"
+      ],
+      "use": "近看幼年昴的系带浅米衫、眉眼和衣领下的旧伤。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-08.png",
+        "sha256": "189009397bb82b7648de8268b1e04e4be34c624450db690216babbe10b13be0c"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-12",
+      "title": "埃布尔 · 鬼面与靠窗座",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-12.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1781446,
+      "sha256": "ae51c865706b8c07b2a2927fb05efdde9d972b839de9d6c3be61633901f9029f",
+      "rgbaSha256": "758f4c0157f31732ca561a82bdef7f940f319fe757ea28abb2048aaa6d9fda3b",
+      "inputSha256": "ae51c865706b8c07b2a2927fb05efdde9d972b839de9d6c3be61633901f9029f",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-12.png",
+      "sourceFrameIds": [
+        "12"
+      ],
+      "sourceShotId": "12",
+      "characterFormIds": [
+        "abel-inn"
+      ],
+      "use": "近看露出下颌的鬼面、黑手套和深色衣装的暗红滚边。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-12.png",
+        "sha256": "ae51c865706b8c07b2a2927fb05efdde9d972b839de9d6c3be61633901f9029f"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-13",
+      "title": "昴与阿尔 · 全身和铁盔",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-13.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1893660,
+      "sha256": "21b9ad93cabdfe34bb54c753a5c4b933d922b5081e6a40922e7ab6de8a314e7d",
+      "rgbaSha256": "5ddfa4e40ca54c6ea2206d2a34b2ac9a59a07806c9e1ec7014c85b94c9b461e3",
+      "inputSha256": "21b9ad93cabdfe34bb54c753a5c4b933d922b5081e6a40922e7ab6de8a314e7d",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-13.png",
+      "sourceFrameIds": [
+        "13"
+      ],
+      "sourceShotId": "13",
+      "characterFormIds": [
+        "subaru-child",
+        "al-child"
+      ],
+      "use": "两名孩子同框站立。铁盔放在矮凳上，可对照身量和成年盔的比例。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-13.png",
+        "sha256": "21b9ad93cabdfe34bb54c753a5c4b933d922b5081e6a40922e7ab6de8a314e7d"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-16",
+      "title": "夏美装的昴、成年米迪娅姆与奥尔巴特 · 天守阁回忆",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-16.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2564606,
+      "sha256": "b05878367ce429985e3006f09fc6c00a51705f1c642be0d4e3ab6bcd7c33c9c4",
+      "rgbaSha256": "6b067716574f836427c33dc7448d4d24451d1ea3ba4e38495570b208db866b09",
+      "inputSha256": "b05878367ce429985e3006f09fc6c00a51705f1c642be0d4e3ab6bcd7c33c9c4",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-16.png",
+      "sourceFrameIds": [
+        "16"
+      ],
+      "sourceShotId": "16",
+      "characterFormIds": [
+        "subaru-natsumi",
+        "medium-adult",
+        "olbart-strike"
+      ],
+      "use": "前一日的天守阁点胸回忆。用全幅留存三人装束、两处并指接点和窗下低破口。",
+      "sourceReuse": {
+        "kind": "adopted-frame-from-published-pdf",
+        "episode": "chapter070-section38",
+        "storyboardVersion": "storyboard-v9",
+        "videoVersion": "video-v3",
+        "sourceFrameId": "29",
+        "pdfPage": 29,
+        "pdfFile": "data/productions/chapter070/section40/plan-v11/references/section38-final-storyboard.pdf",
+        "pdfSha256": "d8380037b323290928f399f2fddc05900554f522cbfcd54369705980b46e20c1",
+        "extractedImage": "data/productions/chapter070/section40/plan-v11/references/section38-002.png",
+        "extractedImageSha256": "b05878367ce429985e3006f09fc6c00a51705f1c642be0d4e3ab6bcd7c33c9c4",
+        "validation": "从最终分镜 PDF 第 29 页再次提取 PNG，原尺寸、字节数和 SHA-256 与 V11 第 16 镜一致。",
+        "scope": "用于前一日天守阁点胸回忆。复用三人当时的装束、两处并指接点，以及朱柱间窗下低破口和断栏。"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-17",
+      "title": "阿尔、昴与埃布尔 · 客栈对话",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-17.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2027493,
+      "sha256": "6da0e47b401c800aa4c327514b38c45aa179b3988f2857f2b0d2e7977b929729",
+      "rgbaSha256": "38c9c1351e92b64cc9b409dfedc3cc8b07bea0ef78a36a227a4f44230fb9d630",
+      "inputSha256": "6da0e47b401c800aa4c327514b38c45aa179b3988f2857f2b0d2e7977b929729",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-17.png",
+      "sourceFrameIds": [
+        "17"
+      ],
+      "sourceShotId": "17",
+      "characterFormIds": [
+        "al-child",
+        "subaru-child",
+        "abel-inn"
+      ],
+      "use": "阿尔以右手比划，昴穿浅米衫在旁，埃布尔仍坐靠窗一端。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-17.png",
+        "sha256": "6da0e47b401c800aa4c327514b38c45aa179b3988f2857f2b0d2e7977b929729"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-18",
+      "title": "塔莉塔、路伊、昴与埃布尔 · 客栈对话",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-18.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2033388,
+      "sha256": "07e93460e5a2de6491de8b9db09573c85cd8fb4225723b134534cc6cf89cf1ee",
+      "rgbaSha256": "682bb30163a9d13894d5022e0c49652289e406dc4fc171dc8034f421e0840e63",
+      "inputSha256": "07e93460e5a2de6491de8b9db09573c85cd8fb4225723b134534cc6cf89cf1ee",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-18.png",
+      "sourceFrameIds": [
+        "18"
+      ],
+      "sourceShotId": "18",
+      "characterFormIds": [
+        "taritta-inn",
+        "louis-inn",
+        "subaru-child",
+        "abel-inn"
+      ],
+      "use": "塔莉塔抱着路伊，画面可见她的白袖、黑马甲和蓝染低马尾。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-18.png",
+        "sha256": "07e93460e5a2de6491de8b9db09573c85cd8fb4225723b134534cc6cf89cf1ee"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-22",
+      "title": "米迪娅姆、路伊、塔莉塔与埃布尔 · 接抱",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-22.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2147242,
+      "sha256": "9d660398de87c37db1d81fde5f5b5bf5681330ef4a99f8cbddb215d5e8a45fda",
+      "rgbaSha256": "a6e0bc2496d39cef98240ee46e1ec98b1c012af5926b291c14e99efb1c96b215",
+      "inputSha256": "9d660398de87c37db1d81fde5f5b5bf5681330ef4a99f8cbddb215d5e8a45fda",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-22.png",
+      "sourceFrameIds": [
+        "22"
+      ],
+      "sourceShotId": "22",
+      "characterFormIds": [
+        "medium-child",
+        "louis-inn",
+        "taritta-inn",
+        "abel-inn"
+      ],
+      "use": "对照三人衣袖和托抱手位。埃布尔保留在后方沙发的靠窗座。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-22.png",
+        "sha256": "9d660398de87c37db1d81fde5f5b5bf5681330ef4a99f8cbddb215d5e8a45fda"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-24",
+      "title": "坦萨与昴 · 门内近景",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-24.png",
+      "mediaType": "image/png",
+      "width": 1670,
+      "height": 942,
+      "bytes": 1954181,
+      "sha256": "e531168fb71fab0a68f7f61c8277bf59104d757a8142ea823d79cead68652a69",
+      "rgbaSha256": "d407f223f7f964706d6bf943fb92f45222031a4f53b489e946560943e236fbcd",
+      "inputSha256": "e531168fb71fab0a68f7f61c8277bf59104d757a8142ea823d79cead68652a69",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-24.png",
+      "sourceFrameIds": [
+        "24"
+      ],
+      "sourceShotId": "24",
+      "characterFormIds": [
+        "tanza-inn",
+        "subaru-child"
+      ],
+      "use": "用近景核对坦萨的短发、鹿耳、鹿角与腰带，以及她与昴对话时的身量。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-24.png",
+        "sha256": "e531168fb71fab0a68f7f61c8277bf59104d757a8142ea823d79cead68652a69"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-26",
+      "title": "坦萨与埃布尔 · 离开前回望",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-26.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1790137,
+      "sha256": "bc9b1dc8e6c6b494eb8eaa380ccc11dc5201ea2cb387de26d3fa78ad5c3c06e0",
+      "rgbaSha256": "d914c49ec42353f384785c8d2186cb7a0a0decb335cb1e6d0513094c0afbda8e",
+      "inputSha256": "bc9b1dc8e6c6b494eb8eaa380ccc11dc5201ea2cb387de26d3fa78ad5c3c06e0",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-26.png",
+      "sourceFrameIds": [
+        "26"
+      ],
+      "sourceShotId": "26",
+      "characterFormIds": [
+        "tanza-inn",
+        "abel-inn"
+      ],
+      "use": "用全身画面核对坦萨的酒红和服、浅米色鹿纹、疏叶、白足袋和深色凉鞋。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-26.png",
+        "sha256": "bc9b1dc8e6c6b494eb8eaa380ccc11dc5201ea2cb387de26d3fa78ad5c3c06e0"
+      }
+    },
+    {
+      "id": "storyboard-v11-shot-27",
+      "title": "昴 · 关门后回身",
+      "category": "character",
+      "image": "sheets/storyboard-v11-shot-27.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1706239,
+      "sha256": "c785a15cb947d38d87b8e759afaf88b29b639a513d35a420f545eb7ae1118d61",
+      "rgbaSha256": "796ede2199655cb7aeb7e55166f213d335afd9664150f4e315a55f6c846a4a01",
+      "inputSha256": "c785a15cb947d38d87b8e759afaf88b29b639a513d35a420f545eb7ae1118d61",
+      "sourceFile": "data/productions/chapter070/section40/storyboard-v11/images/shot-27.png",
+      "sourceFrameIds": [
+        "27"
+      ],
+      "sourceShotId": "27",
+      "characterFormIds": [
+        "subaru-child"
+      ],
+      "use": "用全身画面核对浅米衫、深褐长裤、浅色袜和过长的袖口。",
+      "sourceReuse": {
+        "kind": "unchanged-previous-storyboard-frame",
+        "storyboardVersion": "storyboard-v10",
+        "file": "data/productions/chapter070/section40/storyboard-v10/images/shot-27.png",
+        "sha256": "c785a15cb947d38d87b8e759afaf88b29b639a513d35a420f545eb7ae1118d61"
+      }
+    }
+  ]
+}

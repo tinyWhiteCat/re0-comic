@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "id": "crimson-lapis-castle-audience-hall",
+  "version": "crimson-lapis-castle-audience-hall-v1",
+  "title": "红琉璃城天守阁会客厅",
+  "status": "adopted-project-design",
+  "pathBase": "repository-root",
+  "specification": "docs/settings/chapter070/crimson-lapis-castle-audience-hall.md",
+  "adoption": {
+    "date": "2026-12-02",
+    "timezone": "Asia/Shanghai",
+    "scope": "reusable-room-visual-setting"
+  },
+  "sources": {
+    "referenceEpisode": "chapter070-section36",
+    "referenceVideoEdition": "video-v2",
+    "referenceManifest": {
+      "path": "data/productions/chapter070/section36/video-v2/render/visuals-manifest.json",
+      "bytes": 16044,
+      "sha256": "f46f128117afd85c56833dbb9ba1fcde00cf94202a14d19ef83243fd36d48363"
+    },
+    "novel": [
+      {
+        "path": "source/novel/chapter070/36.md",
+        "bytes": 27601,
+        "sha256": "4bf11395e137f1e1e895eed277811f4ed057edb47357a83b31bfb4c0f228f45c",
+        "lineRanges": [
+          [
+            445,
+            475
+          ],
+          [
+            489,
+            553
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/37.md",
+        "bytes": 16676,
+        "sha256": "30e8cfed74ce166546b7eb24d66b9cbbef30cfc900c0381e97d2f0f47c6f02c2",
+        "lineRanges": [
+          [
+            41,
+            49
+          ],
+          [
+            125,
+            179
+          ],
+          [
+            269,
+            275
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/38.md",
+        "bytes": 29709,
+        "sha256": "5de19d0ef11be27fcea5e7d7e2431830bc559c831745a736b507ea9f39167c36",
+        "lineRanges": [
+          [
+            247,
+            255
+          ],
+          [
+            463,
+            483
+          ],
+          [
+            527,
+            549
+          ],
+          [
+            573,
+            605
+          ],
+          [
+            655,
+            675
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/39.md",
+        "bytes": 37858,
+        "sha256": "3862d3949bd6a98434de6cdb4931116df520ebc38a1daf58f360e5f1f8a6349c",
+        "lineRanges": [
+          [
+            43,
+            57
+          ],
+          [
+            117,
+            145
+          ]
+        ]
+      }
+    ],
+    "japaneseNovel": {
+      "section37": "https://ncode.syosetu.com/n2267be/535/",
+      "section38": "https://ncode.syosetu.com/n2267be/536/"
+    },
+    "referenceShots": [
+      {
+        "shotId": "21",
+        "edition": "storyboard-v2",
+        "purpose": "核从敞廊走向顶层大厅的入口方向",
+        "path": "data/productions/chapter070/section36/storyboard-v2/images/shot-21.png",
+        "bytes": 2400740,
+        "sha256": "6f20236b6a67c23646543f080a9f0c104fe10c050cf5bdca3adfee4895deff4d"
+      },
+      {
+        "shotId": "22",
+        "edition": "storyboard-v3",
+        "purpose": "空景编辑母图，核两席之间的中轴、左窗列与远端上座",
+        "path": "data/productions/chapter070/section36/storyboard-v3/images/shot-22.png",
+        "bytes": 1924786,
+        "sha256": "6efdc773f4de840753d67fded2f12425cef63fb09dbc464c6baeee9f8d0dba41"
+      },
+      {
+        "shotId": "23",
+        "edition": "storyboard-v2",
+        "purpose": "核夏美、阿尔和米迪娅姆在后入口右侧的相对位置",
+        "path": "data/productions/chapter070/section36/storyboard-v2/images/shot-23.png",
+        "bytes": 2105115,
+        "sha256": "a2356d302d0a13db43d12418394ea0b05fb7c68e2e14943160d3942ced74e223"
+      },
+      {
+        "shotId": "24",
+        "edition": "storyboard-v3",
+        "purpose": "核左席三名随行者顺序与空上座",
+        "path": "data/productions/chapter070/section36/storyboard-v3/images/shot-24.png",
+        "bytes": 1917957,
+        "sha256": "12c169912d958d9916e237dbedc62f3b625548faad373d3122dd197353e41dcf"
+      },
+      {
+        "shotId": "25",
+        "edition": "storyboard-v2",
+        "purpose": "核夏美坐在阿尔和米迪娅姆前方",
+        "path": "data/productions/chapter070/section36/storyboard-v2/images/shot-25.png",
+        "bytes": 1861647,
+        "sha256": "0fbfb8da3e33ebd75cee74a4cf7b390aeb19b09abd7f9d7db8eb0a9516dc9c68"
+      },
+      {
+        "shotId": "26",
+        "edition": "storyboard-v3",
+        "purpose": "核正脸揭示机位和左后方仍可见的两名随行者",
+        "path": "data/productions/chapter070/section36/storyboard-v3/images/shot-26.png",
+        "bytes": 1822312,
+        "sha256": "5295f928bfc4ba2a2f6f61697ac4e47b537b60e82dceb32fc51272515328c042"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "role": "empty-room-reference",
+      "purpose": "从后入口朝上座的会客厅空景，用于核对红柱、窗列、木地板、前门和上座。",
+      "path": "data/source-webp/chapter07/settings/scenes/crimson-lapis-castle-audience-hall/rear-facing.webp",
+      "bytes": 1415496,
+      "sha256": "b5a7e3090cc8d6f88cbfad32cab968cb067ec92e7086c775d5d4428bf184088d",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "generationMethod": "imagegen-edit-from-adopted-storyboard",
+      "inputSha256": "e874ceaf9fbff214ccfad63a2ef6dd2573c9ffd42c930630ac7eb006f6b29041",
+      "losslessPixelsVerified": true
+    },
+    {
+      "role": "floor-plan",
+      "purpose": "标定上座、先客、三名使者、门窗、来向和取景机位。约五米指夏美和先客代表的视距。",
+      "path": "data/source-webp/chapter07/settings/scenes/crimson-lapis-castle-audience-hall/floor-plan.svg",
+      "bytes": 13038,
+      "sha256": "fc55e8a1d7b38b7e1d788828bd856d1d1247e331907c911815584057d1ce20fd",
+      "mediaType": "image/svg+xml",
+      "width": 1480,
+      "height": 1010
+    }
+  ]
+}

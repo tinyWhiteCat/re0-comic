@@ -1,32 +1,34 @@
 # 阶段工具使用说明
 
-仅首次配置状态、调用接口不明或工具报错时读取。本工具检查依赖和文件有效性，不证明剧情、图像或听感正确。
+续做、冻结或排查失效时查本页。状态工具校验依赖、文件和证据绑定，剧情、图像和听感按[阶段验收](quality-checklist.md)检查。
 
 ## 一份状态与明确依赖
 
-每期在忽略目录保存 `production-state.json`，阶段检查工具位于 `../scripts/production-state.ts`（相对本文件目录）。从仓库根目录调用：
+按本轮范围查制作目录中的采用指针。分镜查 `current-storyboard.json`，成片查 `current-video.json`，封面查 `current-covers.json`，发布包查 `current-materials.json`。指针缺失或落后于本轮修改时，按[采用证据](execution.md#证据复用与交接)追溯清单、批准、文件哈希和回执。仅有候选文件不足以判定采用。
+
+沿指针的 `productionState` 找状态文件，未登记时查本节的 `production-state.json`。历史节只补有证据的阶段。需要新建状态时才在仓库根目录运行 `init`。
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
 ```
 
-将 `episode` 改为本期标识，在每个阶段填写实际 `inputs` / `outputs` 路径，均相对状态文件。需要run执行的阶段还要配置 `command` 字符串数组（可执行文件及每个参数），与命令行 `--` 后完全一致；命令或参数变化也使旧冻结失效。不要直接复制旧节路径或镜数。初始化只写模板，空配置不能通过执行检查；已有文件拒绝覆盖。
-
-完整制作按[阶段依赖](execution.md#阶段依赖)执行。每节独立建档，不把旧状态改节号后复用。交付输入分别绑定各版视频和素材包，避免只换视频时漏检。单项交付在本节记录范围与核验结果，不冻结完整 `delivery`。
-
-每个阶段的输入应包含真正影响结果的配置或素材清单，输出应包含可追溯的产物清单；清单必须绑定实际资产哈希。工具不解释任意第三方manifest的嵌套结构：需要直接验证的文件应列入inputs/outputs，或由现有资产校验器验证后把结果绑定到阶段证据。不要只登记一个不随素材变化更新的文件名。
+- `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 把策划纳入依赖，旧版可从 `storyboard` 起步。[执行顺序](execution.md#阶段依赖)以脚本依赖表为准。
+- 将 `episode` 改为本期标识。按状态文件的相对路径填写各阶段 `inputs` 和 `outputs`，列实际配置、素材和产物。清单要绑定资产哈希。工具不会逐层解析第三方清单，需直接核验的资产单列，或用专门的校验器检查并将结果绑定到证据。
+- 要用 `run` 的阶段填写 `command` 字符串数组，与命令行 `--` 后的可执行文件和参数逐项一致。
 
 ## 执行与证据
 
-例如voice已冻结、要运行本期已有的字幕对齐命令：
+先运行 `check <状态文件> <目标阶段>`。它列出阶段、有效性和失效原因。已登记的依赖及证据仍匹配时可沿用，用户确认范围另查原记录。失效时按报告找出变化的前置阶段、文件或命令。
+
+完整 `delivery` 依赖 `package`，后者依赖 `review` 和 `covers`。只送审分镜、交视频或修封面时，按[本轮范围](delivery-and-publishing.md#交付范围与取件)用对应指针及回执记录。
+
+`run` 核前置文件与证据，只执行已配置的命令，跳过仍有效的冻结阶段。主 Agent 在执行前核实本期声线、封面定题等用户决定，工具无法从命令推断授权。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data/productions/chapter070/sectionNN/production-state.json alignment -- npx tsx data/productions/chapter070/sectionNN/align-subtitles.ts
 ```
 
-`run` 检查前置阶段的实际文件与证据是否仍有效。已有效冻结的目标直接跳过；命令成功后仍需检查与freeze，不会把退出码0冒充质量通过。它不自动生成缺失的配音或渲染脚本，也不解析成片内容。
-
-完成检查后，保存一份阶段证据。例如voice的证据结构如下；哈希填写真实值，不可使用占位符冻结：
+命令成功后，按[阶段清单](quality-checklist.md)验收，再保存证据并运行 `freeze`。人工制作或独立审阅也按此顺序登记。以下是 `voice` 示例，使用时替换节号、路径和实际哈希。
 
 ```json
 {
@@ -45,13 +47,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 }
 ```
 
-`files` 必须覆盖该阶段配置的每个输入和输出。`storyboard` 和 `covers` 还需 `userApproved: true` 和非空 `approvalReference`。前者引用用户对当前分镜图文的批准，后者引用排版前已确认的封面主标题。注明确认范围，不能据此推定用户验收了成图、发布文案或成片。其他阶段也需passed、无未解决项及文件绑定。voice的 `actualListening: false` 如实说明仅做技术/识别检查，不等于已经听审；读音仍有实质疑点时不能清空未解决项。
+- `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、没有未解决项且文件哈希相符。默认发布包另做[验包](delivery-and-publishing.md#打包)。
+- `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
+- 配音只做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时保留未解决项。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts freeze data/productions/chapter070/sectionNN/production-state.json voice audio/voice-review.json
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts check data/productions/chapter070/sectionNN/production-state.json render
 ```
 
-退出码：0为有效/执行成功，2为check发现未冻结或失效，1为配置、依赖、证据或命令错误。`check` 默认只打印阶段、有效性和失效原因，不把长manifest或原文灌入对话。
+退出码 `0` 表示检查有效或命令成功，`2` 表示 `check` 发现阶段未冻结或已失效，`1` 表示配置、依赖、证据或命令错误。
 
-状态文件由主执行者顺序写入；写入时有锁及旧内容比较，冲突时重读再提交。冻结目录不允许后台任务改文件。上游输出变化可能使下游冻结失效。先检查实际输入与产物哈希，未受影响的产物可沿用有效证据，更新依赖后重新冻结，无须重跑生成命令。外部命令也可能有副作用，必须先按当前任务范围确认命令正确，不能把run视为安全沙箱。
+主 Agent 顺序写状态。工具用含进程 PID 的 `.lock` 目录和旧内容比对防止并发覆盖，自动回收死进程锁。出现冲突时重读后再写。冻结目录只读，产物变化会使相关依赖检查失效。工具不会删缓存或自动付费重做。外部命令可能有副作用，运行前核对命令和授权范围。

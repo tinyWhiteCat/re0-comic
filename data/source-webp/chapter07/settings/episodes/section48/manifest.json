@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "collection": "chapter07-section48-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section48",
+    "storyboardVersion": "storyboard-v2",
+    "videoVersion": "video-v4",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section48/storyboard-v2/storyboard.json",
+    "storyboardSha256": "f703553a8fcae77d15bae46f7a62cb4d50b1ab109d69dc8d657a4d3c89bbc855",
+    "approval": "data/productions/chapter070/section48/materials-v1/qa/title-approval.json",
+    "approvalSha256": "597276d98131658cb8779920bbf66a0abc3298e560d57ff4129e5be121f47877",
+    "renderManifest": "data/productions/chapter070/section48/video-v4/render-manifest.json",
+    "renderManifestSha256": "6216275f11ecd50f9cfb517d574851663e981bde84fb897a2120391191b14e33",
+    "pictureSourceManifest": "data/productions/chapter070/section48/visuals-v3/segments-manifest.json",
+    "pictureSourceManifestSha256": "b268534cad63ef58fdf9421e79f6b1c425cd89d28e649ad3e4e62ba57c4f6787",
+    "timeline": "data/productions/chapter070/section48/alignment-v3/timing.json",
+    "timelineSha256": "7908b912714e786fbab655c1ab030ab17ec7430f8df500bfafca10ad1b68fb2b",
+    "videoFile": "data/productions/chapter070/section48/video-v4/第48节_思绪交错的魔都_成片V4.mp4",
+    "videoSha256": "0b71095ac2768cd763fd814c5f81367e7f6a17a6e3835f09c9d96abcf36e7351"
+  },
+  "registration": {
+    "date": "2026-12-10",
+    "scope": "visual-reuse",
+    "archivedFrameCount": 1,
+    "preservation": "原样复制成片 V4 最后正文镜头的无字原画。"
+  },
+  "adoptedUsage": {
+    "storyboardVersion": "storyboard-v2",
+    "videoVersion": "video-v4",
+    "scope": "第48节木脚手架末镜。",
+    "continuityNote": "昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v2-shot-27",
+      "title": "现在由他们去找",
+      "category": "continuity",
+      "image": "sheets/storyboard-v2-shot-27.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2949147,
+      "sha256": "eebad1b68cb907fa6145abd9530ad0e6857d0f0aefa80472049c9ebbf981e4b1",
+      "inputSha256": "eebad1b68cb907fa6145abd9530ad0e6857d0f0aefa80472049c9ebbf981e4b1",
+      "sourceFile": "data/productions/chapter070/section48/storyboard-v2/frames/27.png",
+      "sourceShotId": "27",
+      "inVideo": {
+        "shotId": "27",
+        "startFrame": 8827,
+        "outroStartFrame": 9244,
+        "endFrameExclusive": 9308
+      },
+      "use": "昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。",
+      "rgbaSha256": "bbb086a090723a52fbe8e1f472dd45cc4ee2d4a47c6fbef5813b224fcc6c69d1"
+    }
+  ]
+}
