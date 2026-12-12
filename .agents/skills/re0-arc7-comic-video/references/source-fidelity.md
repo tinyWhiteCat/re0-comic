@@ -28,6 +28,33 @@
 
 逐镜用 `knowledge` 引用状态，在 `visualRequirements` 写视觉变化，通过 `decisionReference` 记决定依据。道具状态影响叙事时标出揭示时点。接触跨镜时按角色自身左右记录握持、支撑及松开的时点。动作和表情变化按[逐镜说明](execution.md#生成前先固定约束)填写。
 
+多人留位、跨镜损毁或持物侧易错时，可启用[逐镜状态检查](#逐镜状态检查)（`continuityTracks`）。
+
+## 逐镜状态检查
+
+把需要追踪的范围写在分镜 JSON 的 `visualDesign.continuityTracks`。每项用 `key` 指定 `sourceState` 中的字段，用 `from`、`to` 指定起止镜号，包含两端和中间的子镜。位置用场景地标，左右手按人物自身判断。原有自由文本可继续保留，选择便于逐镜对照的独立字段。以下为格式示意。
+
+```json
+{
+  "visualDesign": {
+    "continuityTracks": [
+      {"key":"同伴位置","from":"01","to":"02"},
+      {"key":"地面","from":"01","to":"02"}
+    ]
+  },
+  "shots": [
+    {"id":"01","sourceState":{"同伴位置":"石阶旁","地面":"完好"},
+      "additionalFrames":[{"id":"01B","sourceState":{
+        "同伴位置":{"value":"石阶旁","hiddenBy":"近景裁掉画左"},
+        "地面":{"value":"台阶下开裂","reason":"重物落地"}
+      }}]},
+    {"id":"02","sourceState":{"同伴位置":"石阶旁","地面":"台阶下开裂"}}
+  ]
+}
+```
+
+用下方[结构检查工具](#结构检查工具)核对。状态不变沿用同一短语。出画保留状态，用 `hiddenBy` 记裁切或遮挡。状态变化在新镜写 `value` 和 `reason`。漏记、区间错误或无因换位会使检查失败。按 `continuityReview` 复看变化和重新入画的接点，上例要把 01 和 02 并排看。工具只核登记内容，实图中的人物、衣袖、破损范围和变化依据仍须逐项核对。未声明的旧稿照常检查原著对应。
+
 ## 新设定入库
 
 1. 策划和出图时查[设定集](../../../../data/source-webp/chapter07/settings/README.md)。场景、人物、兵器、载具等缺少适用设定时，在本节任务摘要记名称、原著依据、涉及镜号及候选参考图。已有条目的新服装、造型或道具状态，按适用剧情补到原条目。
@@ -82,4 +109,4 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 
 
 工具核原文哈希、锚点和行号、事件与镜头的双向引用、状态、五项字段及 `reviewed` 的文稿哈希绑定。事件覆盖、语义、知情边界和画面由人工核对。结构报告与分镜 JSON 一起用作分镜阶段输入，原始依据留在本地。
 
-返修时先核结构。出图后加 `--previous 上版.json` 再跑一次，按 `transitionReview` 对照前镜转场与后镜起幅，逐处复看沿用的旧说明。
+返修时加 `--previous 上版.json`。按 `transitionReview` 复看前镜转场与后镜起幅。比较会展开 `additionalFrames` 子镜，核 `art` 或 `image` 原图、机位、文稿和 `sourceState`。转场提醒不改变主镜原著核对结果。

@@ -27,6 +27,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号批量抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
+| 技能的 `scripts/check-phrase-gaps.ts`、`check-action-timing.ts`、`screen-long-shots.ts` | 按字尾和下一字起音筛查[词内停顿](#短语连读)，按实音与画面分段核[结果首帧和长镜头](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
@@ -104,6 +105,18 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-audio-offset.ts 混音
 
 原始服务音频、归一化采用音频各留哈希，例如 `sourceAudioSha256` 与 `audioSha256`。在冻结混音中只替换对应旁白贡献，用固定增益按原有声道映射匹配，记录旁白增益和总增益。在有配乐和无配乐版本分别核窗外样本。完整补录句仍处在原字幕窗时可沿用窗口，同时刷新逐词时序。新音超窗时按实际边界重排。 [第五节句末声调案例](section05-revision-lessons.md#句末声调与最小音频修复)
 
+## 短语连读
+
+从本期稿里挑出应一口气读完的人名和后词、重复词或剪接处。按本句语气和相邻自然读法选间隔上限。下例用 120 毫秒区分第 51 节两个版本，仅作复测示例。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-phrase-gaps.ts 时间线.json 14 昴越看越怕 120
+```
+
+用配音段 `id` 查 `shots`，该段提供 `chars[{char,start,end}]` 或 `words[{char,t,end}]`，时刻单位为秒。脚本逐次匹配短语，计算下一字起音减前一字字尾，超过上限时返回 2。找不到短语、时码无效或缺字尾返回 1。仅有字首时回听实音，不能用下一字起点充当前一字字尾。跨段短语按原录音完整意群连听。
+
+复核标记处及前后句，区分实际断词、自然停顿与对齐误差。按实音重排变化段，检查字幕、画面和拟音。即使间隙符合预期，也要听清实际措辞，逐句对照显示稿。[第 51 节「昴越看越怕」](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)
+
 ## 单镜运镜试渲
 
 按本镜方案填输出画幅、帧率、帧数和相机参数。画幅边长用正偶数，帧率和帧数用正整数。`startCenter`、`endCenter` 是原图等比铺满目标画幅后，取景中心在画幅内的归一化坐标。`motionWindow` 用首帧到末帧的进度标记运动的起止，范围为 0 到 1。
@@ -134,9 +147,12 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 从仓库根目录运行。沿用本节已有时间线和画面清单，格式不同就导出所需字段。时刻为全片起点起算的秒数，帧号从 0 起，区间含首帧、不含结束帧。工具只读输入，示例中的报告请写入本次制作的新目录。
 
-1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id`、`startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。动作表用同一版的词位，避免用字幕起点替代动作触发。
+1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id`、`startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。动作表的 `id` 指触发词所在的配音段。
 2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和从段首开始的 `cuts`，每次切入记 `at` 和 `art`。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。
 3. 同图改变取景或画面叠加动效时，用实际取景、图层记录或逐帧观察得到的 `firstFrame` 代替 `art`，在 `basis` 说明依据。不可把计划帧抄成实测值。重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。有意抢先或延后时，事先按演出设计写 `offsetMs` 和 `basis`。
+4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。画面可以早于所在配音段，照实报告提前帧数。画面内有多次揭示或回切时，核清实际取景，按上面两种方法分别检查。
+
+[第 51 节屋面切点](../../../../docs/productions/chapter070/section51/retrospective.md#屋面切点)的动作表为 `[{"id":"16B","token":"裂开的屋面","result":"切到孩子身后看旧缺口","visualId":"16"}]`。在 24 fps 下，「裂」起音后的首帧是第 7008 帧。第 7007 帧仍是画面 15B，左下角已有部分缺口。这里核对的是机位切换，细节何时可见要另看原帧。
 
 [第 52 节](../../../../docs/productions/chapter070/section52/retrospective.md#动作和切点)的三个例子。回切后要等「捂」字才露出双手，同图的鞋底接触则要查裁切范围。
 
@@ -158,7 +174,7 @@ npx tsx "$tools/extract-review-frames.ts" 成片.mp4 动作检查.json 动作抽
 
 动作检查报告记录各输入文件的 SHA-256。脚本取计划时刻或之后的第一帧作为目标帧。`deltaFrames` 负为早，正为晚。发现差异时保留报告、退出码为 2，输入错误为 1。确认词位、实图和切点后再决定如何调整。报告中的 `timingMatched` 只覆盖列出的动作及其时间。渲染前查计划用图，导出后再看取景里是否已露出结果。补录或改图后重取对应范围。
 
-长镜检查先按时长列出超过 10 秒的镜头，供试渲选段。带恒定帧率视频时，每约半秒取一次画面，避开底部四分之一，按各镜变化最小的约 3 秒内相邻缩图的平均亮度差排序。暗场、局部动作可能变化很小，转场、频闪也可能掩盖停滞。小屏连播，结合台词和有意留白判断。可把两份报告中非空的 `frames` 数组合入[成片抽帧](#成片抽帧)请求，保留原有字幕和镜界检查。
+长镜检查优先按 `visualShots` 统计，未单列画面段时才用 `shots`。列出超过 10 秒的镜头，供试渲选段。带恒定帧率视频时，每约半秒取一次画面，避开底部四分之一，按各镜变化最小的约 3 秒内相邻缩图的平均亮度差排序。暗场、局部动作可能变化很小，转场、频闪也可能掩盖停滞。小屏连播，结合台词和有意留白判断。可把两份报告中非空的 `frames` 数组合入[成片抽帧](#成片抽帧)请求，保留原有字幕和镜界检查。
 
 ## 落稳后的局部比对
 

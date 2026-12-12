@@ -7,7 +7,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 type Route = {
   defaults: string[];
   docs: Array<[string, string[]]>;
-  repairDocs?: Array<[string, string[]]>;
   style?: { rows: string[]; sections: string[] };
 };
 
@@ -35,7 +34,6 @@ export const routes: Record<string, Route> = {
       ['quality-checklist.md', ['配音']],
       ['delivery-and-publishing.md', ['短样交付']],
     ],
-    repairDocs: [['execution.md', ['有限语音返修']]],
     style: { rows: ['已确认音色', '已确认RE0连读'], sections: [] },
   },
   alignment: {
@@ -66,29 +64,37 @@ export const routes: Record<string, Route> = {
   review: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
     docs: [
-      ['quality-checklist.md', ['成片终检', '音效选材与混音']],
+      ['quality-checklist.md', ['成片终检', '音效选材与混音', '交片前连看']],
       ['execution.md', ['证据复用与交接']],
     ],
   },
   covers: {
-    defaults: ['封面与简介', '封面节号'],
+    defaults: ['封面', '封面节号', 'B站文案'],
     docs: [['quality-checklist.md', ['封面与简介']]],
     style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] },
   },
   package: {
-    defaults: ['交付', '封面与简介'],
+    defaults: ['交付', '封面', 'B站文案'],
     docs: [
       ['quality-checklist.md', ['打包与交付']],
       ['delivery-and-publishing.md', ['打包']],
     ],
   },
   delivery: {
-    defaults: ['交付', '封面与简介'],
+    defaults: ['交付'],
     docs: [['delivery-and-publishing.md', ['短样交付', '上传与核验', '仅素材邮件', '完成交付']]],
   },
 };
 
 const deliveryChannels = { wormhole: '上传与核验', gmail: '仅素材邮件' } as const;
+
+// The stage and role named "sound" share the same repair scope.
+const repairTopics: Record<string, string[]> = {
+  '有限语音返修': ['voice'],
+  '画面返修': ['plan', 'storyboard', 'visuals', 'render', 'review', 'source', 'continuity', 'boards', 'hands-props', 'motion', 'cut-review'],
+  '声音与时序返修': ['voice', 'alignment', 'sound', 'render', 'review', 'dialogue', 'timing', 'cut-review'],
+  '发布与重传': ['covers', 'package', 'delivery', 'cover', 'cover-review', 'release'],
+};
 
 export const risks: Record<string, [file: string, topic: string]> = {
   scene: ['execution.md', '按需场景构建'],
@@ -117,7 +123,7 @@ const lessons: Record<string, Route> = {
   pronunciation: { defaults: ['读音'], docs: [['execution.md', ['有限语音返修']]] },
   sound: { defaults: [], docs: [['production-lessons.md', ['环境声与关键动作的瞬态']]] },
   outro: { defaults: ['片尾'], docs: [['style-reference.md', ['片尾放置与抽查']]] },
-  covers: { defaults: ['封面与简介'], docs: [['production-lessons.md', ['封面悬念与整套题字']]] },
+  covers: { defaults: ['封面', '封面节号'], docs: [['production-lessons.md', ['封面悬念与整套题字']]] },
 };
 
 const roles: Record<string, { heading: string; defaults: string[] }> = {
@@ -130,9 +136,9 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   motion: { heading: '运镜', defaults: ['运镜与视频', '字幕', '片头', '片尾'] },
   sound: { heading: '配音与混音', defaults: ['声线', '人声处理', '读音', '片头', '配乐音效'] },
   'cut-review': { heading: '成片复核', defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'] },
-  cover: { heading: '封面制作', defaults: ['封面与简介', '封面节号'] },
-  'cover-review': { heading: '封面复核', defaults: ['封面与简介', '封面节号'] },
-  release: { heading: '发布素材核对', defaults: ['交付', '封面与简介', '封面节号'] },
+  cover: { heading: '封面制作', defaults: ['封面', '封面节号'] },
+  'cover-review': { heading: '封面复核', defaults: ['封面', '封面节号'] },
+  release: { heading: '发布素材核对', defaults: ['交付', '封面', '封面节号', 'B站文案'] },
 };
 
 export function section(text: string, heading: string, includeSubsections = true) {
@@ -211,7 +217,8 @@ async function buildSelection(
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
 
-  const afterStages = [...new Set(options.after)];
+  // A prior "delivery" might only have covered the other channel.
+  const afterStages = [...new Set(options.after)].filter(prev => !options.channel || prev !== 'delivery');
   const seenDefaults = new Set<string>();
   const seenChunks = new Set<string>();
   const seenStyleRows = new Set<string>();
@@ -260,11 +267,6 @@ async function buildSelection(
       add(file, topic, section(await load(file), topic, includeSubsections));
     }
   }
-  if (options.repair && route.repairDocs) {
-    for (const [file, topics] of route.repairDocs) {
-      for (const topic of topics) add(file, topic, section(await load(file), topic));
-    }
-  }
   if (route.style) {
     const text = await load('style-reference.md');
     const pendingRows = remainingRows('style-reference.md', route.style.rows, seenStyleRows);
@@ -284,16 +286,19 @@ async function buildSelection(
     add(file, topic, section(text, topic));
   }
   if (options.repair) {
-    for (const topic of ['变更影响', '证据复用与交接']) {
-      add('execution.md', topic, section(await load('execution.md'), topic));
+    const topics = Object.keys(repairTopics).filter(topic => repairTopics[topic]!.includes(stage));
+    const execution = await load('execution.md');
+    for (const topic of ['变更影响', ...topics, '证据复用与交接']) {
+      add('execution.md', topic, section(execution, topic));
     }
   }
   const heading = { stage: '当前阶段', lesson: '制作心得', role: '制作分工', risk: '风险说明' }[options.mode ?? 'stage'];
   const selection = options.channel ? `${stage} / ${options.channel}` : stage;
   const skipNotice = skipped.size
-    ? `已跳过前序阶段（${afterStages.join(', ')}）的基础规格行或章节：${[...skipped].join('、')}。\n\n`
+    ? `已跳过前序阶段（${afterStages.join(', ')}）的基础规格行或章节，共 ${skipped.size} 项。明细见 --stats。\n\n`
     : '';
-  const body = chunks.map(c => `来源：references/${c.file} · ${c.topic}\n\n${c.text}`).join('\n\n');
+  const body = chunks.map((c, i) => chunks[i - 1]?.file === c.file ? c.text :
+    `摘自 references/${c.file}\n\n${c.text}`).join('\n\n');
   const text = `# ${heading}：${selection}\n\n原著、原画和批准记录仍按当前阶段检查。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
   return {
     stage,

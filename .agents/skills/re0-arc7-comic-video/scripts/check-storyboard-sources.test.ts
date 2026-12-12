@@ -31,7 +31,51 @@ async function fixture() {
 }
 test('compatible source/shot fields validate without claiming semantic correctness', async () => {
   const f = await fixture(), result = await f.check(); assert.equal(result.valid, true); assert.equal(result.semanticReview, 'not-automated');
+  assert.equal('continuityReview' in result, false);
   assert.equal(f.board.shots[0].sourceNotes, 'Existing notes retained');
+});
+
+test('tracks preserve offscreen positions across subshots and flag the next visible comparison', async () => {
+  const { board, check } = await fixture();
+  const keys = ['昴', '屋面', '持管手'];
+  Object.assign(board, { visualDesign: { continuityTracks: keys.map(key => ({ key, from: '01', to: '02' })) } });
+  const initial = { 昴: '左侧原瓦列', 屋面: '完整', 持管手: '右手' };
+  const cut = { id: '01B', sourceState: {
+    昴: { value: initial.昴, hiddenBy: '画幅只含右坡' },
+    屋面: { value: '右侧缺口', reason: '落脚处下沉崩开' }, 持管手: '右手',
+  } };
+  Object.assign(board.shots[0], { sourceState: initial, additionalFrames: [cut] });
+  const end = { ...initial, 屋面: cut.sourceState.屋面.value };
+  Object.assign(board.shots[1], { sourceState: end });
+  const pass = await check();
+  assert.equal(pass.valid, true);
+  assert.deepEqual(pass.continuityReview, [
+    { key: '昴', from: '01', to: '02', reason: '重新入画，复看上次可见的位置和状态' },
+    { key: '屋面', from: '01', to: '01B', reason: '落脚处下沉崩开' },
+  ]);
+  Object.assign(end, { 昴: '右侧', 屋面: '完整', 持管手: '左手' });
+  const drift = await check();
+  assert.equal(drift.valid, false);
+  assert.deepEqual(drift.issues.map(i => i.scope), keys.map(k => 'shot:02:sourceState.' + k));
+  assert.ok(drift.issues.every(i => i.message.includes('reason')));
+});
+
+test('a declared continuity interval cannot skip a subshot or silently use the wrong boundaries', async () => {
+  const { board, check } = await fixture();
+  const interval = { key: '路伊', from: '01', to: '02' };
+  Object.assign(board, { visualDesign: { continuityTracks: [interval] } });
+  for (const shot of board.shots) Object.assign(shot, { sourceState: { 路伊: '左侧' } });
+  const cut = { id: '01B', sourceState: {} };
+  Object.assign(board.shots[0], { additionalFrames: [cut] });
+  assert.equal((await check()).issues[0].scope, 'shot:01B:sourceState.路伊');
+  Object.assign(cut.sourceState, { 路伊: { value: '左侧', hiddenBy: ' ' } });
+  assert.equal((await check()).valid, false);
+  for (const to of ['01', '03']) {
+    Object.assign(interval, { from: '02', to });
+    assert.match((await check()).issues[0].message, /起止镜号/);
+  }
+  interval.key = '';
+  assert.equal((await check()).issues[0].scope, 'visualDesign.continuityTracks');
 });
 test('source drift, incorrect quotes and wrong line ranges are rejected', async () => {
   const f = await fixture(); await writeFile(path.join(f.root, 'novel.md'), 'Changed event.\nSecond event.\n');
@@ -117,4 +161,52 @@ test('compare changed neighbors by ID through inserts, removals and reordering',
   const overwritten = await compare([a, { ...b, artSha256: textHash('previous image') }]);
   assert.deepEqual(overwritten[0].reasons, ['02 原画与记录的哈希不符']);
   await assert.rejects(compare([a, a]), /Duplicate shot ID/);
+});
+test('same-name image edits prompt review of actual cuts through additional frames', async () => {
+  const { root, board, file } = await fixture();
+  const previous = path.join(root, 'v1/storyboard.json');
+  await mkdir(path.dirname(previous));
+  Object.assign(board.shots[0], {
+    transition: '切到踏瓦。', additionalFrames: [{ id: '01B', image: '01b.png', cue: '跟到落地。' }],
+  });
+  Object.assign(board.shots[1], {
+    image: '02.png', additionalFrames: [{ id: '02B', image: '02b.png', page: { cut: '切到反应。' } }, { id: '02C' }],
+  });
+  for (const json of [previous, file]) {
+    await writeFile(json, JSON.stringify(board));
+    for (const name of ['01b.png', '02.png', '02b.png']) await writeFile(path.join(path.dirname(json), name), name);
+  }
+  const compare = () => checkStoryboardSources(file, root, previous);
+  assert.deepEqual((await compare()).transitionReview, []);
+  for (const name of ['01b.png', '02.png', '02b.png']) await writeFile(path.join(root, name), 'revised ' + name);
+  const { valid, shotsChecked, transitionReview } = await compare();
+  assert.equal(valid, true);
+  assert.equal(shotsChecked, 2);
+  assert.deepEqual(transitionReview!.map(c => [c.from, c.to, c.transition, c.reasons]), [
+    ['01', '01B', '切到踏瓦。', ['01B 原画变化']],
+    ['01B', '02', '跟到落地。', ['01B 原画变化', '02 原画变化']],
+    ['02', '02B', null, ['02 原画变化', '02B 原画变化']],
+    ['02B', '02C', '切到反应。', ['02B 原画变化']],
+  ]);
+});
+test('state, camera and outgoing cue edits survive subshot matching without flagging reordered object keys', async () => {
+  const { root, board, file } = await fixture(), previous = path.join(root, 'prior.json');
+  const frame = { id: '01B', sourceState: { place: '左侧', roof: '完整' }, camera: '全景', cue: '切近景。' };
+  Object.assign(board.shots[0], { additionalFrames: [frame] });
+  await writeFile(previous, JSON.stringify(board));
+  async function compare() {
+    await writeFile(file, JSON.stringify(board));
+    return (await checkStoryboardSources(file, root, previous)).transitionReview!;
+  }
+  frame.sourceState = { roof: '完整', place: '左侧' };
+  assert.deepEqual(await compare(), []);
+  frame.sourceState.roof = '受损';
+  frame.camera = '反打';
+  frame.cue = '切回原位。';
+  const cuts = await compare();
+  assert.deepEqual(cuts[0].reasons, ['01B 动作或运镜说明变化', '01B 场景或人物状态记录变化']);
+  assert.deepEqual(cuts[1].reasons, [...cuts[0].reasons, '转场文字变化']);
+  assert.equal(cuts[1].previousTransition, '切近景。');
+  frame.id = '02';
+  await assert.rejects(compare(), /Duplicate shot ID/);
 });

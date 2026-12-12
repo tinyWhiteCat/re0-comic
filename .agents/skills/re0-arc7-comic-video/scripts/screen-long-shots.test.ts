@@ -27,6 +27,16 @@ test('uses the half-open range and strictly more than ten seconds', async contex
   assert.equal('frames' in report, false);
 });
 
+test('a visual hold spans two shorter voice segments and uses the visual boundaries', async context => {
+  const { timeline } = await fixture(context);
+  const shots = [{ id: '15B', startFrame: 6624, endFrame: 6809 }, { id: '16', startFrame: 6809, endFrame: 7004 }];
+  const visualShots = [{ id: '15B', startFrame: 6624, endFrame: 7008 }];
+  await writeFile(timeline, JSON.stringify({ fps: 24, shots, visualShots }));
+  assert.deepEqual((await screenLongShots(timeline)).shots, [{ ...visualShots[0], seconds: 16 }]);
+  await writeFile(timeline, JSON.stringify({ fps: 24, shots, visualShots: [] }));
+  await assert.rejects(screenLongShots(timeline), /visualShots/);
+});
+
 test('rejects overlapping, empty, duplicate or out-of-range shots', async context => {
   const { timeline } = await fixture(context);
   for (const [id, startFrame, endFrame] of [['02', 10, 40], ['02', 20, 20], ['01', 20, 40], ['02', 20, 41]]) {

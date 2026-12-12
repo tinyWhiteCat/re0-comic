@@ -51,6 +51,35 @@ test('repeated words, manual crop evidence, intended delay and exact frame at no
   assert.throws(() => checkActionTiming(clip, [{ ...second, occurrence: 3 }]), /找不到/);
 });
 
+test('section 51 binds the spoken trigger in 16B to the independent roof cut in 16', () => {
+  const shots = [{ id: '16B', startFrame: 7004, endFrame: 7095,
+    chars: [{ char: '裂', start: 291.9803333333333 }, { char: '开', start: 292.1653333333333 }] }];
+  const cut = { id: '16B', token: '裂开', result: '切到孩子身后看旧缺口', visualId: '16' };
+  const check = (startFrame: number) => checkActionTiming({ fps: 24, shots, visualShots: [
+    { id: '15B', startFrame: 6624, endFrame: startFrame }, { id: '16', startFrame, endFrame: 7033 },
+  ] }, [cut]);
+  assert.equal(check(7008).timingMatched, true);
+  assert.equal(check(7004).checks[0].deltaFrames, -4);
+  const premature = check(6809);
+  assert.equal(premature.checks[0].deltaFrames, -199);
+  for (const n of [6808, 6809, 6810, 7007, 7008]) assert.ok(premature.frames.some(f => f.frame === n));
+  const { visualId, ...manual } = cut;
+  assert.equal(checkActionTiming({ fps: 24, shots }, [{ ...manual, firstFrame: 7008, basis: '实看切入帧' }]).timingMatched, true);
+});
+
+test('independent cuts need unique, ordered visuals and unambiguous word times', () => {
+  const visual = { id: '22', startFrame: 8317, endFrame: 8812 };
+  const cut = { id: '22B', token: '捂着', visualId: '22', result: '捂眼' };
+  const clip = { ...timing, visualShots: [visual] };
+  assert.throws(() => checkActionTiming(timing, [cut]), /visualShots/);
+  assert.throws(() => checkActionTiming(clip, [{ ...cut, visualId: '23' }]), /找不到/);
+  assert.throws(() => checkActionTiming(clip, [{ ...cut, art: '22' }]), /选一项/);
+  assert.throws(() => checkActionTiming({ ...clip, shots: [{ ...shot, chars: [] }] }, [cut]), /一套/);
+  assert.throws(() => checkActionTiming({ ...clip, visualShots: [visual, visual] }, [cut]), /重复/);
+  assert.throws(() => checkActionTiming({ ...clip, visualShots: [visual, { ...visual, id: '23' }] }, [cut]), /重叠/);
+  assert.throws(() => checkActionTiming({ ...clip, frames: 8812, visualShots: [{ ...visual, endFrame: 8813 }] }, [cut]), /越界/);
+});
+
 test('invalid bindings and incomplete or ambiguous visual inputs cannot produce a pass', () => {
   assert.throws(() => checkActionTiming(timing, [], visuals));
   assert.throws(() => checkActionTiming(timing, [{ ...action, token: '不存在' }], visuals), /找不到/);

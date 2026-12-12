@@ -8,11 +8,11 @@ const exec = promisify(execFile);
 const pixels = 96 * 40;
 const maxBuffer = 64 * 1024 * 1024;
 type Shot = { id: string; startFrame: number; endFrame: number };
-type Timeline = { fps: number; frames?: number; shots: Shot[] };
+type Timeline = { fps: number; frames?: number; shots: Shot[]; visualShots?: Shot[] };
 
 function longShots({ fps, frames, shots }: Timeline) {
   if (!Number.isFinite(fps) || fps < 2 || !Array.isArray(shots) || !shots.length) {
-    throw Error('时间线需有至少 2 fps 的恒定帧率和非空 shots。');
+    throw Error('时间线需有至少 2 fps 的恒定帧率和非空画面段（优先用 visualShots，未提供时用 shots）。');
   }
   if (frames !== undefined && (!Number.isSafeInteger(frames) || frames <= 0)) throw Error('总帧数无效。');
   let previousEnd = 0;
@@ -74,7 +74,8 @@ function measure(shot: Shot, data: Buffer, step: number, span: number) {
 }
 
 export async function screenLongShots(timelineFile: string, video?: string) {
-  const timeline: Timeline = JSON.parse(await readFile(timelineFile, 'utf8'));
+  const input: Timeline = JSON.parse(await readFile(timelineFile, 'utf8'));
+  const timeline = { ...input, shots: input.visualShots === undefined ? input.shots : input.visualShots };
   const candidates = longShots(timeline);
   const { fps } = timeline;
   if (!video || !candidates.length) return { fps, shots: candidates, note: '仅按时长列出超过 10 秒的镜头。' };
@@ -92,7 +93,7 @@ export async function screenLongShots(timelineFile: string, video?: string) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || !args.length || args.length > 2) {
-    console.log('用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-long-shots.ts 时间线.json [恒定帧率视频.mp4]\n镜头起止帧为全局零起帧号，含 startFrame，不含 endFrame。视频模式输出可直接交给 extract-review-frames.ts。');
+    console.log('用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-long-shots.ts 时间线.json [恒定帧率视频.mp4]\n优先用 visualShots，未提供时用 shots。镜头起止帧为全局零起帧号，含 startFrame，不含 endFrame。视频模式输出可直接交给 extract-review-frames.ts。');
     if (!args.includes('--help')) process.exitCode = 1;
   } else {
     screenLongShots(args[0], args[1]).then(report => console.log(JSON.stringify(report, null, 2)))
