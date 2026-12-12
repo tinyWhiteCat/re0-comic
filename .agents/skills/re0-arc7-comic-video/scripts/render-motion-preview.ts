@@ -81,6 +81,23 @@ function parsePreview(raw: unknown): Preview {
   };
 }
 
+export function assertPreviewDuration(
+  video: { time_base?: string; duration_ts?: number }, { frames, fps }: Pick<Preview, 'frames' | 'fps'>,
+) {
+  const units = /^([1-9]\d*)\/([1-9]\d*)$/.exec(video.time_base ?? '');
+  const ticks = video.duration_ts;
+  if (!units || !isPositiveInt(ticks) || !Number.isSafeInteger(ticks)) {
+    throw new Error('样片视频轨的时间基或时长无效。');
+  }
+  // Compare duration_ts × time_base with frames / fps, allowing half a tick for rounding.
+  const tick = BigInt(units[1]) * BigInt(fps);
+  const delta = BigInt(ticks) * tick - BigInt(frames) * BigInt(units[2]);
+  if (2n * delta > tick || 2n * delta < -tick) {
+    const seconds = ticks * Number(units[1]) / Number(units[2]);
+    throw new Error(`样片视频轨时长为 ${seconds} 秒，计划为 ${frames / fps} 秒。`);
+  }
+}
+
 export async function renderMotionPreview(imageFile: string, cameraFile: string, outputFile: string) {
   const output = path.resolve(outputFile);
   if (path.extname(output).toLowerCase() !== '.mp4') throw new Error('输出路径须使用 .mp4 扩展名。');
@@ -130,7 +147,7 @@ export async function renderMotionPreview(imageFile: string, cameraFile: string,
     ]);
     const { stdout } = await run('ffprobe', [
       '-v', 'error', '-count_frames', '-show_entries',
-      'stream=codec_type,codec_name,width,height,pix_fmt,sample_aspect_ratio,avg_frame_rate,nb_read_frames',
+      'stream=codec_type,codec_name,width,height,pix_fmt,sample_aspect_ratio,avg_frame_rate,nb_read_frames,time_base,duration_ts',
       '-of', 'json', candidate,
     ]);
     const { streams } = JSON.parse(stdout);
@@ -140,6 +157,7 @@ export async function renderMotionPreview(imageFile: string, cameraFile: string,
       || video.pix_fmt !== 'yuv420p' || video.avg_frame_rate !== `${fps}/1` || Number(video.nb_read_frames) !== frames) {
       throw new Error('样片实际轨道、画幅、帧率或解码帧数与计划不符。');
     }
+    assertPreviewDuration(video, plan);
 
     // The temporary file is on the same filesystem. A concurrent writer cannot be overwritten.
     await link(candidate, output);

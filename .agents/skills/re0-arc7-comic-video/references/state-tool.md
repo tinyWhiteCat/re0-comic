@@ -4,7 +4,9 @@
 
 ## 一份状态与明确依赖
 
-续做先查采用指针中的 `productionState`，未登记时在本节制作目录找 `production-state.json`。历史节缺记录时，按[采用证据](execution.md#证据复用与交接)恢复。仅需新建状态时，才在仓库根目录运行 `init`。
+按本轮范围查制作目录中的采用指针。分镜查 `current-storyboard.json`，成片查 `current-video.json`，封面查 `current-covers.json`，发布包查 `current-materials.json`。指针缺失或落后于本轮修改时，按[采用证据](execution.md#证据复用与交接)追溯清单、批准、文件哈希和回执。仅有候选文件不足以判定采用。
+
+沿指针的 `productionState` 找状态文件，未登记时查本节的 `production-state.json`。历史节只补有证据的阶段。需要新建状态时才在仓库根目录运行 `init`。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
@@ -16,7 +18,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 ## 执行与证据
 
-先运行 `check <状态文件> <目标阶段>`。冻结有效就沿用，失效时按报告找出变化的前置阶段、文件或命令。完整 `delivery` 依赖 `package`，后者依赖 `review` 和 `covers`。只交视频、只修封面等单项任务可用对应指针及回执记录。
+先运行 `check <状态文件> <目标阶段>`。它列出阶段、有效性和失效原因。已登记的依赖及证据仍匹配时可沿用，用户确认范围另查原记录。失效时按报告找出变化的前置阶段、文件或命令。
+
+完整 `delivery` 依赖 `package`，后者依赖 `review` 和 `covers`。只送审分镜、交视频或修封面时，按[本轮范围](delivery-and-publishing.md#交付范围与取件)用对应指针及回执记录。
 
 `run` 先验前置文件和证据，跳过已有效冻结的目标。它只运行已配置的命令，缺少脚本时不会自动生成。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 

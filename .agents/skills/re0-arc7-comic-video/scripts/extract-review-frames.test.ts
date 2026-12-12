@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
-import { extractReviewFrames } from './extract-review-frames.js';
+import { extractReviewFrames, frameAtTime } from './extract-review-frames.js';
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL('./extract-review-frames.ts', import.meta.url));
@@ -57,8 +57,42 @@ test('CLI extracts ordered frames, combines uses, and verifies presentation PTS 
   assert.deepEqual(PNG.sync.read(actual).data, expectedPixels.data);
 });
 
+test('time cues use the displayed VFR frame from the first PTS and merge adjacent uses', async context => {
+  const { video, requests, output } = await fixture(context);
+  await writeFile(requests, JSON.stringify({ frames: [
+    { timeMs: 0, purpose: '开场' },
+    { frame: 12, purpose: '主体' },
+    { timeMs: 500, purpose: '起跳' },
+    { timeMs: 583, purpose: '落地' }, // Frame 13 starts at 583⅓ ms.
+    { timeMs: 583, purpose: '落地' },
+    { timeMs: 950, purpose: '片尾' },
+  ] }));
+  const { frames } = await extractReviewFrames(video, requests, output);
+  assert.deepEqual(frames.map(({ frame, purposes }) => [frame, purposes]), [
+    [0, ['开场（0 ms，当帧）']], [1, ['开场（0 ms，后一帧）']],
+    [11, ['起跳（500 ms，前一帧）', '落地（583 ms，前一帧）']],
+    [12, ['主体', '起跳（500 ms，当帧）', '落地（583 ms，当帧）']],
+    [13, ['起跳（500 ms，后一帧）', '落地（583 ms，后一帧）']],
+    [16, ['片尾（950 ms，前一帧）']], [17, ['片尾（950 ms，当帧）']],
+  ]);
+});
+
+test('the last frame ends exclusively, with no assumed duration when missing', () => {
+  const at = (ms: number, duration?: number) => frameAtTime(ms, [-2, -1, 0], [1n, 4n], duration);
+  assert.equal(at(500), 2);
+  assert.throws(() => at(501), /越界/);
+  assert.equal(at(749, 1), 2);
+  assert.throws(() => at(750, 1), /越界/);
+});
+
 test('rejects invalid or out-of-range frame requests without creating official output', async context => {
   const { video, requests, output } = await fixture(context);
+  for (const item of [{ frame: 0, timeMs: 0 }, { timeMs: -1 }, { timeMs: 1.5 }, { timeMs: 2 ** 53 }, { timeMs: 0, purpose: ' ' }]) {
+    await writeFile(requests, JSON.stringify({ frames: [{ purpose: '切点', ...item }] }));
+    await assert.rejects(extractReviewFrames(video, requests, output), /timeMs/);
+  }
+  await writeFile(requests, JSON.stringify({ frames: [{ timeMs: 1001, purpose: '超时' }] }));
+  await assert.rejects(extractReviewFrames(video, requests, output), /请求时刻 1001 ms 越界/);
   await writeFile(requests, JSON.stringify({ frames: [{ frame: 1.5, purpose: '舍入会取错帧' }] }));
   await assert.rejects(extractReviewFrames(video, requests, output), /零起整数/);
   await writeFile(requests, JSON.stringify({ frames: [{ frame: 18, purpose: '超出末帧' }] }));

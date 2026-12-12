@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
-type FrameRequest = { frame: number; purpose: string };
+type FrameRequest = { purpose: string } & ({ frame: number } | { timeMs: number });
 function parseFrameRequests(raw: unknown): FrameRequest[] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
   const items = (raw as { frames?: unknown }).frames;
@@ -15,17 +15,22 @@ function parseFrameRequests(raw: unknown): FrameRequest[] {
   const parsed: FrameRequest[] = [];
   for (const item of items) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
-    const { frame, purpose } = item as { frame?: unknown; purpose?: unknown };
-    if (typeof frame !== 'number' || !Number.isInteger(frame) || frame < 0) return [];
+    const { frame, timeMs, purpose } = item as Record<string, unknown>;
     if (typeof purpose !== 'string' || !purpose.trim()) return [];
-    parsed.push({ frame, purpose: purpose.trim() });
+    if (timeMs === undefined && typeof frame === 'number' && Number.isInteger(frame) && frame >= 0) {
+      parsed.push({ frame, purpose: purpose.trim() });
+    } else if (frame === undefined && typeof timeMs === 'number' && Number.isSafeInteger(timeMs) && timeMs >= 0) {
+      parsed.push({ timeMs, purpose: purpose.trim() });
+    } else return [];
   }
   return parsed;
 }
 const usage = `用法
   npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts 成片.mp4 帧请求.json 新输出目录
 
-帧请求格式为 {"frames":[{"frame":0,"purpose":"片头首帧"}]}。frame 是从 0 开始的显示帧号。
+帧请求示例 {"frames":[{"frame":0,"purpose":"片头首帧"},{"timeMs":428025,"purpose":"黑影吞下天守阁"}]}。
+每项只填 frame 或 timeMs。frame 是从 0 开始的显示帧号。timeMs 是从首帧算起的非负整数毫秒，
+会提取该时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
 生成编号 PNG、manifest.json 和 decoder.log。manifest 记录输入哈希、源 PTS 和输出哈希。`;
 
@@ -46,22 +51,40 @@ function fraction(timeBase: string): [bigint, bigint] {
 async function readSourceTimestamps(video: string) {
   const { stdout } = await exec('ffprobe', [
     '-v', 'error', '-select_streams', 'V:0', '-show_packets', '-show_streams',
-    '-show_entries', 'packet=pts,flags:stream=index,time_base', '-of', 'json', video,
+    '-show_entries', 'packet=pts,duration,flags:stream=index,time_base', '-of', 'json', video,
   ], { maxBuffer });
   const probe = JSON.parse(stdout) as {
     streams?: { index: number; time_base: string }[];
-    packets?: { pts?: number; flags?: string }[];
+    packets?: { pts?: number; duration?: number; flags?: string }[];
   };
   const stream = probe.streams?.[0];
   if (!stream) throw Error('FFprobe 未找到视频流。');
-  const sourcePts = (probe.packets ?? []).filter(packet => !packet.flags?.includes('D')).map(({ pts }) => {
+  const packets = (probe.packets ?? []).filter(packet => !packet.flags?.includes('D'));
+  const sourcePts = packets.map(({ pts }) => {
     if (pts === undefined || !Number.isSafeInteger(pts)) throw Error('视频包缺少可精确读取的源 PTS。');
     return pts;
   }).sort((a, b) => a - b);
   if (!sourcePts.length || sourcePts.some((pts, index) => index > 0 && pts === sourcePts[index - 1])) {
     throw Error('无法从 FFprobe 取得唯一的显示帧 PTS。');
   }
-  return { stream, sourcePts, timeBase: fraction(stream.time_base) };
+  const lastDuration = packets.find(packet => packet.pts === sourcePts.at(-1))?.duration;
+  return { stream, sourcePts, lastDuration, timeBase: fraction(stream.time_base) };
+}
+
+export function frameAtTime(timeMs: number, sourcePts: readonly number[], timeBase: [bigint, bigint], lastDuration = 0) {
+  // Compare in a common integer unit, including for sub-millisecond VFR boundaries.
+  const scale = timeBase[0] * 1000n;
+  const target = BigInt(sourcePts[0]) * scale + BigInt(timeMs) * timeBase[1];
+  const last = BigInt(sourcePts.at(-1)!) * scale;
+  const duration = Number.isSafeInteger(lastDuration) && lastDuration > 0 ? BigInt(lastDuration) * scale : 0n;
+  if (duration ? target >= last + duration : target > last) throw Error(`请求时刻 ${timeMs} ms 越界。`);
+  let low = 0, high = sourcePts.length;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (BigInt(sourcePts[mid]) * scale <= target) low = mid;
+    else high = mid;
+  }
+  return low;
 }
 
 function selectExpression(frames: readonly number[], start = 0, end = frames.length): string {
@@ -85,17 +108,29 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
   const parsedFrames = parseFrameRequests(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsedFrames.length) throw Error('帧请求须包含非空 frames 数组，每项都要有零起整数 frame 和用途 purpose。');
+  if (!parsedFrames.length) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，并在零起整数 frame 和非负安全整数 timeMs 中任选一项。');
+  const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
+    sha256(video), readSourceTimestamps(video),
+  ]);
   const groups = new Map<number, Set<string>>();
-  for (const { frame, purpose } of parsedFrames) {
+  function add(frame: number, purpose: string) {
     const purposes = groups.get(frame) ?? new Set<string>();
     purposes.add(purpose);
     groups.set(frame, purposes);
   }
+  for (const request of parsedFrames) {
+    if ('frame' in request) {
+      add(request.frame, request.purpose);
+      continue;
+    }
+    const { timeMs, purpose } = request;
+    const frame = frameAtTime(timeMs, sourcePts, timeBase, lastDuration);
+    for (const [index, label] of ['前一帧', '当帧', '后一帧'].entries()) {
+      const n = frame + index - 1;
+      if (n >= 0 && n < sourcePts.length) add(n, `${purpose}（${timeMs} ms，${label}）`);
+    }
+  }
   const requested = Array.from(groups.keys()).sort((a, b) => a - b);
-  const [sourceHash, { stream, sourcePts, timeBase }] = await Promise.all([
-    sha256(video), readSourceTimestamps(video),
-  ]);
   if (requested.at(-1)! >= sourcePts.length) {
     throw Error(`请求帧 ${requested.at(-1)} 越界，视频帧号范围是 0 至 ${sourcePts.length - 1}。`);
   }

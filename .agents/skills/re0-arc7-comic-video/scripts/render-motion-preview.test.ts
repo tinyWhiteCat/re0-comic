@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
 import { subpixelCameraFilter } from '../../../../scripts/lib/subpixel-camera.js';
-import { renderMotionPreview } from './render-motion-preview.js';
+import { assertPreviewDuration, renderMotionPreview } from './render-motion-preview.js';
 
 const run = promisify(execFile);
 const width = 160;
@@ -30,6 +30,21 @@ async function fixture(context: TestContext) {
   const output = path.join(directory, 'motion preview.mp4');
   return { image, camera, output };
 }
+
+test('checks a 180-frame plan against the measured video track duration', () => {
+  const plan = { frames: 180, fps: 24 };
+  assertPreviewDuration({ time_base: '1/12288', duration_ts: 92160 }, plan);
+  assert.throws(() => assertPreviewDuration({ time_base: '1/12800', duration_ts: 95232 }, plan), /7\.44 秒.*7\.5 秒/);
+  assert.throws(() => assertPreviewDuration({ time_base: '1/12288', duration_ts: 92160 + 512 }, plan), /视频轨时长/);
+});
+
+test('allows only rounding to the nearest video tick and requires a measured duration', () => {
+  const plan = { frames: 1, fps: 24 };
+  assertPreviewDuration({ time_base: '1/1000', duration_ts: 42 }, plan);
+  assert.throws(() => assertPreviewDuration({ time_base: '1/1000', duration_ts: 41 }, plan), /视频轨时长/);
+  assert.throws(() => assertPreviewDuration({ time_base: '1/1000' }, plan), /时长无效/);
+  assert.throws(() => assertPreviewDuration({ time_base: '1/0', duration_ts: 42 }, plan), /时间基/);
+});
 
 test('moves a visible landmark and retains sampled details at all clamped source edges', async context => {
   const { image, camera, output } = await fixture(context);

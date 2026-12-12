@@ -10,6 +10,21 @@ type Route = {
   style?: { rows: string[]; sections: string[] };
 };
 
+const commonRepairTopics = ['变更影响', '证据复用与交接'] as const;
+const deliveryChannels = { wormhole: '上传与核验', gmail: '仅素材邮件' } as const;
+// A prior delivery read may have been limited to one channel. Only these rules
+// are guaranteed to have been read in every mode, including a partial handoff.
+const deliveryBase: Route = {
+  defaults: ['交付'],
+  docs: [['delivery-and-publishing.md', ['交付范围与取件']]],
+};
+function deliveryRoute(procedures: string[]): Route {
+  return {
+    ...deliveryBase,
+    docs: [...deliveryBase.docs, ['delivery-and-publishing.md', [...procedures, '完成交付']]],
+  };
+}
+
 export const routes: Record<string, Route> = {
   plan: {
     defaults: ['图稿与故事', '审稿', '配乐音效'],
@@ -29,7 +44,7 @@ export const routes: Record<string, Route> = {
     style: { rows: ['日常/回忆彩图', '对话/人物关系彩图', '动作/冲击彩图'], sections: ['彩图：动画插画质感与可读的动作'] },
   },
   voice: {
-    defaults: ['声线', '人声处理', '读音', '片头'],
+    defaults: ['声线', '人声处理', '读音', '片头', '补录'],
     docs: [
       ['quality-checklist.md', ['配音']],
       ['delivery-and-publishing.md', ['短样交付']],
@@ -46,7 +61,7 @@ export const routes: Record<string, Route> = {
       ['quality-checklist.md', ['画面与动效']],
       ['execution.md', ['外部模型与成片来源']],
     ],
-    style: { rows: ['字幕与片头片尾实现'], sections: ['运镜、字幕与片头片尾', '片尾放置与抽查'] },
+    style: { rows: [], sections: ['运镜、字幕与片头片尾', '片尾放置与抽查'] },
   },
   sound: {
     defaults: ['配乐音效', '人声处理'],
@@ -74,19 +89,15 @@ export const routes: Record<string, Route> = {
     style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] },
   },
   package: {
-    defaults: ['交付', '封面', 'B站文案'],
+    defaults: [...deliveryBase.defaults, '封面', 'B站文案'],
     docs: [
-      ['quality-checklist.md', ['打包与交付']],
+      ...deliveryBase.docs,
       ['delivery-and-publishing.md', ['打包']],
+      ['quality-checklist.md', ['打包与交付']],
     ],
   },
-  delivery: {
-    defaults: ['交付'],
-    docs: [['delivery-and-publishing.md', ['短样交付', '上传与核验', '仅素材邮件', '完成交付']]],
-  },
+  delivery: deliveryRoute(['短样交付', ...Object.values(deliveryChannels)]),
 };
-
-const deliveryChannels = { wormhole: '上传与核验', gmail: '仅素材邮件' } as const;
 
 // The stage and role named "sound" share the same repair scope.
 const repairTopics: Record<string, string[]> = {
@@ -109,6 +120,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   action: ['production-lessons.md', '连续动作与人物轮廓'],
   motion: ['production-pipeline.md', '单镜运镜试渲'],
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
+  titles: ['production-pipeline.md', '片头片尾图层核对'],
   effects: ['production-lessons.md', '局部动效短样'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
@@ -120,7 +132,7 @@ const lessons: Record<string, Route> = {
   motion: { defaults: [], docs: [['production-lessons.md', ['运镜与表情']]] },
   'image-quality': { defaults: [], docs: [['production-lessons.md', ['画面模糊与压缩块']]] },
   effects: { defaults: [], docs: [['production-lessons.md', ['局部动效短样']]] },
-  pronunciation: { defaults: ['读音'], docs: [['execution.md', ['有限语音返修']]] },
+  pronunciation: { defaults: ['读音', '补录'], docs: [['execution.md', ['有限语音返修']]] },
   sound: { defaults: [], docs: [['production-lessons.md', ['环境声与关键动作的瞬态']]] },
   outro: { defaults: ['片尾'], docs: [['style-reference.md', ['片尾放置与抽查']]] },
   covers: { defaults: ['封面', '封面节号'], docs: [['production-lessons.md', ['封面悬念与整套题字']]] },
@@ -134,7 +146,7 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   'hands-props': { heading: '手势与持物', defaults: ['图稿与故事', '字幕'] },
   timing: { heading: '动作与实音', defaults: ['字幕', '读音', '运镜与视频'] },
   motion: { heading: '运镜', defaults: ['运镜与视频', '字幕', '片头', '片尾'] },
-  sound: { heading: '配音与混音', defaults: ['声线', '人声处理', '读音', '片头', '配乐音效'] },
+  sound: { heading: '配音与混音', defaults: ['声线', '人声处理', '读音', '片头', '配乐音效', '补录'] },
   'cut-review': { heading: '成片复核', defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'] },
   cover: { heading: '封面制作', defaults: ['封面', '封面节号'] },
   'cover-review': { heading: '封面复核', defaults: ['封面', '封面节号'] },
@@ -183,9 +195,7 @@ export async function buildContext(stage: string, options: ContextOptions = {}) 
       throw Error(`Unknown delivery channel: ${options.channel}. Choose wormhole or gmail.`);
     }
     const procedure = deliveryChannels[options.channel as keyof typeof deliveryChannels];
-    return buildSelection(stage, {
-      defaults: ['交付'], docs: [['delivery-and-publishing.md', [procedure, '完成交付']]],
-    }, options);
+    return buildSelection(stage, deliveryRoute([procedure]), options);
   }
   return buildSelection(stage, routes[stage]!, options);
 }
@@ -217,14 +227,17 @@ async function buildSelection(
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
 
-  // A prior "delivery" might only have covered the other channel.
-  const afterStages = [...new Set(options.after)].filter(prev => !options.channel || prev !== 'delivery');
+  const afterStages = [...new Set(options.after)];
   const seenDefaults = new Set<string>();
   const seenChunks = new Set<string>();
   const seenStyleRows = new Set<string>();
   for (const prev of afterStages) {
+    if (prev === 'repair') {
+      for (const topic of commonRepairTopics) seenChunks.add(`execution.md::${topic}`);
+      continue;
+    }
     if (!Object.hasOwn(routes, prev)) throw Error(`Unknown previous stage in --after: ${prev}`);
-    const prevRoute = routes[prev]!;
+    const prevRoute = prev === 'delivery' ? deliveryBase : routes[prev]!;
     for (const d of prevRoute.defaults) seenDefaults.add(d);
     for (const [file, topics] of prevRoute.docs) {
       for (const topic of topics) seenChunks.add(`${file}::${topic}`);
@@ -255,7 +268,9 @@ async function buildSelection(
     skipped.add(`${file} · 表格行「${item}」`);
     return false;
   });
-  const pendingDefaults = remainingRows('production-defaults.md', route.defaults, seenDefaults);
+  const defaults = options.repair && stage === 'sound' && !options.mode
+    ? [...route.defaults, '补录'] : route.defaults;
+  const pendingDefaults = remainingRows('production-defaults.md', defaults, seenDefaults);
   if (pendingDefaults.length) {
     const label = options.mode === 'lesson' ? '适用规格' : options.mode === 'role' ? '本岗规格' : '本阶段规格';
     add('production-defaults.md', label, tableRows(await load('production-defaults.md'), pendingDefaults));
@@ -288,7 +303,7 @@ async function buildSelection(
   if (options.repair) {
     const topics = Object.keys(repairTopics).filter(topic => repairTopics[topic]!.includes(stage));
     const execution = await load('execution.md');
-    for (const topic of ['变更影响', ...topics, '证据复用与交接']) {
+    for (const topic of [commonRepairTopics[0], ...topics, commonRepairTopics[1]]) {
       add('execution.md', topic, section(execution, topic));
     }
   }
@@ -298,7 +313,8 @@ async function buildSelection(
     ? `已跳过前序阶段（${afterStages.join(', ')}）的基础规格行或章节，共 ${skipped.size} 项。明细见 --stats。\n\n`
     : '';
   const body = chunks.map((c, i) => chunks[i - 1]?.file === c.file ? c.text :
-    `摘自 references/${c.file}\n\n${c.text}`).join('\n\n');
+    `摘自 references/${c.file}\n\n${c.text}`).join('\n\n')
+    || '本次没有新增规则。按已读要求检查当前版本，阅读记录不代表验收通过。';
   const text = `# ${heading}：${selection}\n\n原著、原画和批准记录仍按当前阶段检查。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
   return {
     stage,
@@ -378,7 +394,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Risk topics: ${Object.keys(risks).join(', ')}\n` +
       `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
-      `--after marks base stage choices already read. --stats reports excerpt and section sizes in UTF-8 bytes.`,
+      `--after accepts previously read stages and "repair" for shared repair guidance. Channel steps are retained.\n` +
+      `--stats reports excerpt and section sizes in UTF-8 bytes.`,
     );
   } else {
     const parsed = parseReadFlags(args, true);

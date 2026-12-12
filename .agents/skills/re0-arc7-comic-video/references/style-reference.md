@@ -25,7 +25,7 @@
 
 ## 解说：原因接动作，冲突带情绪
 
-用有原文依据的短对白和反应串起前后镜。动作段及时收住，关系冲突留足理解空间，合稿连读验证承接。
+用有原文依据的短对白和反应串起前后镜。动作段及时收住，关系冲突留足理解空间。压缩对话时保留提议和拒绝理由。独白后接回问句，连读前后镜，听清问的是谁、谁还不知道答案。
 
 第一节黄发女孩摔倒曾占去过多篇幅。给次要动作合适的分量，少用逐镜报动作、等长概述、机械的“与此同时”和固定反问。润色后仍按本节原著核动机、引语和转述。 [原著校对](source-fidelity.md#两次检查各有范围)
 
@@ -39,16 +39,18 @@
 
 ## 运镜、字幕与片头片尾
 
-- **双人镜** 沿视线横移或推拉，表情接台词，到位留一拍。人物、背架或同行者贴近画边时收小幅度。[画面与动效](quality-checklist.md#画面与动效)
+- **双人镜** 沿视线横移或推拉，表情接台词，到位留一拍。镜内动作清楚时可固定机位。人物、背架或同行者贴近画边时收小幅度。[画面与动效](quality-checklist.md#画面与动效)
 - **篝火** 第 14 节沿原画笔触微调火形和亮度，先处理火塘反光与向火的衣缘，再让窗门日光沿原方向缓变。实拍元素须匹配边缘、颗粒、色温和光源位置。
-- **片头** 透明题字按首镜留白排版，避开脸、手、动作和字幕，笔触与配色取自场景。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)突出品牌，弱化节号和节名。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部。第 50 节以深色门板衬冷白裂纹、淡紫描边和荆枝。
+- **片头题字** 动笔前打开第 50 节的[透明题字](../../../../docs/productions/chapter070/section50/intro/intro-title.png)、[成片六帧](../../../../docs/productions/chapter070/section50/intro/opening-preview.jpg)和[片尾双语原图](#片尾放置与抽查)。按本期展示节名重画冷白裂纹字，核淡紫切边和荆枝的形状。只给印刷体换色或给手写字加扫光，都容易丢掉原有笔意。
+- **首镜排版** 按场景明暗选留白。长节名试排单行和分行，带上 `RE 0`、节号和首句双语字幕，避开脸、手和动作。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)突出品牌，弱化节号和节名。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部。
+- **小屏复看** [第 52 节](../../../../docs/productions/chapter070/section52/retrospective.md#片头题字与片尾呼应)把品牌、篇名与节号收成一行，避免星线混进屋瓦反光。[第 53 节](../../../../docs/productions/chapter070/section53/retrospective.md#分镜台词与发布图)按片尾笔势重画节名，叠首句字幕看完整显影和退净两处。
 
 ## 片尾放置与抽查
 
-片尾字标在右下角淡入。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右、下留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
+透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右、下留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
 - **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的 `outro-review-v1` 批准范围仅限当时的透明字标和布局。1080p 左上角 (1000,770)，820×274，淡入 0.9 秒。记录见 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
-- **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时从采用版备份找回 PNG 并核哈希，按当期时间线与已交付 MP4 核布局和淡入。
+- **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时查 `data/productions/chapter070/section01/keyframes-v5/video/continuity/delivery/outro-re0.png` 或其他采用备份并核哈希，按当期时间线与已交付 MP4 核布局和淡入。
 
 ## 封面与标题：人物冲突与悬念
 
