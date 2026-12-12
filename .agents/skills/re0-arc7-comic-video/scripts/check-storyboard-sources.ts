@@ -2,9 +2,61 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 export const textHash = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 type ObjectValue = Record<string, any>;
-export async function checkStoryboardSources(file: string, root = process.cwd()) {
+
+// A shot owns its outgoing transition. Compare by ID so inserted shots don't shift every later cut.
+async function compareTransitions(file: string, board: ObjectValue, previousFile: string) {
+  const prior = JSON.parse(await readFile(previousFile, 'utf8'));
+  if (prior?.episode && board.episode && prior.episode !== board.episode) throw Error('Cannot compare different episodes');
+  const before: ObjectValue[] = prior?.shots, shots: ObjectValue[] = board.shots;
+  if (!Array.isArray(before) || !before.length || before.some(s => typeof s?.id !== 'string' || !s.id.trim())) {
+    throw Error('Previous storyboard requires nonempty shot IDs');
+  }
+  const indices = new Map(before.map((s, i) => [s.id, i]));
+  if (indices.size !== before.length) throw Error('Duplicate shot ID in previous storyboard');
+  const digests = new Map<string, string | undefined>();
+  async function digest(json: string, shot: ObjectValue, reasons: string[]): Promise<string | null | undefined> {
+    const declared = typeof shot.artSha256 === 'string' && /^[a-f0-9]{64}$/.test(shot.artSha256) ? shot.artSha256 : undefined;
+    if (!shot.art && !shot.artSha256) return null;
+    if (typeof shot.art !== 'string' || !shot.art.trim()) return declared;
+    const source = path.resolve(path.dirname(json), shot.art);
+    if (!digests.has(source)) {
+      try { digests.set(source, createHash('sha256').update(await readFile(source)).digest('hex')); }
+      catch { digests.set(source, undefined); }
+    }
+    const actual = digests.get(source);
+    if (actual && declared && actual !== declared) reasons.push(`${shot.id} 原画与记录的哈希不符`);
+    return actual ?? declared;
+  }
+  const changes = new Map<string, string[]>();
+  for (const shot of shots) {
+    const index = indices.get(shot.id);
+    if (index === undefined) { changes.set(shot.id, [`${shot.id} 新增`]); continue; }
+    const old = before[index], reasons: string[] = [];
+    const a = await digest(previousFile, old, reasons), b = await digest(file, shot, reasons);
+    if (a === undefined || b === undefined) reasons.push(`${shot.id} 原画未能比对`);
+    else if (a !== b) reasons.push(`${shot.id} 原画变化`);
+    if (shot.narration !== old.narration) reasons.push(`${shot.id} 旁白变化`);
+    if (shot.frameDescription !== old.frameDescription) reasons.push(`${shot.id} 动作或运镜说明变化`);
+    changes.set(shot.id, [...new Set(reasons)]);
+  }
+  return shots.flatMap((shot, i) => {
+    const index = indices.get(shot.id), old = index === undefined ? undefined : before[index];
+    const previousTo = index === undefined ? null : before[index + 1]?.id ?? null;
+    const to = shots[i + 1]?.id ?? null;
+    const reasons = [...(changes.get(shot.id) ?? []), ...(changes.get(to) ?? [])];
+    if (old && previousTo !== to) reasons.push('后镜变化');
+    if (i === 0 && index !== undefined && index !== 0) reasons.push('改为首镜');
+    if (old && old.transition !== shot.transition) reasons.push('转场文字变化');
+    return reasons.length ? [{
+      from: shot.id, to, transition: shot.transition ?? null, previousTo, previousTransition: old?.transition ?? null, reasons,
+    }] : [];
+  });
+}
+
+export async function checkStoryboardSources(file: string, root = process.cwd(), previousFile?: string) {
   const issues: Array<{ scope: string; message: string }> = [];
   const fail = (scope: string, message: string) => { issues.push({ scope, message }); };
   const object = (v: unknown, scope: string): ObjectValue => {
@@ -85,11 +137,23 @@ export async function checkStoryboardSources(file: string, root = process.cwd())
       if (!nonempty(s[field]) || textHash(s[field]) !== r[checked]) fail(scope, `${field} is missing or changed since manual review`);
     }
   }
-  return { valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length, semanticReview: 'not-automated', issues };
+  const comparison = previousFile && shotIds.size === shots.length ? { transitionReview: await compareTransitions(file, board, previousFile) } : {};
+  return { valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length, semanticReview: 'not-automated', issues, ...comparison };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [file, flag, root] = process.argv.slice(2);
-  if (!file || file === '--help') console.log('Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT]\nChecks source hashes, anchors, references and review bindings; does not judge fidelity or images.');
-  else if ((flag && flag !== '--root') || (flag && !root) || process.argv.length > 5) { console.error('Invalid arguments'); process.exitCode = 1; }
-  else checkStoryboardSources(path.resolve(file), root ? path.resolve(root) : process.cwd()).then(result => { console.log(JSON.stringify(result, null, 2)); if (!result.valid) process.exitCode = 2; }).catch(error => { console.error(String(error)); process.exitCode = 1; });
+  try {
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+      root: { type: 'string' }, previous: { type: 'string' }, help: { type: 'boolean' },
+    } });
+    if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS]
+Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
+--previous 指向同一节的上版 JSON。按镜号对照旁白、动作、相邻镜号和转场，按两份 JSON 各自目录读取 art 原图计算 SHA-256。
+transitionReview 列出需复看两侧画面的接点和新旧转场原文。to 为空表示片尾。无法取图时使用 artSha256，缺少摘要时提示人工复核。提醒不影响 valid。`);
+    else {
+      if (positionals.length !== 1 || values.previous === '' || values.root === '') throw Error('Invalid arguments');
+      const result = await checkStoryboardSources(positionals[0], values.root, values.previous);
+      console.log(JSON.stringify(result, null, 2));
+      if (!result.valid) process.exitCode = 2;
+    }
+  } catch (error) { console.error(String(error)); process.exitCode = 1; }
 }

@@ -227,6 +227,27 @@ test('routes flashback sources, handoff poses and recurring name repairs to thei
     assert.match(context.text, /实际听辨分别记录/);
   }
 });
+test('episode 52 checks reach the default stages and the roles that deliver the evidence', async () => {
+  const checks = {
+    storyboard: [/遮住文字连看前中后三镜/, /受力方向/, /视角翻转沿同一地标/, /感官变化/, /--previous/, /transitionReview/],
+    voice: [/转写差异只记疑点/, /复核所有使用处/],
+    alignment: [/动作词、出现次数/, /check-action-timing\.ts/],
+    visuals: [/check-action-timing\.ts/, /screen-long-shots\.ts/, /超过 10 秒/, /有意静止/, /同宽小图/],
+    render: [/check-action-timing\.ts/, /采用时间线、画面清单/],
+    review: [/铺垫中段/, /check-audio-offset\.ts/, /screen-long-shots\.ts/, /检查范围/, /待听审/],
+    package: [/transitionReview/, /前镜转场、本镜动作和后镜起幅/],
+  };
+  for (const [stage, patterns] of Object.entries(checks)) {
+    const result = await buildContext(stage);
+    for (const pattern of patterns) assert.match(result.text, pattern, stage);
+  }
+  assert.match((await buildContext('storyboard', { after: ['plan'] })).text, /遮住文字连看/);
+  assert.match((await buildRole('boards')).text, /受力方向和落点/);
+  assert.match((await buildRole('timing')).text, /check-action-timing\.ts/);
+  assert.match((await buildRole('motion')).text, /screen-long-shots\.ts/);
+  assert.match((await buildRole('release')).text, /transitionReview/);
+});
+
 test('section boundaries exclude later topics; missing routing keys fail loudly', async () => {
   assert.equal(section('## A\na\n## B\nb\n', 'A'), '## A\na');
   assert.equal(section('## A\na\n### Detail\nd\n## B\nb', 'A', false), '## A\na');

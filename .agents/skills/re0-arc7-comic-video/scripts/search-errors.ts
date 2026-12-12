@@ -58,10 +58,46 @@ export function parseErrorCatalog(markdown: string): ErrorEntry[] {
   return entries;
 }
 
-function summarizeRemediation(text: string, maxChars = 220): string {
-  const linkMatches = text.match(/\[[^\]]+\]\([^)]+\)/g) ?? [];
+const linkPattern = /\[[^\]]+\]\([^)]+\)/g;
+
+function matchingCase(text: string, queries: string[], maxChars: number): string | undefined {
+  const hits = (s: string) => queries.filter(q => s.toLowerCase().includes(q));
+  let best = { body: '', ref: '', score: 0 };
+  // 连续几个案例有时共用一组文末链接，按节号配对，不能直接取最近的链接。
+  for (const group of text.split(/(?<=\)) (?!·|\[)/)) {
+    const links = group.match(linkPattern) ?? [];
+    const cases = group.split(linkPattern, 1)[0]!.trim().split(/(?<=。) *(?=第\s*\d+\s*节)/);
+    for (const body of cases) {
+      const episode = body.match(/^第\s*(\d+)\s*节/)?.[1];
+      const refs = links.filter(link => episode
+        ? Number(link.match(/section(\d+)\//)?.[1]) === Number(episode)
+        : cases.length === 1);
+      const ref = refs.find(link => hits(link).length) ?? refs[0] ?? '';
+      const score = hits(body + ' ' + ref).length;
+      if (score > best.score) best = { body, ref, score };
+    }
+  }
+  // 早期记录有些只留了链接，没有对应的案例正文。
+  if (!best.score) return text.match(linkPattern)?.find(link => link.length <= maxChars && hits(link).length);
+  const { body, ref } = best;
+  if (body.length + ref.length + 1 <= maxChars) return (body + ' ' + ref).trim();
+  const hit = hits(body)[0] ?? '';
+  const keepLink = hit.length + ref.length + 3 <= maxChars ? ref : '';
+  if (!hit && !keepLink) return undefined;
+  const budget = maxChars - keepLink.length - 3; // 前后省略号和链接前的空格
+  const at = body.toLowerCase().indexOf(hit);
+  const before = Math.max(0, Math.floor((budget - hit.length) / 2));
+  const start = Math.max(0, Math.min(at - before, body.length - budget));
+  return ((start ? '…' : '') + body.slice(start, start + budget) +
+    (start + budget < body.length ? '…' : '') + ' ' + keepLink).trim();
+}
+
+function summarizeRemediation(text: string, queries: string[], maxChars = 220): string {
+  const linkMatches = text.match(linkPattern) ?? [];
   const plain = text.replace(/\s+/g, ' ').trim();
   if (plain.length <= maxChars) return plain;
+  const match = queries.length > 0 && matchingCase(plain, queries, maxChars);
+  if (match) return `${match}（传 --full 查看完整历史案例）`;
   const cut = plain.slice(0, maxChars);
   const sentenceEnd = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('；'));
   const head = (sentenceEnd >= 60 ? cut.slice(0, sentenceEnd + 1) : cut + '…').trim();
@@ -105,7 +141,7 @@ export async function searchErrorCatalog(options: SearchOptions = {}) {
     `# 错题集检索（匹配 ${scored.length} 条，显示 ${selected.length} 条）`,
   ];
   for (const item of selected) {
-    const fix = options.full ? item.remediation : summarizeRemediation(item.remediation);
+    const fix = options.full ? item.remediation : summarizeRemediation(item.remediation, queries);
     lines.push(
       `\n## [${item.section}] ${item.problem}`,
       `- **定位**：${item.diagnosis}`,
@@ -125,7 +161,7 @@ export async function searchErrorCatalog(options: SearchOptions = {}) {
 const usage = `用法：
   npx tsx .agents/skills/re0-arc7-comic-video/scripts/search-errors.ts [--section STAGE_OR_HEADING] [--query KEYWORD]... [--limit N] [--full] [--stats]
 
-按阶段或现象检索 docs/productions/chapter070/error-catalog.md，默认只输出定位方法与首段改法摘要，避免一次性载入 89 KB 全文。
+按阶段或现象检索 docs/productions/chapter070/error-catalog.md，默认显示定位方法和匹配关键词的案例摘要。传 --full 查看完整改法。
 --section 支持阶段别名：storyboard, plan, voice, alignment, sound, visuals, render, review, covers, package, delivery。`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -11,7 +11,7 @@
 | 日常/回忆彩图 | 第 40 节以镜中反射交代昴醒后的发现。 [第 01 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section40/sheets/storyboard-v11-shot-01.png) |
 | 对话/人物关系彩图 | 第 50 节末镜中，昴一手指出奥尔巴特，一手牵着路伊，尤尔娜站在两人身后。 [第 24 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section50/sheets/storyboard-v2-shot-24.png) |
 | 动作/冲击彩图 | 第 40 节回忆镜用并指的接触点和受击者后仰交代受力。 [第 16 镜采用图](../../../../data/source-webp/chapter07/settings/episodes/section40/sheets/storyboard-v11-shot-16.png) |
-| 自然解说与情绪衔接 | 参考先交代昴一行人的目标，再顺接忍者头领的条件。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名) |
+| 自然解说与情绪衔接 | 第 43 节用「昴一行人想变回原样，就得先陪奥尔巴特比一场」把人物目标接到对方的条件上。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名) |
 | 字幕与片头片尾实现 | 第 50 节片头透明题字、正文字幕接入的成片预览，以及片尾采用字标和放置方法。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md) · [片尾字标](#片尾放置与抽查) |
 | 封面与标题 | 第 30 节两张发布原图保留各自的构图、字标和节号。 [封面参考](../../../../docs/productions/chapter070/section30/covers/README.md) |
 | 已确认音色 | 冰糖原始预设和服务默认语速。听已归档的干声，通用参数和初次试听范围见音色记录。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
@@ -33,17 +33,13 @@
 
 首段先给出人物的处境和眼前目标，再接他怎么做。第 12 节开头先提“容器”，补说“容器就是昴”仍打断叙事。定稿直接交代昴重伤昏迷，体内诅咒彼此争夺而牵制。连读首段和下一段，核听众是否已知道术语指谁。 [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
 
-第 43 节用「昴一行人想变回原样，就得先陪奥尔巴特比一场」顺接忍者头领提出游戏。先让听众听清眼前的事，再把条件和反转讲下去。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名)
-
 ## 声音：保留已确认自然说话方式
 
-用户曾在试听中选定冰糖原始音色与默认语速。正式配音按本期选择，按所选档案和已确认的样音把握说话方式。 [声线候选与规格](production-defaults.md) · [冰糖声音记录](../../../../docs/voice-profiles/mimo-bingtang-default.md)
-
-第三节的 6 段音乐和 39 个分层拟音服务当次情节。按实际动作选刀切藤蔓、枝条扫击、倒木或箭袭等素材，必要时留白，旁白要听得清楚。记录实际听过的范围。 [声音验收](quality-checklist.md#音效选材与混音)
+对照[本期所选声线](production-defaults.md)的确认样音听语速与语气。[冰糖原声](../../../../docs/voice-profiles/mimo-bingtang-default.md)只代表当时的试听选择。
 
 ## 场景配乐
 
-按地点、局势与情绪选曲。场内有人演奏时单列现场音乐，随视角和环境声调远近。旁白的停顿可稍抬旋律，关键转折也可以留白。 [声音时间线](execution.md#声音时间线)
+按地点、局势与情绪选曲，曲目数随剧情定。第三节的 6 段配乐、39 个分层拟音仅供参考。现场演奏单独成轨，随视角和环境声调远近。旁白停顿时可稍抬旋律，关键转折可留白。 [声音时间线](execution.md#声音时间线)
 
 第 21 节用《Lord of the Land》带出兹克尔，战败后换《Angevin》，过渡到古拉尔困守。宴会先听见席间交谈，讲到琴弦才引入《Teller of the Tales》的拨弦声，席声渐静。舞姬开口前收琴，为切镜的轻金属声和下一句留出空间。采用记录见 `data/productions/chapter070/section21/video-v1/audio/` 下的 `sound-plan.json` 和 `mix-report.json`。
 
@@ -53,13 +49,11 @@
 
 第 14 节篝火返修先在原画火焰上微调形态与亮度，保住插画笔触。实拍元素须匹配边缘、颗粒、色温和光源位置。先处理火塘反光与朝火的衣缘，再让窗门日光沿原方向缓变。固定机位有助于看清单独的光照变化。
 
-片头先看首镜里人物的脸、手、动作和底部字幕，再选能承接题字的景物或留白。对照片尾字标，选与本节原著场景相合的笔触、色彩或纹样。第 45 节把「魂婚」放在门板暗部，用冷白裂纹和淡紫荆枝呼应片尾。第 12 节可参考独立品牌字标与较轻节号、节名的排版层级。 [片头规格](production-defaults.md) · [第 45 节片头](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声) · [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
-
-片头题字可单独出透明图层，品牌和节号按首镜留白排版。第 50 节 V2 从片尾透明字标取冷白裂纹、淡紫描边和少量荆枝，再用深色门板衬托节名。验收时看题字完整显影、首句正文与题字短暂同屏、题字退净三处。后续按当期首镜重定位置和时点，可查看透明原图和实际编码预览。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md)
+片头题字可单做透明图层，按首镜留白排版，避开脸、手、动作和字幕。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)突出品牌字标，节号和节名较轻。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部，[第 50 节](../../../../docs/productions/chapter070/section50/intro/README.md)也用深色门板衬托冷白裂纹、淡紫描边和荆枝。按本节场景选笔触、色彩与纹样。[首尾验收](quality-checklist.md#画面与动效)
 
 ## 片尾放置与抽查
 
-片尾默认延续末镜机位，在右下角淡入。透明画布常宽于字标，以缩放后可见的笔画、裂纹、光晕和装饰定位。在最终编码的完全显影帧核右侧与底部留边，入场和退字幕按当期方案验收。 [默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
+片尾字标在右下角淡入。透明画布常宽于字标，以缩放后可见的笔画、裂纹、光晕和装饰定位。完全显影时核右、下留边，按本期方案核入场和退字幕。 [默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
 第 12 节 `outro-review-v1` 的透明字标和最后一镜右下角预览获用户确认，批准仅覆盖该资产与布局。1080p 复现参数为左上角 (1000,770)、820×274、0.9 秒淡入。批准记录在 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。 [第 12 节复盘](../../../../docs/productions/chapter070/section12/retrospective.md)
 
