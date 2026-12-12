@@ -40,5 +40,7 @@
 | 第48节末镜 | [现在由他们去找](episodes/section48/sheets/storyboard-v2-shot-27.png) · [资产清单](episodes/section48/manifest.json) | 成片 V4 采用分镜 V2 第 27 镜无字原图，1672 × 941。昴站在脚手架左侧，路伊在他右边赤脚站立，双手高举。木栏及绳结、下方红瓦和右上山坡的红琉璃城供续场对照。 |
 | 第49节末镜 | [星辰所求为何](episodes/section49/sheets/storyboard-v3-shot-25.png) · [资产清单](episodes/section49/manifest.json) | 分镜 V3 第 25 镜无字原图，1672 × 941。乌比尔克站在画左的板车旁，指尖轻触脸颊，望向右侧空巷。青灰布篷、木桶和石板街可供续场对照。 |
 | 第50节末镜 | [天守阁上找到奥尔巴特](episodes/section50/sheets/storyboard-v2-shot-24.png) | 成片 V2 采用分镜 V2 第 24 镜无字原图，1672 × 941。昴牵着路伊，伸手指向画面右前方的奥尔巴特。尤尔娜站在两个孩子身后，脚下是俯瞰魔都的天守阁瓦面。 |
+| 第54-A节末镜 | [理想乡](episodes/section54-A/sheets/storyboard-v2-shot-36.png) | 分镜 V2 第 38 页，第 36 镜无字原图，1672 × 941。黑影已吞没红琉璃城的上层和中层，正门、石阶、右侧拱桥和山下的红瓦街区仍清晰可见。第55-A节开场接城堡崩塌、黑影外溢，随后切回旅馆。 |
+| 第54-B节末镜 | [龙已降临](episodes/section54-B/sheets/storyboard-v1-shot-18.png) | 分镜 V1 第 19 页，第 18 镜无字原图，1672 × 941。玛德琳双臂交叠站在飞龙背上，蓝发向画右飘，龙头朝左。第55-B节先倒叙到空袭前的修尔特，待龙群从西面逼近古拉尔时再参考此图。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
