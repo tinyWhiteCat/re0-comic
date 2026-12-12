@@ -15,7 +15,7 @@
 | 字幕与片头片尾实现 | 看透明题字怎样接入正文字幕。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md) · [片尾字标](#片尾放置与抽查) |
 | 封面与标题 | 对照第 30 节「自称英雄的人」4:3 与 16:9 的独立构图、题字层次和右上角节号。 [封面参考](../../../../docs/productions/chapter070/section30/covers/README.md) |
 | 已确认音色 | 对照[本期所选声线](production-defaults.md)的确认样音听语速和语气。以下冰糖干声仅代表当次试听选择。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
-| 已确认RE0连读 | 用户选定 B 重录版作为「RE 0 帝国篇原著解说」的制作参考。同文案复用时核口播全文和 WAV 哈希，再按当期正文对齐字幕与留白。 [确认范围与 WAV](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) |
+| 已确认RE0连读 | 冰糖 B 重录版供参考「RE 0 帝国篇原著解说」的连读和换气。复用前核本期声线、口播全文、请求及 WAV 哈希。 [确认范围与 WAV](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) |
 
 ## 彩图：动画插画质感与可读的动作
 
@@ -41,7 +41,7 @@
 
 - **双人镜** 沿视线横移或推拉，表情接台词，到位留一拍。镜内动作清楚时可固定机位。人物、背架或同行者贴近画边时收小幅度。[画面与动效](quality-checklist.md#画面与动效)
 - **篝火** 第 14 节沿原画笔触微调火形和亮度，先处理火塘反光与向火的衣缘，再让窗门日光沿原方向缓变。实拍元素须匹配边缘、颗粒、色温和光源位置。
-- **片头题字** 动笔前打开第 50 节的[透明题字](../../../../docs/productions/chapter070/section50/intro/intro-title.png)、[成片六帧](../../../../docs/productions/chapter070/section50/intro/opening-preview.jpg)和[片尾双语原图](#片尾放置与抽查)。按本期展示节名重画冷白裂纹字，核淡紫切边和荆枝的形状。只给印刷体换色或给手写字加扫光，都容易丢掉原有笔意。
+- **片头题字** 动笔前打开第 50 节的[透明题字](../../../../docs/productions/chapter070/section50/intro/intro-title.png)、[成片六帧](../../../../docs/productions/chapter070/section50/intro/opening-preview.jpg)和[片尾双语原图](#片尾放置与抽查)。新制或更换节名时按展示节名绘制冷白裂纹字，核淡紫切边和荆枝。只给印刷体换色或给手写字加扫光，都容易丢掉原有笔意。
 - **首镜排版** 按场景明暗选留白。长节名试排单行和分行，带上 `RE 0`、节号和首句双语字幕，避开脸、手和动作。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)突出品牌，弱化节号和节名。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部。
 - **小屏复看** [第 52 节](../../../../docs/productions/chapter070/section52/retrospective.md#片头题字与片尾呼应)把品牌、篇名与节号收成一行，避免星线混进屋瓦反光。[第 53 节](../../../../docs/productions/chapter070/section53/retrospective.md#分镜台词与发布图)按片尾笔势重画节名，叠首句字幕看完整显影和退净两处。
 

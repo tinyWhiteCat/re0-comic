@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { PNG } from 'pngjs';
+import { screenCameraCrops } from './screen-camera-crops.js';
+
+async function fixture(context: TestContext) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'camera-crops-'));
+  context.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, 'visual'));
+  const save = async (name: string, data: Buffer | object) => {
+    const bytes = Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data));
+    await writeFile(path.join(dir, name), bytes);
+    return createHash('sha256').update(bytes).digest('hex');
+  };
+  const sha256 = await save('source.png', PNG.sync.write(new PNG({ width: 160, height: 90 })));
+  const enhanced = await save('enhanced.png', PNG.sync.write(new PNG({ width: 480, height: 270 })));
+  const keys = [[0, 1, 0.5, 0.5], [0.5, 4, 0.5, 0.5], [1, 1, 0.5, 0.5]];
+  const scene = { id: '01', at: 0, n: 5, source: 'source.png', sha256, keys };
+  const timing = { fps: 24, frames: 5, shots: [{ id: '01', frame: 0, frames: 5 }] };
+  const timeline = await save('timeline.json', timing);
+  const plan = (data: object) => save('visual/manifest.json', { timeline, scenes: [scene], ...data });
+  return { dir, scene, timing, enhanced, plan, save };
+}
+
+test('ranks the tightest displayed crop and measures native and enhanced inputs separately', async context => {
+  const { dir, scene, enhanced, plan } = await fixture(context);
+  await plan({ scenes: [{ ...scene, hi: 'enhanced.png', enhanced, enhancedSize: [480, 270] }] });
+  const report = await screenCameraCrops(dir, '240x135');
+  assert.deepEqual(report.counts, { below720: 5, horizontal2x: 3, horizontal3x: 1 });
+  assert.deepEqual(report.scenes[0], {
+    id: '01', peakFrame: 2, seconds: 2 / 24,
+    source: [160, 90], nativeCrop: [40, 23], nativeScaleX: 6,
+    sampled: [480, 270], sampledCrop: [120, 68], sampledScaleX: 2,
+  });
+  assert.equal(report.frames[0].frame, 2);
+  assert.match(report.frames[0].purpose, /01.*40×23/);
+  assert.equal(report.visualReview, 'required');
+});
+
+test('uses actual displayed frames even when the highest zoom falls between frames', async context => {
+  const { dir, scene, plan } = await fixture(context);
+  scene.keys[1][0] = 0.375;
+  await plan({});
+  const { scenes: [worst] } = await screenCameraCrops(dir, '160x90');
+  assert.equal(worst.peakFrame, 2);
+  // At u=.5, smoothstep(.2)=.104. Crop ratio is .25 + .75*.104.
+  assert.deepEqual(worst.nativeCrop, [52, 30]);
+  assert.deepEqual(worst.sampledCrop, worst.nativeCrop);
+});
+
+test('honors staggered camera holds and explicit visual timing independently of the voice', async context => {
+  const { dir, scene, plan, save } = await fixture(context);
+  const shots = [{ id: '01', frame: 0, frames: 2 }, { id: '02', frame: 2, frames: 3 }];
+  const scenes = [
+    { ...scene, n: 3, keys: [[0, 1, 0.5, 0.5], [1, 1, 0.5, 0.5]] },
+    { ...scene, id: '02', at: 3, n: 2 },
+  ];
+  const timing = { fps: 24, frames: 5, shots };
+  await plan({ timeline: await save('timeline.json', timing), scenes });
+  const staggered = await screenCameraCrops(dir, '160x90');
+  assert.equal(staggered.scenes[0].id, '02');
+  assert.equal(staggered.scenes[0].peakFrame, 3);
+  assert.equal(staggered.scenes[0].nativeScaleX, 4);
+  const visualShots = scenes.map(s => ({ id: s.id, startFrame: s.at, endFrame: s.at + s.n }));
+  await plan({ timeline: await save('timeline.json', { ...timing, visualShots }), scenes });
+  assert.equal((await screenCameraCrops(dir, '160x90')).counts.horizontal2x, 0);
+  visualShots[0].endFrame--;
+  await plan({ timeline: await save('timeline.json', { ...timing, visualShots }), scenes });
+  await assert.rejects(screenCameraCrops(dir, '160x90'), /区间不符/);
+});
+
+test('fails closed on stale inputs, false enhancement sizes and incomplete or malformed moves', async context => {
+  const { dir, scene, plan, enhanced, save, timing } = await fixture(context);
+  const audit = () => screenCameraCrops(dir, '160x90');
+  await plan({ scenes: [{ ...scene, sha256: enhanced }] });
+  await assert.rejects(audit(), /SHA-256/);
+  await plan({ scenes: [{ ...scene, hi: 'enhanced.png', enhancedSize: [320, 180], enhanced }] });
+  await assert.rejects(audit(), /增强图尺寸/);
+  await plan({ scenes: [{ ...scene, enhanced }] });
+  await assert.rejects(audit(), /路径或哈希/);
+  await plan({ scenes: [{ ...scene, n: 4 }] });
+  await assert.rejects(audit(), /覆盖全片/);
+  await plan({ scenes: [{ ...scene, keys: [...scene.keys, scene.keys[2]] }] });
+  await assert.rejects(audit(), /递增/);
+  const script = await save('visual/camera.ts', Buffer.from('const zoom = 1;'));
+  await plan({ script });
+  assert.equal((await audit()).cameraSHA256, script);
+  await save('visual/camera.ts', Buffer.from('const zoom = 2;'));
+  await assert.rejects(audit(), /相机脚本已更改/);
+  await plan({});
+  await save('timeline.json', { ...timing, fps: 30 });
+  await assert.rejects(audit(), /时间线版本/);
+});

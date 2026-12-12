@@ -107,6 +107,16 @@ const repairTopics: Record<string, string[]> = {
   '发布与重传': ['covers', 'package', 'delivery', 'cover', 'cover-review', 'release'],
 };
 
+function repairSections(stage: string) {
+  const specific = Object.keys(repairTopics).filter(topic => repairTopics[topic]!.includes(stage));
+  return [commonRepairTopics[0], ...specific, commonRepairTopics[1]];
+}
+
+function defaultRows(route: Route, stage: string, repair: boolean) {
+  return repair && stage === 'sound' && !route.defaults.includes('补录')
+    ? [...route.defaults, '补录'] : route.defaults;
+}
+
 export const risks: Record<string, [file: string, topic: string]> = {
   scene: ['execution.md', '按需场景构建'],
   highlight: ['execution.md', '角色高光'],
@@ -126,16 +136,24 @@ export const risks: Record<string, [file: string, topic: string]> = {
   cover: ['production-lessons.md', '封面悬念与整套题字'],
 };
 
+function riskLesson(...keys: string[]): Route {
+  const docs: Route['docs'] = keys.map(key => {
+    const [file, topic] = risks[key]!;
+    return [file, [topic]];
+  });
+  return { defaults: [], docs };
+}
+
 const lessons: Record<string, Route> = {
-  continuity: { defaults: [], docs: [['production-lessons.md', ['跨镜道具与场景连续性']]] },
-  action: { defaults: [], docs: [['production-lessons.md', ['连续动作与人物轮廓', '局部动效短样']]] },
+  continuity: riskLesson('continuity'),
+  action: riskLesson('action', 'effects'),
   motion: { defaults: [], docs: [['production-lessons.md', ['运镜与表情']]] },
-  'image-quality': { defaults: [], docs: [['production-lessons.md', ['画面模糊与压缩块']]] },
-  effects: { defaults: [], docs: [['production-lessons.md', ['局部动效短样']]] },
+  'image-quality': riskLesson('image-quality'),
+  effects: riskLesson('effects'),
   pronunciation: { defaults: ['读音', '补录'], docs: [['execution.md', ['有限语音返修']]] },
   sound: { defaults: [], docs: [['production-lessons.md', ['环境声与关键动作的瞬态']]] },
   outro: { defaults: ['片尾'], docs: [['style-reference.md', ['片尾放置与抽查']]] },
-  covers: { defaults: ['封面', '封面节号'], docs: [['production-lessons.md', ['封面悬念与整套题字']]] },
+  covers: { ...riskLesson('cover'), defaults: ['封面', '封面节号'] },
 };
 
 const roles: Record<string, { heading: string; defaults: string[] }> = {
@@ -231,14 +249,18 @@ async function buildSelection(
   const seenDefaults = new Set<string>();
   const seenChunks = new Set<string>();
   const seenStyleRows = new Set<string>();
-  for (const prev of afterStages) {
-    if (prev === 'repair') {
+  for (const entry of afterStages) {
+    // A standalone "repair" only confirms the shared guidance, not a particular stage.
+    if (entry === 'repair') {
       for (const topic of commonRepairTopics) seenChunks.add(`execution.md::${topic}`);
       continue;
     }
-    if (!Object.hasOwn(routes, prev)) throw Error(`Unknown previous stage in --after: ${prev}`);
+    const prev = entry.replace(/\+repair$/, '');
+    const repaired = prev !== entry;
+    if (!Object.hasOwn(routes, prev)) throw Error(`Unknown previous stage in --after: ${entry}`);
     const prevRoute = prev === 'delivery' ? deliveryBase : routes[prev]!;
-    for (const d of prevRoute.defaults) seenDefaults.add(d);
+    for (const d of defaultRows(prevRoute, prev, repaired)) seenDefaults.add(d);
+    if (repaired) for (const topic of repairSections(prev)) seenChunks.add(`execution.md::${topic}`);
     for (const [file, topics] of prevRoute.docs) {
       for (const topic of topics) seenChunks.add(`${file}::${topic}`);
     }
@@ -268,8 +290,7 @@ async function buildSelection(
     skipped.add(`${file} · 表格行「${item}」`);
     return false;
   });
-  const defaults = options.repair && stage === 'sound' && !options.mode
-    ? [...route.defaults, '补录'] : route.defaults;
+  const defaults = defaultRows(route, stage, !!options.repair);
   const pendingDefaults = remainingRows('production-defaults.md', defaults, seenDefaults);
   if (pendingDefaults.length) {
     const label = options.mode === 'lesson' ? '适用规格' : options.mode === 'role' ? '本岗规格' : '本阶段规格';
@@ -301,9 +322,8 @@ async function buildSelection(
     add(file, topic, section(text, topic));
   }
   if (options.repair) {
-    const topics = Object.keys(repairTopics).filter(topic => repairTopics[topic]!.includes(stage));
     const execution = await load('execution.md');
-    for (const topic of [commonRepairTopics[0], ...topics, commonRepairTopics[1]]) {
+    for (const topic of repairSections(stage)) {
       add('execution.md', topic, section(execution, topic));
     }
   }
@@ -394,7 +414,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Risk topics: ${Object.keys(risks).join(', ')}\n` +
       `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
-      `--after accepts previously read stages and "repair" for shared repair guidance. Channel steps are retained.\n` +
+      `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
+      `Explicit risks and delivery channel steps are retained.\n` +
       `--stats reports excerpt and section sizes in UTF-8 bytes.`,
     );
   } else {

@@ -22,7 +22,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 完整 `delivery` 依赖 `package`，后者依赖 `review` 和 `covers`。只送审分镜、交视频或修封面时，按[本轮范围](delivery-and-publishing.md#交付范围与取件)用对应指针及回执记录。
 
-`run` 先验前置文件和证据，跳过已有效冻结的目标。它只运行已配置的命令，缺少脚本时不会自动生成。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
+`run` 核前置文件与证据，只执行已配置的命令，跳过仍有效的冻结阶段。主 Agent 在执行前核实本期声线、封面定题等用户决定，工具无法从命令推断授权。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data/productions/chapter070/sectionNN/production-state.json alignment -- npx tsx data/productions/chapter070/sectionNN/align-subtitles.ts
@@ -48,7 +48,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 ```
 
 - `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、没有未解决项且文件哈希相符。默认发布包另做[验包](delivery-and-publishing.md#打包)。
-- `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用当前完整图文的用户确认。封面引用用户明确指定或确认主标题的记录，另要求审图时还需当前图稿批准。
+- `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
 - 配音只做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时保留未解决项。
 
 ```bash

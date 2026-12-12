@@ -61,6 +61,7 @@ test('moves a visible landmark and retains sampled details at all clamped source
 
   assert.deepEqual(await renderMotionPreview(image, camera, output), {
     file: output, width, height, fps: 24, frames: 9,
+    inputSize: [160, 90], tightestInputCrop: [128, 72], inputScaleX: 1.25,
   });
   const { stdout: pixels } = await run('ffmpeg', [
     '-v', 'error', '-xerror', '-nostdin', '-i', output, '-vf', 'format=gray',
@@ -95,6 +96,20 @@ test('rejects an occupied output and keeps its existing bytes', async context =>
   await writeFile(output, 'existing result');
   await assert.rejects(renderMotionPreview(image, camera, output), /输出已存在/);
   assert.equal(await readFile(output, 'utf8'), 'existing result');
+});
+
+test('reports the input crop after aspect fill and uses only startZoom on a single frame', async context => {
+  const { image, camera, output } = await fixture(context);
+  const input = new PNG({ width: 240, height: 180 });
+  await writeFile(image, PNG.sync.write(input));
+  await writeFile(camera, JSON.stringify({
+    ...configuration, frames: 1, camera: { ...configuration.camera, startZoom: 1.5, endZoom: 3 },
+  }));
+  const preview = await renderMotionPreview(image, camera, output);
+  assert.deepEqual(preview.inputSize, [240, 180]);
+  // The intermediate image is center-cropped to an even 240×134 before zoom.
+  assert.deepEqual(preview.tightestInputCrop, [160, 89]);
+  assert.equal(preview.inputScaleX, 1);
 });
 
 test('preserves 2x super-resolution detail during zoom-in without pre-downscaling to output size', async context => {

@@ -145,3 +145,13 @@ test('validates deflate-compressed UTF-8 archives and optional strict Bilibili t
   invalidTitle.write(files[2], '第48节 随便写的标题');
   await assert.rejects(checkReleasePackage(invalidTitle.zip(), { strictBilibili: true }), /B站标题/);
 });
+
+test('strict titles require two leading digits and retain episode branches', async () => {
+  const f = setup();
+  const verify = (id: string) => {
+    f.write(files[2], `Re0帝国篇解说 第${id}节｜标题\n`);
+    return checkReleasePackage(f.zip(), { strictBilibili: true });
+  };
+  for (const id of ['05', '54-A', '54B', '100']) assert.equal((await verify(id)).passed, true);
+  for (const id of ['1A', 'AA', '--', '54-']) await assert.rejects(verify(id), /B站标题/);
+});

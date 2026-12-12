@@ -220,6 +220,8 @@ test('title review loads the layer checks on demand and keeps the original artwo
   const selected = await buildContext('visuals', { risks: ['titles', 'titles'], repair: true });
   assert.deepEqual(selected.sections.filter(s => s.file === 'production-pipeline.md').map(s => s.topic),
     ['片头片尾图层核对']);
+  const requestedAgain = await buildContext('render', { after: ['visuals+repair'], risks: ['titles'] });
+  assert.equal(requestedAgain.sections.filter(s => s.topic === '片头片尾图层核对').length, 1);
   const standalone = cli('--risk', 'titles');
   assert.equal(standalone.status, 0, standalone.stderr);
   assert.match(standalone.stdout, /check-title-layers\.ts/);
@@ -236,7 +238,8 @@ test('section 54-A checks reach the right stages, optional examples and producti
   assert.match((await buildContext('review')).text, /timeMs.*相邻帧/);
   const covers = await buildContext('covers');
   assert.match(covers.text, /特殊题字各看 320 和 256 px/);
-  assert.match(covers.text, /顺读主标题、节号和「原著解说」/);
+  assert.match(covers.text, /从第 30 节起.*右上角.*原著节号/);
+  assert.match(covers.text, /带节号时.*顺读主标题、节号和「原著解说」/);
   for (const [stage, risk, detail] of [
     ['storyboard', 'seams', /点名坦萨/],
     ['visuals', 'effects', /同机位事前图.*石桥/],
@@ -248,6 +251,33 @@ test('section 54-A checks reach the right stages, optional examples and producti
     dialogue: /代词指谁/, boards: /同机位事前图/, timing: /timeMs/, motion: /归档原图/,
     'cut-review': /当帧及前后帧/, cover: /指定字的笔画/, 'cover-review': /暗边和背景/,
   })) assert.match((await buildRole(role)).text, detail, role);
+});
+test('crop and reveal checks reach the working stages without loading full lessons by default', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /初见、辨出轮廓和看清细节/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /起幅和最宽取景.*补未接触的姿势/);
+  assert.match(boards.text, /预计.*最大裁切/);
+  const visuals = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(visuals.text, /screen-camera-crops\.ts/);
+  assert.match(visuals.text, /移开最远和回摆/);
+  assert.match(visuals.text, /最初几帧.*投影/);
+  assert.doesNotMatch(visuals.text, /nativeScaleX|progressIntervals/);
+  const review = await buildContext('review', { after: ['render'] });
+  assert.match(review.text, /最紧裁切/);
+  assert.match(review.text, /遮字幕原速回看.*突然换位/);
+  const motion = await buildContext('visuals', { risks: ['motion'] });
+  assert.match(motion.text, /tightestInputCrop.*inputScaleX/);
+  const quality = await buildLesson('image-quality');
+  assert.match(quality.text, /screen-camera-crops\.ts.*1920x1080/);
+  assert.match(quality.text, /nativeScaleX.*nativeCrop.*sampledCrop/);
+  assert.match((await buildLesson('action')).text, /沿原轨迹接近/);
+  assert.match((await buildRole('motion')).text, /最紧裁切/);
+  assert.match((await buildContext('covers')).text, /节号.*遮住角尖/);
+  assert.match((await buildContext('delivery', { channel: 'gmail', after: ['package'] })).text, /ZIP 文件名逐包匹配/);
+  for (const context of [await buildContext('alignment'), await buildRole('timing')]) {
+    assert.match(context.text, /progress/);
+  }
 });
 test('section 46 checks reach the people making and reviewing the affected material', async () => {
   const storyboard = await buildContext('storyboard');
@@ -363,7 +393,7 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
   const cases = {
     continuity: ['跨镜道具与场景连续性', /沿出场镜号复查/],
     motion: ['运镜与表情', /起点和落点/],
-    'image-quality': ['画面模糊与压缩块', /最大裁切.*最终MP4/],
+    'image-quality': ['画面模糊与压缩块', /最大裁切.*最终\s*MP4/],
     effects: ['局部动效短样', /帧清单提供独立目录或显式文件列表/],
     pronunciation: ['有限语音返修', /调整口播标点时核实际停顿/],
     sound: ['环境声与关键动作的瞬态', /同一时间窗对照最终混音和各单独声部/],
@@ -524,6 +554,7 @@ test('storyboard review and revisions keep the Wormhole handoff after planning',
   for (const options of [{}, { after: ['plan'] }, { after: ['plan'], repair: true }]) {
     const { text } = await buildContext('storyboard', options);
     assert.match(text, /初审和重审.*Wormhole.*匿名下载.*SHA-256.*版本号.*完整取件链接.*用户明确确认后再冻结/);
+    assert.match(text, /初审发完整稿.*重审按用户要求可只发修订页.*原批准版.*受影响镜号/);
   }
   const upload = await buildContext('delivery', { channel: 'wormhole' });
   assert.match(upload.text, /分镜送审取当前待审版/);
@@ -579,6 +610,48 @@ test('reading one channel never hides the next channel or its evidence requireme
   assert.match(full.text, /^## 上传与核验$/m);
   assert.match(full.text, /^### B站公开稿件检索复查$/m);
   assert.equal(full.skipped.includes('delivery-and-publishing.md#交付范围与取件'), true);
+});
+
+test('the documented title repair visits each topic once and keeps newly needed audio checks', async () => {
+  const first = await buildContext('visuals', { repair: true, risks: ['titles'] });
+  for (const repair of [false, true]) {
+    const render = await buildContext('render', { repair, after: ['visuals+repair'] });
+    const review = await buildContext('review', {
+      repair, after: ['visuals+repair', repair ? 'render+repair' : 'render'],
+    });
+    const docs = [first, render, review].flatMap(r => r.sections)
+      .filter(s => s.file !== 'production-defaults.md').map(s => s.topic);
+    assert.equal(new Set(docs).size, docs.length);
+    assert.equal(docs.includes('画面返修'), true);
+    assert.equal(docs.includes('声音与时序返修'), repair);
+    assert.deepEqual(review.sections.map(s => s.topic), ['交片前连看']);
+  }
+  // Old syntax does not prove which stage was read in repair mode.
+  const mixed = await buildContext('render', { repair: true, after: ['visuals', 'repair'] });
+  assert.match(mixed.text, /^## 画面返修$/m);
+  assert.doesNotMatch(mixed.text, /^## 变更影响$/m);
+  const added = await buildContext('voice', { repair: true, after: ['sound+repair'] });
+  assert.match(added.text, /^## 有限语音返修$/m);
+  assert.doesNotMatch(added.text, /每组最多两次额外合成|^## 声音与时序返修$/m);
+  await assert.rejects(buildContext('review', { after: ['missing+repair'] }), /Unknown previous stage/);
+  const switched = cli('delivery', '--channel', 'gmail', '--repair', '--after', 'delivery+repair');
+  assert.equal(switched.status, 0, switched.stderr);
+  assert.match(switched.stdout, /^## 仅素材邮件$/m);
+  assert.match(switched.stdout, /^## 完成交付$/m);
+  assert.doesNotMatch(switched.stdout, /^## 发布与重传$/m);
+});
+
+test('combined guidance distinguishes camera models, measured results and timing-only checks', async () => {
+  const { text } = await buildContext('visuals', { risks: ['motion', 'image-quality', 'action', 'effects'] });
+  assert.match(text, /单图起止运镜.*`zoom` 做 smoothstep/);
+  assert.match(text, /整幅 PNG.*`1\/zoom` 做 smoothstep/);
+  assert.match(text, /多关键帧或分层合成用各自的正式相机/);
+  assert.match(text, /无渐显要求时.*切近景/);
+  assert.match(text, /同时间线的恒定帧率视频.*低变化段/);
+  assert.match(text, /同图内变化.*firstFrame.*basis.*逐渐显形要看完整过程.*可用 .*progress/);
+  assert.match((await buildContext('alignment')).text, /共用一张.*动作表.*导出.*只取支持的字段/);
+  assert.match((await buildContext('voice')).text, /check-re0-intro\.ts.*--plan.*--check-body/);
+  assert.match((await buildRole('motion')).text, /逐渐显形.*#连续动作与人物轮廓/);
 });
 
 test('repair guidance is skipped only when read, with fresh role and voice constraints preserved', async () => {

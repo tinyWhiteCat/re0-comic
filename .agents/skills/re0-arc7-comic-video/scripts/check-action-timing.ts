@@ -21,6 +21,7 @@ const actions = z.array(z.strictObject({
   id: text, result: text, token: text, occurrence: z.int().positive().optional(),
   charIndex: frame.default(0), offsetMs: z.number().default(0),
   art: text.optional(), returnFrom: text.optional(), firstFrame: frame.optional(), visualId: text.optional(), basis: text.optional(),
+  progress: z.array(z.strictObject({ frame, label: text })).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
 }).refine(a => [a.art, a.firstFrame, a.visualId].filter(v => v !== undefined).length === 1,
   '每个动作须从 art、firstFrame、visualId 里选一项。')
   .refine(a => !a.returnFrom || (a.art && a.returnFrom !== a.art), '回切须指定不同的 returnFrom 和 art。')
@@ -112,19 +113,35 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
         [displayFrame(tokenTime, fps), target].some(f => f < startFrame || f >= endFrame)) {
       throw Error(label + ' 词位、计划或实测首帧越出本镜。');
     }
-    const sample = (n: number, reason: string) => {
-      const inRange = a.visualId ? n >= 0 && n < lastEnd : n >= startFrame && n < endFrame;
-      if (inRange) frames.push({ frame: n, purpose: label + ' · ' + reason });
+    const inRange = (n: number, acrossCut = false) =>
+      a.visualId || acrossCut ? n >= 0 && n < lastEnd : n >= startFrame && n < endFrame;
+    const sample = (n: number, reason: string, acrossCut = false) => {
+      if (inRange(n, acrossCut)) frames.push({ frame: n, purpose: label + ' · ' + reason });
     };
     sample(startFrame, '段首');
     if (target > startFrame) sample(Math.floor((startFrame + target - 1) / 2), '铺垫中段');
     for (const run of runs) if (run.frame > startFrame && run.frame < target) sample(run.frame, '铺垫换图或变焦');
     sample(target - 1, '计划前一帧');
     sample(target, '计划入画');
-    sample(first - 1, '首现前一帧');
+    sample(first - 1, '首现前一帧', true);
     sample(first, '首次出现');
     sample(first + 1, '首现后一帧');
-    return { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target };
+    const check = { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target };
+    if (!a.progress) return check;
+    if (a.progress.at(-1)!.frame !== first) throw Error(label + ' 的 progress 末帧须与实测首帧一致。');
+    const progressIntervals = [];
+    for (const [i, stage] of a.progress.entries()) {
+      if (!inRange(stage.frame)) throw Error(label + ' 的 progress 帧号越界。');
+      const prev = a.progress[i - 1];
+      if (prev) {
+        const gap = stage.frame - prev.frame;
+        if (gap <= 0) throw Error(label + ' 的 progress 帧号须严格递增。');
+        progressIntervals.push({ fromFrame: prev.frame, toFrame: stage.frame, frames: gap, seconds: gap / fps });
+        if (gap > 1) sample(prev.frame + Math.floor(gap / 2), '「' + prev.label + '」到「' + stage.label + '」的中点');
+      }
+      sample(stage.frame, stage.label);
+    }
+    return { ...check, progressIntervals };
   });
   return { fps, timingMatched: checks.every(c => c.deltaFrames === 0), visualReview: 'required', checks, frames };
 }
@@ -134,6 +151,8 @@ const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-
 id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char,start}]，单位为全片绝对秒。
 画面与旁白分段不同时，结果随画面切入可用 visualId 查时间线 visualShots 的独立镜号和全片起始帧。
 同图裁切或局部动效用 firstFrame 和 basis 代替 art。重复词用从 1 起的 occurrence，词内按从 0 起的 charIndex 定位。
+渐变动作可加 progress[{frame,label}]，按全片帧号递增记录起点、中间状态和结果。末帧须与实测首帧一致。
+报告列出相邻阶段的帧差和秒数，并请求抽取各阶段和中点。动作是否连贯仍须看成片。
 仅回切时用 returnFrom 指定前一幅图。若叙事要求与词位错开，预先填 offsetMs 和 basis。
 输出可直接交给 extract-review-frames.ts。deltaFrames 负数为早，正数为晚。差异返回 2，输入错误返回 1。`;
 

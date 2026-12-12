@@ -27,7 +27,8 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号或动作词时码抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
-| 技能的 `scripts/render-motion-preview.ts` | 保留超分/高分原图细节，用单张原图和相机起止参数试渲短片。用法见[单镜运镜试渲](#单镜运镜试渲)。 |
+| 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
+| 技能的 `scripts/screen-camera-crops.ts` | 按时间线与关键帧筛出[每镜最紧裁切](production-lessons.md#画面模糊与压缩块)，分别核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts`、`check-action-timing.ts`、`screen-long-shots.ts` | 按字尾和下一字起音筛查[词内停顿](#短语连读)，按实音与画面分段核[结果首帧和长镜头](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
@@ -59,11 +60,11 @@ npx tsx scripts/check-re0-intro.ts \
 
 使用 Fish Audio 或 Gemini 时，用 `--plan` 和 `--direction` 校验片头计划，另存实际请求并核对口播、模型、音色和参数。分别检查片头和正文是否按本期计划合成，再核实际采用音与最终 AAC。
 
-检查 MiMo 缓存时同时传 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
+检查 MiMo 缓存时，在上例中追加 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
 
 内容核对可存 `tts/records/intro-content-verification.json`，字段包括 `policySha256`、`audioSha256`、`method`、`literalBrandVerified`、`yuanZhuVerified`、`evidenceFile`、`evidenceSha256`。`policySha256` 使用检查器输出的规范化规则哈希。`evidenceFile` 可用绝对路径，或相对内容记录的路径。独立证据须绑定可复核的原始结果和音频哈希。
 
-`raw-asr` 需要真实 `recognizedText` 和与其一致的 `rawResult.text`。`listening` 需要实际试听和两项读法检查。转写只给出数字 `0` 或字母近音时，对照实际录音的音节边界和声学证据。校验器核身份和证据，输出的 `actualListening` 为 `false`。
+`raw-asr` 需要真实 `recognizedText` 和与其一致的 `rawResult.text`。`listening` 需要实际试听和两项读法检查。转写只给出数字 `0` 或字母近音时，对照实际录音的音节边界和声学证据。校验器核身份和证据，脚本自身的 `actualListening` 为 `false`，实际听辨范围另记。
 
 取包含品牌句和首句正文的采用音，分别检查 R、E、「零」的词内连读、「零」接篇名的短换气、整句语速及句尾接正文的留白。用音节起止定位停顿。比较整句语速时，可用音节数除以从首音节起音到末音节收音的时长。成片从实际 AAC 复核首尾音节和接缝，按采用音检查中英字幕。保留原始转写、测量和试听范围。只有技术证据时记 `actualListening: false`，用户反馈按实际确认范围另记。[配音清单](quality-checklist.md#配音) · [第 47 节片头复盘](../../../../docs/productions/chapter070/section47/retrospective.md#片头读音与画质)
 
@@ -131,11 +132,11 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-title-layers.ts \
 
 - 计算 `titles/intro.png`、`titles/outro.png` 的 SHA-256，逐一核对 `titles/title-assets.json` 的 `intro.sha256`、`outro.sha256` 及 `visual/manifest.json` 的 `intro`、`outro`。核系列原图哈希及清单中 `sources.outro` 或旧版 `sources.mark` 的 `sha256`。若声明复用排好位置的图层，另查 `sources.outroPlaced.sha256`。目录或清单格式不同时，沿实际读取路径做等价核对。
 - 片尾缩放和定位会改变文件哈希。脚本按可见笔画裁去透明边距，对照宽高比、整体轮廓和英文小字区域，输出右侧及底部留边。比较只用透明度，不判断颜色和片头笔意。退出码 1 表示文件或记录有误，2 表示来源缺记录或外观差异值得复查，0 表示未触发警报。脚本只读文件。
-- 轮廓相近也要实看字形、颜色和入场效果。片头看完整显影、正文首句接入、题字退净。片尾看末条字幕退场、淡入中点和末帧。合成后与项目原图并排，确认笔触、英文、留边和机位。时序没变时用同帧号比对返修前后。
+- 轮廓相近也要实看字形、颜色和入场效果。片头看完整显影、正文首句接入、题字退净。片尾从末条字幕退场看到字标开始淡入的前几帧，查投影或光晕有无先于笔画浮现，再核中点和末帧。合成后与项目原图并排，确认笔触、英文、留边和机位。时序没变时用同帧号比对返修前后。
 
 ## 单镜运镜试渲
 
-按本镜方案填输出画幅、帧率、帧数和相机参数。画幅边长用正偶数，帧率和帧数用正整数。`startCenter`、`endCenter` 是原图等比铺满目标画幅后，取景中心在画幅内的归一化坐标。`motionWindow` 用首帧到末帧的进度标记运动的起止，范围为 0 到 1。
+此脚本适用单图起止运镜，先等比铺满画幅，再对缩放倍数 `zoom` 做 smoothstep 插值。画幅边长用正偶数，帧率和帧数用正整数。`startCenter`、`endCenter` 是原图等比铺满目标画幅后，取景中心在画幅内的归一化坐标。`motionWindow` 用首帧到末帧的进度标记运动的起止，范围为 0 到 1。
 
 ```json
 {
@@ -153,20 +154,36 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
   "<原图.png>" "<相机参数.json>" "<新样片.mp4>"
 ```
 
-在现有目录指定新的输出文件名。样片为单镜、无字幕、无声短片。脚本先核对实际解码帧数和平均帧率，再比较视频轨时长 `duration_ts × time_base` 和计划时长 `frames / fps`，容许半个时基单位的舍入差。正式合成也要核各段实解帧数和时长。连看实际编码并抽首、中、末帧，按[运镜与表情](production-lessons.md#运镜与表情)核取景。实音触发和字幕遮挡在叠正式声画后复验。
+输出到现有目录下的新文件。样片无声、无字幕。脚本核实际解码帧数、平均帧率和视频轨时长，`duration_ts × time_base` 与 `frames / fps` 的差值须在半个时基单位内。正式合成逐段核帧数和时长，叠正式声画后复验动作词和字幕遮挡。
 
-单镜试渲已调用 `scripts/lib/subpixel-camera.ts` 的 `subpixelCameraFilter(camera, frameCount, frameOffset = 0)`。制作当期正式合成脚本时沿用同一函数。按目标比例准备原图或连续动作帧，传入相机计划和完整运镜的帧数，在叠字幕和字标前按源画布坐标取样，保留小于一个像素的位移。同一机位拆成静帧和动作帧时，各片段传同一个完整帧数，`frameOffset` 传该片段相对运镜首帧的零基偏移。调用脚本负责实际输出的帧数、帧率及画幅。 [共用取样函数](../../../../scripts/lib/subpixel-camera.ts)
+返回输入尺寸 `inputSize`、估算的最紧裁区 `tightestInputCrop` 和横向放大倍数 `inputScaleX`。若输入增强图，数值只代表增强图。原生细节按[实际裁区](production-lessons.md#画面模糊与压缩块)另核。
 
-首轮从正式编码选实际出现的慢推、纵摇或同机位回移。按源 PTS 对齐连续帧，沿固定背景地标核取景方向、停步和反向跳动。遇到停跳时，查看正式合成的滤镜，确认它与样片共用取样函数。动画进出点另查机位和固定背景。 [第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
+正式合成沿用这套单图方案时，先按目标比例准备画布，叠字前调用 [subpixelCameraFilter](../../../../scripts/lib/subpixel-camera.ts) 保留亚像素位移。同机位拆段时共用完整运镜的 `frameCount`，`frameOffset` 填各段相对运镜首帧的零基偏移。多关键帧或分层合成用各自的正式相机试渲。
+
+慢推、纵摇或回移出现停跳时，按源 PTS 对齐试渲与成片，沿固定地标追踪位移和方向，核两版的取样方法及动画进出点。[第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
 
 ## 动作首帧与长镜头
 
-从仓库根目录运行。沿用本节已有时间线和画面清单，格式不同就导出所需字段。时刻为全片起点起算的秒数，帧号从 0 起，区间含首帧、不含结束帧。工具只读输入，示例中的报告请写入本次制作的新目录。
+从共用动作表导出检查用 JSON 数组，字幕、拟音和制作备注留在原表。时间用全片绝对秒，帧号从 0 起，区间含首帧、不含结束帧。报告写入本轮新目录。
 
-1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id`、`startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。动作表的 `id` 指触发词所在的配音段。
-2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和从段首开始的 `cuts`，每次切入记 `at` 和 `art`。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。
-3. 同图改变取景或画面叠加动效时，用实际取景、图层记录或逐帧观察得到的 `firstFrame` 代替 `art`，在 `basis` 说明依据。不可把计划帧抄成实测值。重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。有意抢先或延后时，事先按演出设计写 `offsetMs` 和 `basis`。
+1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id` 和整数帧号 `startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。每项动作写配音段 `id`、触发词 `token` 和可见结果 `result`，再从下面三种定位方法中选一种。
+2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和 `cuts`。每次切入记全片绝对秒 `at` 和图号 `art`，首项对应段首帧。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。
+3. 同图变焦或局部动效用实测 `firstFrame`，在 `basis` 写清依据，如裁区、图层记录或逐帧观察。不可把计划帧抄成实测值。
 4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。画面可以早于所在配音段，照实报告提前帧数。画面内有多次揭示或回切时，核清实际取景，按上面两种方法分别检查。
+
+重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音，有意提前或延后时事先写 `offsetMs` 和 `basis`。
+
+**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在本配音段内。以独立切镜 `visualId` 为结果时可跨配音段。后续动作另记一项。
+
+```json
+[{"id":"17","token":"飞龙","result":"最前方飞龙的翼膜完全合焦","firstFrame":5583,
+  "basis":"逐帧看同一头飞龙从远处靠近，辨出翼形早于合焦",
+  "progress":[{"frame":5515,"label":"远处小点"},{"frame":5529,"label":"黑点拉长"},
+              {"frame":5540,"label":"翼形可辨"},{"frame":5560,"label":"看清颈尾"},
+              {"frame":5583,"label":"翼膜完全合焦"}]}]
+```
+
+报告的 `progressIntervals` 列出各段帧差和秒数，`frames` 收录阶段帧及可取的中点。按原速检查能否[一路跟住同一主体](production-lessons.md#连续动作与人物轮廓)。首次接触等瞬时动作可省略 `progress`，对照空隙消失前后两帧。首现恰在切点时也要看上一镜末帧。
 
 [第 51 节屋面切点](../../../../docs/productions/chapter070/section51/retrospective.md#屋面切点)的动作表为 `[{"id":"16B","token":"裂开的屋面","result":"切到孩子身后看旧缺口","visualId":"16"}]`。在 24 fps 下，「裂」起音后的首帧是第 7008 帧。第 7007 帧仍是画面 15B，左下角已有部分缺口。这里核对的是机位切换，细节何时可见要另看原帧。
 
@@ -182,15 +199,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
+# 使用 art 定位时传画面清单，其他情况可省略最后一个参数
 npx tsx "$tools/check-action-timing.ts" 时间线.json 动作.json 画面清单.json > 动作检查.json
 npx tsx "$tools/screen-long-shots.ts" 时间线.json
 npx tsx "$tools/screen-long-shots.ts" 时间线.json 成片.mp4 > 长镜检查.json
-npx tsx "$tools/extract-review-frames.ts" 成片.mp4 动作检查.json 动作抽帧
 ```
 
-动作检查报告记录各输入文件的 SHA-256。脚本取计划时刻或之后的第一帧作为目标帧。`deltaFrames` 负为早，正为晚。发现差异时保留报告、退出码为 2，输入错误为 1。确认词位、实图和切点后再决定如何调整。报告中的 `timingMatched` 只覆盖列出的动作及其时间。渲染前查计划用图，导出后再看取景里是否已露出结果。补录或改图后重取对应范围。
+动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。时间有差异时保留报告并返回 2，输入错误返回 1。`timingMatched` 只说明所列动作是否对时，仍须看铺垫和结果。补录、换图或改运镜后复查受影响段。
 
-长镜检查优先按 `visualShots` 统计，未单列画面段时才用 `shots`。列出超过 10 秒的镜头，供试渲选段。带恒定帧率视频时，每约半秒取一次画面，避开底部四分之一，按各镜变化最小的约 3 秒内相邻缩图的平均亮度差排序。暗场、局部动作可能变化很小，转场、频闪也可能掩盖停滞。小屏连播，结合台词和有意留白判断。可把两份报告中非空的 `frames` 数组合入[成片抽帧](#成片抽帧)请求，保留原有字幕和镜界检查。
+长镜检查优先用 `visualShots`，缺省用 `shots`。只传时间线时列出超过 10 秒的候选。传入同时间线的恒定帧率视频后，每约半秒采样一次，排除底部四分之一，按各镜约 3 秒内最小的平均亮度变化排序。暗场、局部动作和频闪会影响排序，需按原速连看。[合并抽帧](#成片抽帧)
 
 ## 落稳后的局部比对
 
@@ -219,7 +236,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
 
 ## 成片抽帧
 
-从当前成片和采用时序选帧，覆盖每镜首中末、重要切点和实际可见区间内的字幕中点。每项填非空用途 `purpose`，在零起显示帧号 `frame` 和 `timeMs` 中二选一。按采用录音定位动作词，换算成相对成片首个有效显示帧的毫秒数（非负安全整数），计入片头及段前留白。`timeMs` 只填在抽帧请求里，`check-action-timing.ts` 的动作输入不接受这个字段。
+全片复核用一份抽帧请求，含每镜首中末、重要切点、各条字幕实际显示区间的中点和关键动作词位。将同版动作、裁切和长镜报告中非空的 `frames` 并入这份清单。只查专项时可以直接传含非空 `frames` 的单份报告。
+
+每项填非空用途 `purpose`，在零起显示帧号 `frame` 和 `timeMs` 中二选一。词位取自采用音，`timeMs` 为相对成片首帧的非负整数毫秒，计入片头和段前留白。该字段只用于抽帧。
 
 ```json
 {"frames":[{"frame":0,"purpose":"片头首帧"},{"frame":120,"purpose":"字幕中点"},{"timeMs":244195,"purpose":"读到点头时看清坦萨的脸"}]}
@@ -232,7 +251,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
 
 脚本忽略标记丢弃的包，按源 PTS 取 `timeMs` 时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。末帧结束时刻不在片内，末帧时长未知时只接受到它的起点。
 
-触发字落在两帧之间且未设偏移时，观众看到的是前一帧，[动作首帧检查](#动作首帧与长镜头)的计划目标则是下一帧。先原速连播，再逐帧看触发时主体是否已入画、后续动作是否跟上。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
+触发字起音落在一帧的显示区间内且未设偏移时，抽帧取正在显示的这一帧。若起音晚于该帧起点，[动作首帧检查](#动作首帧与长镜头)的计划目标则是下一帧。先原速连播，再逐帧看触发时主体是否已入画、后续动作是否跟上。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
 
 脚本用于源视频包与显示帧逐一对应、各帧有唯一 PTS 的成片。它排序去重，保留同帧的各项用途，用平衡的 FFmpeg `select` 表达式一次抽取。`manifest.json` 绑定成片 SHA-256，按帧号登记 PNG 和经源时间戳核过的采样。FFmpeg 的 `pts:` 后有无对齐空格均可解析，实际 PTS 仍须与源时间戳匹配。再按[成片终检](quality-checklist.md#成片终检)实看并记录各项结果。
 

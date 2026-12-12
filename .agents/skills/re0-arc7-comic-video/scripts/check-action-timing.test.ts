@@ -37,6 +37,55 @@ test('check the earliest disclosure unless an explicit flashback return is plann
   assert.equal(back.checks[0].firstFrame, 8552);
 });
 
+test('54-A includes the frame before contact even when the result is visible at the cut', () => {
+  const clip = { fps: 24, shots: [
+    { id: '22', startFrame: 7457, endFrame: 7778, words: [{ char: '捶', t: 322.732 }] },
+    { id: '26', startFrame: 8757, endFrame: 9034, chars: [{ char: '按', start: 371.978 }, { char: '按', start: 372.218 }] },
+  ] };
+  const report = checkActionTiming(clip, [
+    { id: '22', result: '拳头碰到肩膀', token: '捶', art: '22' },
+    { id: '26', result: '指尖碰到额头', token: '按', occurrence: 1, firstFrame: 8757, basis: '第一帧指尖就贴在额头上' },
+  ], { parts: [{ id: '22', startFrame: 7457, frames: 321, originals: [['22']] }] });
+  assert.deepEqual(report.checks.map(c => c.deltaFrames), [-289, -171]);
+  assert.deepEqual(report.frames.filter(f => f.purpose.endsWith('首现前一帧')).map(f => f.frame), [7456, 8756]);
+  assert.ok(report.checks.every(c => !('progressIntervals' in c)));
+});
+
+const sky = { fps: 24, shots: [{ id: '17', startFrame: 5288, endFrame: 5607,
+  words: [{ char: '飞', t: 232.597 }, { char: '龙', t: 232.837 }] }] };
+const flight = { id: '17', result: '翼膜完全合焦', token: '飞龙', firstFrame: 5583, basis: '逐帧看最前方飞龙的翼膜' };
+const dot = { frame: 5515, label: '远处只有黑点' };
+const wings = { frame: 5540, label: '能分辨双翼' };
+const focus = { frame: 5583, label: '翼膜清晰' };
+
+test('54-B samples the approach between stages and leaves continuity to visual review', () => {
+  const report = checkActionTiming(sky, [{ ...flight, progress: [dot, wings, focus] }]);
+  assert.equal(report.timingMatched, true);
+  assert.equal(report.visualReview, 'required');
+  assert.ok('progressIntervals' in report.checks[0]);
+  assert.deepEqual(report.checks[0].progressIntervals, [
+    { fromFrame: 5515, toFrame: 5540, frames: 25, seconds: 25 / 24 },
+    { fromFrame: 5540, toFrame: 5583, frames: 43, seconds: 43 / 24 },
+  ]);
+  assert.deepEqual(report.frames.slice(-5).map(f => f.frame), [5515, 5527, 5540, 5561, 5583]);
+  assert.ok(report.frames.some(f => f.frame === 5540 && f.purpose.includes(wings.label)));
+  const late = checkActionTiming(sky, [{ ...flight, firstFrame: 5584,
+    progress: [{ ...dot, frame: 5582 }, { ...wings, frame: 5583 }, { ...focus, frame: 5584 }] }]);
+  assert.equal(late.checks[0].deltaFrames, 1);
+  assert.equal(late.frames.some(f => f.purpose.includes('中点')), false);
+});
+
+test('progress needs an intermediate observation, ordered in-range frames and the measured result', () => {
+  const check = (...progress: unknown[]) => checkActionTiming(sky, [{ ...flight, progress }]);
+  assert.throws(() => check(dot, focus), /中间状态/);
+  assert.throws(() => check(dot, { ...wings, label: '  ' }, focus), /label/);
+  assert.throws(() => check({ ...dot, frame: 5287 }, wings, focus), /越界/);
+  assert.throws(() => check(dot, { ...wings, frame: 5540.5 }, focus), /frame/);
+  assert.throws(() => check(wings, dot, focus), /递增/);
+  assert.throws(() => check(dot, dot, focus), /递增/);
+  assert.throws(() => check(dot, wings, { ...focus, frame: 5582 }), /末帧/);
+});
+
 test('repeated words, manual crop evidence, intended delay and exact frame at non-default fps', () => {
   const clip = { fps: 25, shots: [{ id: '19', startFrame: 0, endFrame: 50,
     words: [...'我爱我爱'].map((char, i) => ({ char, t: [0, .12, 1, 1.04][i] })) }] };
@@ -44,6 +93,8 @@ test('repeated words, manual crop evidence, intended delay and exact frame at no
   assert.throws(() => checkActionTiming(clip, [drop]), /occurrence/);
   const second = { ...drop, occurrence: 2 };
   assert.equal(checkActionTiming(clip, [second]).checks[0].deltaFrames, 1);
+  const atStart = checkActionTiming(clip, [{ ...drop, occurrence: 1, charIndex: 0, firstFrame: 0 }]);
+  assert.ok(atStart.frames.every(f => f.frame >= 0));
   assert.ok(checkActionTiming(clip, [{ ...second, offsetMs: 40 }]).timingMatched);
   assert.throws(() => checkActionTiming(clip, [{ ...second, basis: undefined }]), /basis/);
   assert.throws(() => checkActionTiming(clip, [{ ...second, firstFrame: 50 }]), /越出/);

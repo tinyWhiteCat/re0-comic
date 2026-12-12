@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "collection": "chapter07-section54-B-settings",
+  "pathBase": "manifest-directory",
+  "source": {
+    "episode": "chapter070-section54-B",
+    "storyboardVersion": "storyboard-v1",
+    "provenancePathBase": "repository-root",
+    "storyboard": "data/productions/chapter070/section54-B/storyboard-v1/storyboard.json",
+    "storyboardSha256": "5d9a1073bae62197809c74c619d8740acac31e866ad5bd7928c548287fb25dac",
+    "imagesManifest": "data/productions/chapter070/section54-B/storyboard-v1/images.json",
+    "imagesManifestSha256": "9aa116ae9e13b83ae96dd80c60aa9867dea7255864c82efd424dff6425dbe2d0",
+    "approval": "data/productions/chapter070/section54-B/storyboard-v1/approval.json",
+    "approvalSha256": "fde09d9bc32b7e2fbf0c91ee306ff2a75b1fc3805f7050e20755ddc469ce1e9b"
+  },
+  "registration": {
+    "date": "2026-12-12",
+    "scope": "visual-reuse",
+    "sourceStatus": "user-approved",
+    "archivedFrameCount": 2,
+    "preservation": "第 03 镜选用分镜 V1 无字全景原图。第 18 镜沿用已归档的末镜原图。"
+  },
+  "items": [
+    {
+      "id": "storyboard-v1-shot-03",
+      "title": "古拉尔宅邸起居厅",
+      "category": "scene",
+      "image": "sheets/storyboard-v1-shot-03.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2668050,
+      "sha256": "102a9c80b1a3e967ead50bcf198d27d458093e38a02171c9e23400bd629136d0",
+      "inputSha256": "102a9c80b1a3e967ead50bcf198d27d458093e38a02171c9e23400bd629136d0",
+      "sourceFile": "data/productions/chapter070/section54-B/storyboard-v1/shots/03.png",
+      "sourceShotId": "03",
+      "use": "核对起居厅左侧花窗、后墙拱门和右侧高座。"
+    },
+    {
+      "id": "storyboard-v1-shot-18",
+      "title": "龙已降临",
+      "category": "continuity",
+      "image": "sheets/storyboard-v1-shot-18.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2767242,
+      "sha256": "67c87e215891746ecf0222357dc011800be92fe86c5a473a09c3f5bd3530ef58",
+      "inputSha256": "67c87e215891746ecf0222357dc011800be92fe86c5a473a09c3f5bd3530ef58",
+      "sourceFile": "data/productions/chapter070/section54-B/storyboard-v1/shots/18.png",
+      "sourceShotId": "18",
+      "use": "核对玛德琳在飞龙背上的姿势、发色与龙头朝向。"
+    }
+  ]
+}

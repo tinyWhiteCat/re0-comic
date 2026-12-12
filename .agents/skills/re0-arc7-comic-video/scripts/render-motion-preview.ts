@@ -133,7 +133,7 @@ export async function renderMotionPreview(imageFile: string, cameraFile: string,
     `crop=${canvasW}:${canvasH}`, 'setsar=1', 'format=yuv444p',
     ...(frames > 1 ? [`loop=loop=${frames - 1}:size=1:start=0`] : []),
     `setpts=N/(${fps}*TB)`, subpixelCameraFilter(plan.camera, frames),
-    ...(needsPostScale ? [`scale=${width}:${height}:flags=lanczos`] : []),
+    ...(needsPostScale ? [`scale=${width}:${height}:flags=lanczos`, 'setsar=1'] : []),
     'format=yuv420p',
   ];
   const staging = await mkdtemp(path.join(path.dirname(output), '.motion-preview-'));
@@ -161,7 +161,15 @@ export async function renderMotionPreview(imageFile: string, cameraFile: string,
 
     // The temporary file is on the same filesystem. A concurrent writer cannot be overwritten.
     await link(candidate, output);
-    return { file: output, width, height, fps, frames };
+    // Even rounding of the working canvas can change its aspect ratio slightly.
+    const fill = Math.max(canvasW / srcStream.width, canvasH / srcStream.height);
+    const sampleScale = fill * (frames === 1 ? plan.camera.startZoom : maxZoom);
+    return {
+      file: output, width, height, fps, frames,
+      inputSize: [srcStream.width, srcStream.height],
+      tightestInputCrop: [Math.round(canvasW / sampleScale), Math.round(canvasH / sampleScale)],
+      inputScaleX: width * sampleScale / canvasW,
+    };
   } finally {
     await rm(staging, { recursive: true, force: true });
   }

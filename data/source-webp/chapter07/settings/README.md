@@ -16,6 +16,7 @@
 | 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
 | 场景 · 卡欧斯弗莱姆客栈 | [布局与走位](../../../../docs/settings/chapter070/chaosflame-inn.md) · [平面图](scenes/chaosflame-inn/room-plan.svg) · [场景资产清单](scenes/chaosflame-inn/manifest.json) | 第 40 节以同一间起居室贯穿，固定两间卧室、走廊门、窗、沙发和埃布尔的靠窗座位。 |
 | 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
+| 场景 · 古拉尔宅邸起居厅 | [布置与机位](../../../../docs/settings/chapter070/gurall-mansion.md) · [全景](episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](episodes/section54-B/manifest.json) | 第 54-B 节第 03 至 14 镜，核对花窗、拱门、高座和人物进出方向。 |
 | 场景 · 红琉璃城 | [外观设定图](scenes/crimson-lapis-castle/exterior.webp) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle.md) | 对照朱红层檐、石阶入口和基座的红蓝琉璃。 |
 | 场景 · 红琉璃城天守阁会客厅 | [空景](scenes/crimson-lapis-castle-audience-hall/rear-facing.webp) · [座次与机位](scenes/crimson-lapis-castle-audience-hall/floor-plan.svg) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle-audience-hall.md) | 从后入口朝上座，对照两组来客的位置、引路和递信动线。 |
 | 第18节整套设定 | [要塞都市古拉尔攻防战](episodes/section18/README.md) · [资产清单](episodes/section18/manifest.json) | 13 张人物、兵器、法洛车、物件和场景参考图，来源为分镜 V3。 |

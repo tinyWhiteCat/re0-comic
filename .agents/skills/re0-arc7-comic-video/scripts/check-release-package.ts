@@ -12,7 +12,7 @@ const storyboardName = '最终分镜稿.pdf';
 const names = [...covers.map(cover => cover.name), copyName, storyboardName];
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const youtubePattern = /youtube|youtu\.be/i;
-const bilibiliTitlePattern = /^Re0帝国篇解说 第[0-9A-Za-z_-]{2,}节｜\S+/m;
+const bilibiliTitlePattern = /^Re0帝国篇解说 第\d{2}[A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*节｜\S+/m;
 
 const crcTable = (() => {
   const table = new Uint32Array(256);
