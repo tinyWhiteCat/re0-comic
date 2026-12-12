@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/server/media.js';
-import { createOpenAICameraPlanner } from '../src/server/openai-camera.js';
+import { createOpenAICameraPlanner, defaultOpenAICameraModel, openAICameraProfile } from '../src/server/openai-camera.js';
 import type { Project } from '../src/shared/project.js';
 
 const image = `${'a'.repeat(32)}.png`;
@@ -31,11 +31,15 @@ const output = (...shots: object[]) => Response.json({
 });
 
 describe('OpenAI camera planner', () => {
+  it.each([defaultOpenAICameraModel, 'gpt-6.1-sol'])('preserves the max reasoning budget for %s', model => {
+    expect(openAICameraProfile(model)).toMatchObject({ effort: 'max', maxOutputTokens: 25_000, timeoutMs: 300_000 });
+  });
+
   it('sends only bounded images and shot context, then joins batches by global index', async () => {
     const request = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(output(...Array.from({ length: 8 }, (_, index) => shot(index))))
       .mockResolvedValueOnce(output(shot(8), shot(9)));
-    const plan = await createOpenAICameraPlanner({ apiKey, model: 'gpt-6.1-sol', fetch: request })(directory, project(10));
+    const plan = await createOpenAICameraPlanner({ apiKey, model: defaultOpenAICameraModel, fetch: request })(directory, project(10));
     expect(plan.shots).toEqual(Array.from({ length: 10 }, (_, index) => shot(index)));
     expect(request).toHaveBeenCalledTimes(2);
 
@@ -50,7 +54,7 @@ describe('OpenAI camera planner', () => {
       return JSON.parse(body);
     });
     expect(payloads[0]).toMatchObject({
-      model: 'gpt-6.1-sol', reasoning: { effort: 'max' }, store: false, max_output_tokens: 25_000,
+      model: 'gpt-6.3-astra', reasoning: { effort: 'max' }, store: false, max_output_tokens: 25_000,
       text: { format: { type: 'json_schema', name: 'camera_plan', strict: true, schema: { additionalProperties: false } } },
     });
     const firstContent = payloads[0].input[0].content;

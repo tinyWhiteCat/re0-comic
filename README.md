@@ -80,7 +80,7 @@ npm run voice:gemini -- --profile leda --text-file data/narration.txt --output d
 
 ### 使用 OpenAI 编排运镜和转场
 
-复制 `.env.example` 为项目根目录的 `.env`，填入 `OPENAI_API_KEY` 后启动或重启服务。也可以直接在服务进程的环境中设置该变量。默认模型为 `gpt-6.1-sol`，运镜规划使用 Responses API 为该模型提供的最高推理档 `max`。可通过 `OPENAI_CAMERA_MODEL` 选择支持图片输入和结构化输出的 Responses API 模型。密钥只在服务端读取。服务需能访问 `api.openai.com`。如需代理，请使用支持环境代理的 Node.js 24 并设置 `HTTPS_PROXY`。
+复制 `.env.example` 为项目根目录的 `.env`，填入 `OPENAI_API_KEY` 后启动或重启服务。也可以直接在服务进程的环境中设置该变量。运镜规划默认使用 [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra)，推理强度为 `max`。可通过 `OPENAI_CAMERA_MODEL` 选择支持图片输入和结构化输出的 Responses API 模型。密钥只在服务端读取。服务需能访问 `api.openai.com`。如需代理，请使用支持环境代理的 Node.js 24 并设置 `HTTPS_PROXY`。
 
 在工作台确认分镜顺序、解说、时长及可选配音后，选择 **OpenAI 运镜合成**。服务分批发送分镜缩略图、解说文本和时长，请模型选择静止、缓推、缓拉、平移与转场。模型的计划经过校验，再由本地 FFmpeg 按已确认的镜序和时长输出 MP4 与 SRT。正式配音文件留在本地。OpenAI 按账户计费，使用同一模型重新导出相同分镜时会复用本地运镜计划。
 

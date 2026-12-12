@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createApp } from '../src/server/app';
 import { run } from '../src/server/media';
 import { createFishAudioSynthesizer } from '../src/server/narration/fish-audio';
-import type { CameraPlanner } from '../src/server/openai-camera';
+import { defaultOpenAICameraModel, type CameraPlanner } from '../src/server/openai-camera';
 import type { Project } from '../src/shared/project';
 
 let dataDir: string;
@@ -194,7 +194,7 @@ describe('comic narration workflow', () => {
     const plan = vi.fn<CameraPlanner>(async (_directory, project) => ({
       shots: project.scenes.map((_, index) => ({ index, camera: 'push_in', focusX: .4, focusY: .5, transition: 'cut' })),
     }));
-    const model = 'gpt-6.1-sol';
+    const model = defaultOpenAICameraModel;
     service = await createApp({ dataDir, openai: { model, plan } });
     const project = await createWithImage();
     const route = `/api/projects/${project.id}`;

@@ -6,7 +6,7 @@ import { createGeminiSpeechSynthesizer } from './gemini-tts.js';
 import { createMimoSpeechSynthesizer } from './mimo-tts.js';
 import { createFishAudioSynthesizer } from './narration/fish-audio.js';
 import { defaultGeminiTtsModel, defaultGeminiTtsStyle, defaultGeminiTtsVoice, geminiLedaProfile } from './narration/gemini-tts.js';
-import { createOpenAICameraPlanner } from './openai-camera.js';
+import { createOpenAICameraPlanner, defaultOpenAICameraModel } from './openai-camera.js';
 
 // Prefer the process environment, including the existing Codex Cloud secret binding.
 const injectedGeminiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GEMINI_API_EKY?.trim();
@@ -16,7 +16,7 @@ catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw er
 const port = Number(process.env.PORT ?? 8000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 无效');
 const apiKey = process.env.OPENAI_API_KEY?.trim();
-const model = process.env.OPENAI_CAMERA_MODEL?.trim() || 'gpt-6.1-sol';
+const model = process.env.OPENAI_CAMERA_MODEL?.trim() || defaultOpenAICameraModel;
 const geminiKey = injectedGeminiKey || process.env.GEMINI_API_KEY?.trim() || process.env.GEMINI_API_EKY?.trim();
 const geminiModel = process.env.GEMINI_TTS_MODEL?.trim() || defaultGeminiTtsModel;
 const geminiVoice = process.env.GEMINI_TTS_VOICE?.trim() || defaultGeminiTtsVoice;

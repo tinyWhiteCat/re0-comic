@@ -8,13 +8,14 @@ import { run } from './media.js';
 
 export type CameraPlanner = (directory: string, project: Project) => Promise<CameraPlan>;
 
+export const defaultOpenAICameraModel = 'gpt-6.3-astra';
 const responsesUrl = 'https://api.openai.com/v1/responses';
 const batchSize = 8;
 const responseSchema = z.toJSONSchema(cameraPlanSchema, { target: 'draft-7' });
 delete responseSchema.$schema;
 
 export function openAICameraProfile(model: string) {
-  if (model === 'gpt-6.1-sol') {
+  if (model === defaultOpenAICameraModel || model === 'gpt-6.1-sol') {
     return { effort: 'max', maxOutputTokens: 25_000, timeoutMs: 300_000, cacheRevision: 2 };
   }
   return {
