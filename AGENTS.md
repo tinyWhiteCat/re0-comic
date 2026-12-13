@@ -46,6 +46,10 @@ Make reasonable, reversible assumptions when they let you move the task forward 
 - 可选技能 `.agents/skills/video-shotcraft/SKILL.md` 默认被 Git 忽略，用户要求镜头动效、Remotion 或宣传视频时先检查该目录，缺失时按需运行 `bash scripts/install_skill.sh` 恢复；它是镜头制作参考，不是自动漫画解说或 TTS 接口。
 - 帝国国旗沿用[佛拉基亚帝国旗帜](docs/settings/chapter070/imperial-flag.md)与 `data/source-webp/chapter07/settings/flags/manifest.json`（蓝底、剑贯黑狼、金色月桂环、双绣边、卷草角和短流苏）；生成前实看正面设定图与已采用场景图。金色装饰属项目美术设计，解说不得称原著明确记载；红旗医帐按原文保留。
 
+### OpenAI 模型调用
+
+用户指定使用 OpenAI 模型时，必须用项目的 `OPENAI_API_KEY` 直连 OpenAI 官方 API（`api.openai.com`），不得通过 OpenRouter 调用同名模型。密钥缺失、鉴权失败、限流或超时时，说明具体问题，只在原接口排查和重试，不得自动切换渠道。只有用户明确要求使用 OpenRouter 时，才可在其指定的范围内使用。
+
 ## 问题修复
 
 从第一性原理出发，先明确预期、实际表现和触发条件，再沿因果链找出造成问题的机制或错误假设。用现有证据检验根因，必要时做最小范围的验证，再选择能解决根因的改动。

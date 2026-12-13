@@ -7,6 +7,8 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 以用户本轮要求为准，遵守 [AGENTS.md](../../../AGENTS.md)，中文用 [humanizer-zh](../humanizer-zh/SKILL.md) 润色。
 
+用户指定 OpenAI 模型时，按[项目调用规则](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连 OpenAI，不得经 OpenRouter 转接或在失败时切换到该渠道。复用旧脚本或编写临时脚本时，先核对请求地址和密钥变量名。
+
 ## 从哪一步开始
 
 - **新节** 从 `plan` 开始。核 `source/novel/chapter070/` 的节号，读本节及必要前文。首次运行或换环境时用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
