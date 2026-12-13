@@ -1,6 +1,8 @@
+import { hash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
 
 const covers = [
@@ -177,11 +179,20 @@ function checkCopy(payload: Buffer, strictBilibili: boolean) {
 
 export type ReleasePackageOptions = {
   strictBilibili?: boolean;
+  expectedSha256?: string;
 };
 
 export async function checkReleasePackage(file: string, options: ReleasePackageOptions = {}) {
+  const { expectedSha256 } = options;
+  if (expectedSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(expectedSha256)) {
+    throw Error('--expected-sha256 需要 64 位十六进制值。');
+  }
   const archive = path.resolve(file);
   const buffer = await readFile(archive);
+  const sha256 = hash('sha256', buffer);
+  if (expectedSha256 !== undefined && sha256 !== expectedSha256.toLowerCase()) {
+    throw Error('ZIP 的 SHA-256 与采用记录不一致，请核对待发附件。');
+  }
   const entries = parseCentralDirectory(buffer);
   const entryNames = entries.map(entry => entry.name);
   if (entryNames.length !== names.length || names.some(name => !entryNames.includes(name))) {
@@ -201,6 +212,7 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
     throw Error(`${storyboardName} 缺少有效的 PDF 文件头。`);
   }
   const checks = [
+    ...(expectedSha256 !== undefined ? ['ZIP 的 SHA-256 与采用记录一致'] : []),
     'ZIP 条目与 CRC',
     'PNG 文件头与尺寸',
     '非空 UTF-8 文案',
@@ -209,23 +221,42 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
   ];
   return {
     passed: true,
-    entries: names,
+    sha256,
+    bytes: buffer.length,
+    entries: [...names],
+    files: names.map(name => {
+      const data = byName.get(name)!;
+      return { name, sha256: hash('sha256', data), bytes: data.length };
+    }),
     checks,
     manualReview: ['B站标题、简介和 tags', '必要署名与许可', '最终分镜稿完整度、批准版本与 SHA-256'],
   };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const strictBilibili = args.includes('--strict-bilibili');
-  const positional = args.filter(arg => arg !== '--strict-bilibili');
-  if (positional.length !== 1 || args.includes('--help') || positional[0]!.startsWith('--')) {
-    console.log('用法：npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts [--strict-bilibili] <发布包.zip>');
-    if (!args.includes('--help')) process.exitCode = 1;
-  } else {
-    checkReleasePackage(positional[0]!, { strictBilibili }).then(report => console.log(JSON.stringify(report, null, 2))).catch(error => {
-      console.error(error instanceof Error ? error.message : '无法检查发布包。');
-      process.exitCode = 1;
+  const usage = '用法：npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts [--strict-bilibili] [--expected-sha256 <hex>] <发布包.zip>';
+  try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean' },
+        'strict-bilibili': { type: 'boolean' },
+        'expected-sha256': { type: 'string', multiple: true },
+      },
     });
+    if (values.help) console.log(usage);
+    else {
+      if (positionals.length !== 1) throw Error(usage);
+      const expected = values['expected-sha256'] ?? [];
+      if (expected.length > 1) throw Error('--expected-sha256 只能指定一次。');
+      const report = await checkReleasePackage(positionals[0]!, {
+        strictBilibili: values['strict-bilibili'],
+        expectedSha256: expected[0],
+      });
+      console.log(JSON.stringify(report, null, 2));
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : '无法检查发布包。');
+    process.exitCode = 1;
   }
 }

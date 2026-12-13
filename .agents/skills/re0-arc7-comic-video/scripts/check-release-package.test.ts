@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,15 @@ const directories: string[] = [];
 const makePng = (width: number, height: number) => PNG.sync.write(new PNG({ width, height }));
 const cover43 = makePng(1280, 960);
 const cover169 = makePng(1280, 720);
+
+function runCli(...args: string[]) {
+  return spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], { encoding: 'utf8' });
+}
+
+function digest(file: string) {
+  const data = readFileSync(file);
+  return { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };
+}
 
 afterEach(() => {
   for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -40,13 +50,57 @@ function setup() {
 test('checks the four release files and prints the check scope without exposing copy', async () => {
   const f = setup();
   const archive = f.zip([files[3], files[2], files[0], files[1]]);
-  const result = spawnSync(process.execPath, ['--import', 'tsx', cli, archive], { encoding: 'utf8' });
+  const result = runCli(archive);
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stdout, new RegExp(draftContent));
   const report = JSON.parse(result.stdout);
   assert.deepEqual(report.entries, files);
+  assert.deepEqual({ sha256: report.sha256, bytes: report.bytes }, digest(archive));
+  assert.deepEqual(report.files, files.map(name => ({ name, ...digest(path.join(f.dir, name)) })));
   assert.equal(report.passed, true);
   assert.ok(report.manualReview.some((item: string) => item.includes('tags')));
+});
+
+test('rejects a covers-only ZIP even when its SHA-256 matches', async () => {
+  const f = setup();
+  const archive = f.zip(files.slice(0, 2));
+  await assert.rejects(checkReleasePackage(archive, { expectedSha256: digest(archive).sha256 }),
+    /必须各有一份.*发布文案\.txt.*最终分镜稿\.pdf/);
+});
+
+test('rejects a different valid ZIP with the same name and size before sending', async () => {
+  const f = setup();
+  const title = 'Re0帝国篇解说 第56-A节｜';
+  f.write(files[2], title + '采用稿');
+  const archive = f.zip();
+  const approved = digest(archive);
+  const result = runCli('--strict-bilibili', '--expected-sha256', approved.sha256.toUpperCase(), archive);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).sha256, approved.sha256);
+
+  f.write(files[2], title + '候选稿');
+  const other = await checkReleasePackage(f.zip(), { strictBilibili: true });
+  assert.equal(other.bytes, approved.bytes);
+  assert.notEqual(other.sha256, approved.sha256);
+  const rejected = runCli(archive, '--expected-sha256', approved.sha256);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /SHA-256.*不一致/);
+  assert.equal(rejected.stdout, '');
+});
+
+test('rejects malformed, missing and duplicate expected hashes', async () => {
+  const f = setup();
+  const archive = f.zip();
+  for (const expectedSha256 of ['', 'a'.repeat(63), 'f'.repeat(65), 'x'.repeat(64)]) {
+    await assert.rejects(checkReleasePackage(archive, { expectedSha256 }), /64 位十六进制/);
+  }
+  const flag = '--expected-sha256';
+  const { sha256 } = digest(archive);
+  for (const args of [[flag], [flag, ''], [flag, sha256, flag, sha256]]) {
+    const result = runCli(archive, ...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--expected-sha256/);
+  }
 });
 
 test('rejects an otherwise valid package that includes the internal Section 13 files', async () => {
@@ -143,10 +197,15 @@ test('validates deflate-compressed UTF-8 archives and optional strict Bilibili t
   assert.equal(zipped.status, 0, zipped.stderr);
   const pass = await checkReleasePackage(deflated, { strictBilibili: true });
   assert.equal(pass.passed, true);
+  assert.deepEqual(pass.files, files.map(name => ({ name, ...digest(path.join(f.dir, name)) })));
 
   const invalidTitle = setup();
   invalidTitle.write(files[2], '第48节 随便写的标题');
-  await assert.rejects(checkReleasePackage(invalidTitle.zip(), { strictBilibili: true }), /B站标题/);
+  const archive = invalidTitle.zip();
+  await assert.rejects(checkReleasePackage(archive, { strictBilibili: true }), /B站标题/);
+  const rejected = runCli('--expected-sha256', digest(archive).sha256, '--strict-bilibili', archive);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /B站标题/);
 });
 
 test('strict titles require two leading digits and retain episode branches', async () => {

@@ -52,9 +52,11 @@
 
 按获批稿和冻结旁白标出行动者、触发字和计划帧。配音段 `id` 定词位，结果随独立画面切入时用 `visualId` 定切点。儿化合读逐处回听，字幕保留原词。共用动作表分列字幕、画面、接触和拟音时点，指出缺图的动作。靠[无字停顿](production-pipeline.md#无字停顿)展示动作时，分开记预留帧和扣除转场后的可用画面区间。
 
-试渲后填实测首帧，渐显可附 [`progress`](production-pipeline.md#动作首帧与长镜头)。只导出 `check-action-timing.ts` 支持的字段。另交[抽帧请求](production-pipeline.md#成片抽帧)，填触发字起音毫秒数 `timeMs` 和当时应看清的主体。[对齐验收](quality-checklist.md#对齐)
+试渲后填实测首帧，渐显可附 [`progress`](production-pipeline.md#动作首帧与长镜头)。首现后的落点填 `followThrough`，交实测帧供混音岗绑定 `foley`。只导出 `check-action-timing.ts` 支持的字段。另交[抽帧请求](production-pipeline.md#成片抽帧)，填触发字起音毫秒数 `timeMs` 和当时应看清的主体。[对齐验收](quality-checklist.md#对齐)
 
 ## 运镜
+
+瞬移先关闪光，按地标逐次核脚底、身高与停位。显形姿势（如跑姿）和间隔动作分别按分镜验收。眼火先验单眼序列帧和循环接缝，再看群像。
 
 按采用图、动作词与字幕定焦点和停顿。固定机位静音试播，连续换位核落点与变向，连击逐次看反应。抬袖连肩肘和持物手一起画。逐渐显形时跟住[同一主体](production-lessons.md#连续动作与人物轮廓)。眨眼逐帧核眼角和眉形。把实测接触帧交给 `sound` 对齐拟音。
 
@@ -62,7 +64,8 @@
 
 ## 配音与混音
 
-- **旁白** 核本期完整分镜批准和声线选择，按获批稿与片头合同录制。逐处连听疑难专名和后词，对照字幕核实际措辞。有字尾时用 [check-phrase-gaps.ts](production-pipeline.md#短语连读) 筛查。按意群交采用音和专名位置。等长修音也要通知对齐岗更新字级时码。[配音验收](quality-checklist.md#配音)
+- **拟音** 按[动作表](production-pipeline.md#动作首帧与长镜头)运行 `check-action-timing.ts`，用 `--list-reuse` 查跨材质复用，用 `--sound-plan` 核每次关键接触的实测起声。返修交同一时段的新旧短样，逐声报时差及听感。
+- **旁白** 核本期完整分镜批准和声线选择，按获批稿与片头合同录制。笑声接在原句后听。逐处连听疑难专名和后词，对照字幕核实际措辞。有字尾时用 [check-phrase-gaps.ts](production-pipeline.md#短语连读) 筛查。按意群交采用音和专名位置。补录时查[有限语音返修](execution.md#有限语音返修)，只改混音可跳过。等长修音也要通知对齐岗更新字级时码。[配音验收](quality-checklist.md#配音)
 - **混音** 按冻结时序与关键动作交同一时间基准的分轨和混音。听最终 AAC，核易错词、语气和接缝。分列实际听辨、转写、声学检测和存疑字音。[声音时间线](execution.md#声音时间线) · [成片终检](quality-checklist.md#成片终检)
 
 ## 成片复核
@@ -79,4 +82,4 @@
 
 ## 发布素材核对
 
-打开待发 ZIP，按获批稿和 MP4 核发布 PDF。依 `transitionReview` 查返修镜与相邻转场的图文，核首末镜字标方位及时机。再核双比例封面、文案和混音署名。交 ZIP 路径与哈希，由主 Agent 按授权发送。[打包与交付](quality-checklist.md#打包与交付)
+打开待发 ZIP，按获批稿和 MP4 核发布 PDF。依 `transitionReview` 查返修镜与相邻转场的图文，核首末镜字标方位及时机。再核双比例封面、文案和混音署名。交 ZIP 路径与哈希。主 Agent 确需发整包时用 [`--expected-sha256`](delivery-and-publishing.md#仅素材邮件) 将待发件与采用包比对，按授权发送。[打包与交付](quality-checklist.md#打包与交付)

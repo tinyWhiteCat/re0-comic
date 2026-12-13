@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildContext, buildLesson, buildRole, routes, section, tableRows } from './read-stage.js';
+import { buildContext, buildLesson, buildRole, risks, routes, section, tableRows } from './read-stage.js';
 test('every route resolves real headings and stays within a bounded context size', async () => {
   for (const stage of Object.keys(routes)) {
     const result = await buildContext(stage); assert.ok(result.bytes < 14500, `${stage}: ${result.bytes}`);
@@ -19,6 +19,26 @@ test('voice context requires an episode-specific choice without unrelated graphi
   assert.match(r.text, /最多两次额外/);
   assert.doesNotMatch(r.text, /原著对应与校对|素材邮件|封面与标题：|v5全28镜|^## 家具/m);
   assert.equal(r.sections.some(s => s.topic === '封面与标题：人物冲突与悬念'), false);
+});
+test('combined stage and repair guidance does not repeat full instructions from different sections', async () => {
+  for (const stage of Object.keys(routes)) {
+    const context = await buildContext(stage, { repair: true, risks: Object.keys(risks) });
+    const ids = context.sections.map(s => s.file + '#' + s.topic);
+    assert.equal(ids.length, new Set(ids).size, stage);
+    // Ignore headings, citations, examples and short terms that may legitimately recur.
+    const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    const seen = new Set<string>();
+    for (const line of prose.split('\n')) {
+      if (/^(#|摘自 )/.test(line)) continue;
+      const sentences = line.replace(/^(?:[-\d. ]+)?\*\*[^*]+\*\*\s*/, '').split('。');
+      for (const sentence of sentences.slice(0, -1)) {
+        const instruction = sentence.trim();
+        if (instruction.length < 16 || !/\p{Script=Han}/u.test(instruction)) continue;
+        assert.ok(!seen.has(instruction), stage + ' 重复指令 ' + instruction);
+        seen.add(instruction);
+      }
+    }
+  }
 });
 test('audition instructions are available before asking for voice or sound feedback', async () => {
   for (const stage of ['voice', 'sound', 'delivery']) {
@@ -466,7 +486,7 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
     pronunciation: ['有限语音返修', /调整口播标点时核实际停顿/],
     sound: ['环境声与关键动作的瞬态', /同一时间窗对照最终混音和各单独声部/],
     outro: ['片尾放置与抽查', /右下角淡入/],
-    covers: ['封面悬念与整套题字', /ImageGen 生成标题字/],
+    covers: ['封面悬念与整套题字', /按用户指定的模型制作题字，未指定时默认用 ImageGen/],
   } as const;
   for (const [topic, [heading, check]] of Object.entries(cases)) {
     const result = await buildLesson(topic);
@@ -535,6 +555,8 @@ test('each repair entry keeps common checks and loads only the relevant repair i
 test('art roles read only the cover requirements while writers and package reviewers get the copy format', async () => {
   for (const role of ['cover', 'cover-review']) {
     const { text } = await buildRole(role);
+    assert.match(text, /按用户指定的模型制作题字，未指定时默认用 ImageGen/);
+    assert.doesNotMatch(text, /遮住简介|候选标题/);
     assert.match(text, /1280×960.*1280×720/);
     assert.match(text, /右上角.*节号/);
     assert.doesNotMatch(text, /\| B站文案 \||tags|英文逗号/);
@@ -575,6 +597,55 @@ test('incremental --after deduplicates sections already loaded in prior stages a
   const rereadReview = await buildContext('review', { after: ['review', 'review'], repair: true });
   assert.equal(rereadReview.skipped.filter(item => item === 'execution.md#证据复用与交接').length, 1);
   assert.match(rereadReview.text, /前序阶段（review）/);
+});
+
+test('56-A staging, silhouette and effects checks reach their own stages and specialist routes', async () => {
+  assert.match((await buildContext('plan')).text, /画残骸先查建筑原貌与损毁顺序/);
+  const board = await buildContext('storyboard', { after: ['plan'], risks: ['continuity'] });
+  assert.match(board.text, /残骸.*缺口.*承重面/);
+  assert.match(board.text, /脚底、投影和承重面/);
+  const visuals = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(visuals.text, /先关闪光.*followThrough.*脚底.*门高.*跑姿.*连续跑动/);
+  assert.match(visuals.text, /单眼序列帧.*焰根.*避免拉伸.*循环接缝/);
+  const action = await buildContext('visuals', { after: ['visuals'], risks: ['action'] });
+  assert.match(action.text, /左右翼根分别数到翼尖/);
+  assert.match(action.text, /肩、肘、腕追到指尖/);
+  assert.match(action.text, /转身离场/);
+  assert.match(action.text, /连续瞬移.*连续跑动/);
+  const effects = await buildContext('visuals', { after: ['visuals'], risks: ['effects'] });
+  assert.match(effects.text, /先关闪光.*落脚处.*终点/);
+  assert.match(effects.text, /单眼起火.*序列帧.*焰根.*循环接缝/);
+  assert.match((await buildRole('motion')).text, /脚底.*跑姿.*序列帧/);
+});
+
+test('56-A links measured effects to the action table and retains listening checks across incremental stages', async () => {
+  assert.match((await buildContext('voice')).text, /笑声.*逐字念.*中英字幕/);
+  assert.match((await buildContext('alignment')).text, /铺垫切入.*实际落地.*followThrough/);
+  const sound = await buildContext('sound', { after: ['voice'] });
+  assert.match(sound.text, /--list-reuse.*沙沙声.*一口气/);
+  assert.match(sound.text, /--sound-plan.*实测起声.*first/);
+  assert.match((await buildLesson('sound')).text, /同一口气逐渐减弱/);
+  assert.match((await buildContext('render', { after: ['sound', 'visuals'] })).text, /foleyChecks.*漏绑.*接触帧/);
+  const review = await buildContext('review', { after: ['render'] });
+  assert.match(review.text, /逐次核落点.*每次起声/);
+  assert.match(review.text, /脚本测量、模型抽查和人工听看范围/);
+  assert.match((await buildRole('timing')).text, /followThrough.*foley/);
+  assert.match((await buildRole('sound')).text, /--list-reuse.*--sound-plan/);
+});
+
+test('56-A keeps the full materials handoff and the explicit single-item exception through Gmail attachment checks', async () => {
+  const covers = await buildContext('covers');
+  assert.match(covers.text, /遮住简介.*候选标题/);
+  assert.match(covers.text, /成片和封面均通过验收后进入 `package`/);
+  assert.doesNotMatch((await buildContext('package')).text, /遮住简介|候选标题/);
+  const delivery = await buildContext('delivery', { after: ['package'], channel: 'gmail' });
+  assert.equal((delivery.text.match(/消息和线程 ID/g) ?? []).length, 1);
+  assert.match(delivery.text, /只获单项授权就只交该项.*未获外发授权只在本地准备/);
+  assert.match(delivery.text, /从本期采用记录取 ZIP 哈希.*--strict-bilibili --expected-sha256.*双图 ZIP 和旧封面回执/);
+  assert.match(delivery.text, /已有接受回执就复用[\s\S]*核待发附件/);
+  assert.match((await buildContext('delivery', { repair: true })).text, /单项交付保留旧包指针/);
+  assert.match((await buildContext('package')).text, /包内版本与采用的成片、封面一致/);
+  assert.match((await buildRole('release')).text, /--expected-sha256/);
 });
 
 const cliScript = fileURLToPath(new URL('./read-stage.ts', import.meta.url));

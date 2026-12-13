@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
 const text = z.string().trim().min(1);
@@ -17,11 +18,17 @@ const timeline = z.object({
   })).nonempty(),
   visualShots: z.array(span).nonempty().optional(),
 });
+const foley = z.array(z.strictObject({
+  id: text, offsetMs: z.number().default(0), basis: text.optional(),
+}).refine(f => f.offsetMs === 0 || f.basis, '拟音有意提前或延后时请写明 basis。')).nonempty();
+const beat = z.strictObject({ frame, label: text });
 const actions = z.array(z.strictObject({
   id: text, result: text, token: text, occurrence: z.int().positive().optional(),
   charIndex: frame.default(0), offsetMs: z.number().default(0),
   art: text.optional(), returnFrom: text.optional(), firstFrame: frame.optional(), visualId: text.optional(), basis: text.optional(),
-  progress: z.array(z.strictObject({ frame, label: text })).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
+  progress: z.array(beat).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
+  foley: foley.optional(),
+  followThrough: z.array(beat.extend({ foley: foley.optional() })).nonempty().optional(),
 }).refine(a => [a.art, a.firstFrame, a.visualId].filter(v => v !== undefined).length === 1,
   '每个动作须从 art、firstFrame、visualId 里选一项。')
   .refine(a => !a.returnFrom || (a.art && a.returnFrom !== a.art), '回切须指定不同的 returnFrom 和 art。')
@@ -79,8 +86,39 @@ function checkSpans(spans: z.infer<typeof span>[], limit: number, label: string)
       (i > 0 && s.startFrame < spans[i - 1]!.endFrame))) throw Error(label + '帧范围无效、重叠或越界。');
 }
 
-export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unknown) {
+const effect = z.object({ id: text, file: z.union([text, z.number()]).optional(), first: z.number().nonnegative().optional() });
+
+function readEffects(plan: unknown) {
+  const { fps, duration, events } = z.object({
+    fps: z.number().positive(), duration: z.number().positive().optional(), events: z.array(z.looseObject({ track: text })),
+  }).parse(plan);
+  const effects = new Map<string, z.infer<typeof effect>>();
+  const sources = new Map<string, string[]>();
+  for (const event of events) {
+    if (event.track !== 'effects') continue;
+    const e = effect.parse(event);
+    if (effects.has(e.id)) throw Error('拟音事件编号重复 ' + e.id);
+    effects.set(e.id, e);
+    if (e.file === undefined) continue;
+    const file = String(e.file);
+    const ids = sources.get(file) ?? [];
+    ids.push(e.id);
+    sources.set(file, ids);
+  }
+  const sourceReuse = [...sources].filter(([, ids]) => ids.length > 1)
+    .map(([file, ids]) => ({ file, count: ids.length, ids })).sort((a, b) => b.count - a.count);
+  return { fps, duration, effects, sourceReuse };
+}
+
+export function summarizeFoleySources(plan: unknown) {
+  const { effects, sourceReuse } = readEffects(plan);
+  return { effects: effects.size, sourceReuse, listeningReview: 'required' };
+}
+
+export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unknown, soundPlan?: unknown) {
   const { fps, shots, visualShots, frames: total } = timeline.parse(timing);
+  const sound = soundPlan === undefined ? undefined : readEffects(soundPlan);
+  if (sound && sound.fps !== fps) throw Error('音效表与时间线的帧率不符。');
   const pictures = manifest === undefined ? undefined : visuals.parse(manifest);
   const parts = pictures?.parts ?? [];
   if ((pictures?.fps !== undefined && pictures.fps !== fps) ||
@@ -88,11 +126,33 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     throw Error('画面清单与时间线的帧率或总帧数不符。');
   }
   if (new Set(parts.map(p => p.id)).size !== parts.length) throw Error('画面清单镜号重复，无法核对。');
-  const limit = total ?? pictures?.frames ?? Infinity;
-  checkSpans(shots, limit, '配音段');
-  if (visualShots) checkSpans(visualShots, limit, '画面段');
-  const lastEnd = total ?? pictures?.frames ?? Math.max(shots.at(-1)!.endFrame, visualShots?.at(-1)?.endFrame ?? 0);
+  const declaredFrames = total ?? pictures?.frames;
+  const soundFrames = sound?.duration === undefined ? undefined : Math.round(sound.duration * fps);
+  if (soundFrames !== undefined && declaredFrames !== undefined && soundFrames !== declaredFrames) {
+    throw Error('音效表时长与时间线总帧数不符。');
+  }
+  const lastEnd = declaredFrames ?? soundFrames ?? Math.max(shots.at(-1)!.endFrame, visualShots?.at(-1)?.endFrame ?? 0);
+  const audioEnd = Math.min(lastEnd / fps, sound?.duration ?? Infinity);
+  checkSpans(shots, lastEnd, '配音段');
+  if (visualShots) checkSpans(visualShots, lastEnd, '画面段');
   const frames: { frame: number; purpose: string }[] = [];
+  const foleyChecks = new Map<string, {
+    id: string; label: string; contactFrame: number; first: number; offsetMs: number; deltaMs: number; matched: boolean;
+  }>();
+  const checkFoley = (refs: Action['foley'], contactFrame: number, label: string) => {
+    for (const { id, offsetMs } of refs ?? []) {
+      if (!sound) throw Error('动作已绑定拟音，请提供 --sound-plan。');
+      if (foleyChecks.has(id)) throw Error('拟音事件重复绑定 ' + id);
+      const event = sound.effects.get(id);
+      if (!event) throw Error(label + ' 找不到拟音事件 ' + id);
+      if (event.first === undefined) throw Error(id + ' 缺少实测有效起声时间 first，不能用排程代替。');
+      const expected = contactFrame / fps + offsetMs / 1000;
+      if (expected < 0 || expected >= audioEnd || event.first >= audioEnd) throw Error(id + ' 计划或实测起声越出全片。');
+      const delta = event.first - expected;
+      foleyChecks.set(id, { id, label, contactFrame, first: event.first, offsetMs,
+        deltaMs: Number((delta * 1000).toFixed(3)) || 0, matched: Math.abs(delta * fps) <= 0.5 + 1e-7 });
+    }
+  };
   const checks = actions.parse(plan).map(a => {
     const shot = shots.find(s => s.id === a.id);
     if (!shot) throw Error('时间线缺少镜号 ' + a.id);
@@ -126,6 +186,19 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     sample(first - 1, '首现前一帧', true);
     sample(first, '首次出现');
     sample(first + 1, '首现后一帧');
+    checkFoley(a.foley, first, label);
+    // A repeated action can continue across narration segments and cuts.
+    let previous = first;
+    for (const stage of a.followThrough ?? []) {
+      if (stage.frame <= previous) throw Error(label + ' 的 followThrough 须在实测首帧后严格递增。');
+      if (stage.frame >= lastEnd) throw Error(label + ' 的 followThrough 帧号越界。');
+      if (stage.frame - previous > 1) sample(Math.floor((previous + stage.frame) / 2), stage.label + '前的中点', true);
+      sample(stage.frame - 1, stage.label + '前一帧', true);
+      sample(stage.frame, stage.label, true);
+      sample(stage.frame + 1, stage.label + '后一帧', true);
+      checkFoley(stage.foley, stage.frame, label + ' · ' + stage.label);
+      previous = stage.frame;
+    }
     const check = { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target };
     if (!a.progress) return check;
     if (a.progress.at(-1)!.frame !== first) throw Error(label + ' 的 progress 末帧须与实测首帧一致。');
@@ -143,34 +216,50 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     }
     return { ...check, progressIntervals };
   });
-  return { fps, timingMatched: checks.every(c => c.deltaFrames === 0), visualReview: 'required', checks, frames };
+  if (sound && !foleyChecks.size) throw Error('提供了音效表但没有绑定拟音。仅查复用请用 --list-reuse。');
+  const audio = [...foleyChecks.values()];
+  const timingMatched = checks.every(c => c.deltaFrames === 0) && audio.every(c => c.matched);
+  return { fps, timingMatched, visualReview: 'required', checks, frames,
+    ...(sound && { foleyChecks: audio, sourceReuse: sound.sourceReuse, listeningReview: 'required' }) };
 }
 
-const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 时间线.json 动作.json [画面清单.json]
+const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 时间线.json 动作.json [画面清单.json] [--sound-plan 音效表.json]
 动作数组示例 [{"id":"22B","token":"捂着","result":"昴捂眼","art":"22B"}]
 id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char,start}]，单位为全片绝对秒。
 画面与旁白分段不同时，结果随画面切入可用 visualId 查时间线 visualShots 的独立镜号和全片起始帧。
 同图裁切或局部动效用 firstFrame 和 basis 代替 art。重复词用从 1 起的 occurrence，词内按从 0 起的 charIndex 定位。
 渐变动作可加 progress[{frame,label}]，按全片帧号递增记录起点、中间状态和结果。末帧须与实测首帧一致。
 报告列出相邻阶段的帧差和秒数，并请求抽取各阶段和中点。动作是否连贯仍须看成片。
+followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围依次取时间线或画面清单的 frames、音效表的 duration（秒）、最后一段末界。
+动作及后续落点可分别加 foley:[{"id":"F1"}]。--sound-plan 读取 fps 和 events 中 track 为 effects 的实测 first（全片秒）。
+相对画面有意错开的声音在绑定内写 offsetMs 和 basis。偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
 仅回切时用 returnFrom 指定前一幅图。若叙事要求与词位错开，预先填 offsetMs 和 basis。
 输出可直接交给 extract-review-frames.ts。deltaFrames 负数为早，正数为晚。差异返回 2，输入错误返回 1。`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  if (args[0] === '--help') console.log(usage);
-  else if (args.length < 2 || args.length > 3) { console.error(usage); process.exitCode = 1; }
-  else {
-    try {
-      const files = await Promise.all(args.map(file => readFile(file)));
-      const inputs = files.map((bytes, i) => ({ file: args[i], sha256: createHash('sha256').update(bytes).digest('hex') }));
-      const [timing, plan, manifest] = files.map(bytes => JSON.parse(bytes.toString('utf8')));
-      const report = checkActionTiming(timing, plan, manifest);
+  try {
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+      help: { type: 'boolean' }, 'sound-plan': { type: 'string' }, 'list-reuse': { type: 'string' },
+    } });
+    const sound = values['sound-plan'];
+    const reuse = values['list-reuse'];
+    if (values.help) console.log(usage);
+    else if (reuse !== undefined) {
+      if (positionals.length || sound !== undefined) throw Error(usage);
+      console.log(JSON.stringify(summarizeFoleySources(JSON.parse(await readFile(reuse, 'utf8'))), null, 2));
+    } else {
+      if (positionals.length < 2 || positionals.length > 3) throw Error(usage);
+      const paths = sound === undefined ? positionals : [...positionals, sound];
+      const files = await Promise.all(paths.map(file => readFile(file)));
+      const inputs = files.map((bytes, i) => ({ file: paths[i], sha256: createHash('sha256').update(bytes).digest('hex') }));
+      const data = files.map(bytes => JSON.parse(bytes.toString('utf8')));
+      const soundPlan = sound === undefined ? undefined : data.pop();
+      const report = checkActionTiming(data[0], data[1], data[2], soundPlan);
       console.log(JSON.stringify({ inputs, ...report }, null, 2));
       if (!report.timingMatched) process.exitCode = 2;
-    } catch (e) {
-      console.error(e instanceof Error ? e.message : String(e));
-      process.exitCode = 1;
     }
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exitCode = 1;
   }
 }

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkActionTiming } from './check-action-timing.js';
+import { fileURLToPath } from 'node:url';
+import { checkActionTiming, summarizeFoleySources } from './check-action-timing.js';
 
 const shot = {
   id: '22B', startFrame: 8317, endFrame: 8812,
@@ -151,4 +157,131 @@ test('rejects mixed versions and word times that spill into the preceding shot b
   assert.throws(() => checkActionTiming({ ...timing, shots: [shot, overlap] }, [action], visuals), /重叠/);
   const early = { ...shot, words: [{ char: '捂', t: (shot.startFrame - 0.25) / 24 }] };
   assert.throws(() => checkActionTiming({ ...timing, shots: [early] }, [{ ...action, token: '捂', art: '22' }], visuals), /越出/);
+});
+
+// The excerpt omits the shots after the smoke cut. The old sound event extends into them.
+const pipeClip = { fps: 24, frames: 8813, shots: [
+  { id: '17', startFrame: 3672, endFrame: 3740, words: [{ char: '抽', t: 3695 / 24 }] },
+  { id: '17B', startFrame: 3740, endFrame: 3843, words: [{ char: '吐', t: 3807 / 24 }] },
+] };
+const draw = { id: '17', token: '抽', result: '抽出烟管', firstFrame: 3695, basis: '烟管露出衣襟', foley: [{ id: 'F24' }] };
+const breath = { id: '17B', token: '吐', result: '唇边见烟', firstFrame: 3807, basis: '第一缕烟', foley: [{ id: 'F27' }],
+  followThrough: [{ frame: 3815, label: '烟到城上', foley: [{ id: 'F28' }] }] };
+const sound = (...events: unknown[]) => ({ fps: 24, events });
+const drawEvent = { track: 'effects', id: 'F24', frame: 3695, at: 3695 / 24, first: 153.958271 };
+
+test('56-A checks measured sound against the visible action even when the schedule and spoken cues agree', () => {
+  const check = (pipe: number, lips: number, sky: number) => checkActionTiming(pipeClip, [draw, breath], undefined, sound(
+    { ...drawEvent, first: pipe }, { track: 'effects', id: 'F27', first: lips }, { track: 'effects', id: 'F28', first: sky }));
+  const late = check(154.28987, 158.71713, 160.64144);
+  assert.ok(late.checks.every(c => c.deltaFrames === 0));
+  assert.equal(late.timingMatched, false);
+  assert.deepEqual(late.foleyChecks?.map(c => [c.contactFrame, c.deltaMs, c.matched]),
+    [[3695, 331.537, false], [3807, 92.13, false], [3815, 1683.107, false]]);
+  const fixed = check(drawEvent.first, 158.625, 158.958333);
+  assert.equal(fixed.timingMatched, true);
+  assert.equal(fixed.listeningReview, 'required');
+  assert.equal(fixed.foleyChecks?.[0].deltaMs, -0.062);
+});
+
+test('56-A samples all three arrivals across narration boundaries and the intervening motion', () => {
+  const clip = { fps: 24, frames: 2530, shots: [
+    { id: '12', startFrame: 2410, endFrame: 2457, words: [{ char: '瞬', t: 2432 / 24 }] },
+  ] };
+  const jump = { id: '12', token: '瞬', result: '第一次显形', firstFrame: 2432, basis: '屋脊上' };
+  const check = (...frames: number[]) => checkActionTiming(clip, [{ ...jump,
+    followThrough: frames.map((frame, i) => ({ frame, label: '落点' + (i + 2) })) }]);
+  const report = check(2489, 2526);
+  assert.deepEqual(report.frames.slice(-8).map(s => s.frame), [2460, 2488, 2489, 2490, 2507, 2525, 2526, 2527]);
+  assert.equal(report.frames.at(-2)?.purpose.includes('落点3'), true);
+  assert.ok(check(2529).frames.every(s => s.frame < 2530));
+  assert.throws(() => check(2432), /递增/);
+  assert.throws(() => check(2489, 2488), /递增/);
+  assert.throws(() => check(2530), /越界/);
+});
+
+test('moving the setup earlier keeps the tile impact with the landing and allows a documented lead-in', () => {
+  const cut = { fps: 24, shots: [{ id: '27', startFrame: 6006, endFrame: 6038, words: [{ char: '跳', t: 250.9175 }] }] };
+  const jump = { id: '27', token: '跳', result: '落脚', firstFrame: 6023, basis: '靴底触瓦',
+    progress: [{ frame: 6006, label: '全景' }, { frame: 6015, label: '腾空' }, { frame: 6023, label: '落地' }] };
+  const check = (lead: unknown) => checkActionTiming(cut, [{ ...jump, foley: [{ id: 'tile' }, lead] }], undefined,
+    sound({ id: 'tile', track: 'effects', first: 250.95756 }, { id: 'air', track: 'effects', first: 6023 / 24 - 0.1 }));
+  assert.equal(check({ id: 'air' }).timingMatched, false);
+  assert.throws(() => check({ id: 'air', offsetMs: -100 }), /basis/);
+  assert.ok(check({ id: 'air', offsetMs: -100, basis: '落脚前的破空声' }).timingMatched);
+});
+
+test('missing sound evidence or ambiguous bindings cannot silently pass a timing check', () => {
+  const check = (plan: unknown, action: unknown = draw) => checkActionTiming(pipeClip, [action], undefined, plan);
+  assert.throws(() => check(undefined), /--sound-plan/);
+  assert.throws(() => check({ ...sound(drawEvent), fps: 25 }), /帧率/);
+  const full = { ...pipeClip, frames: 3900 };
+  assert.throws(() => checkActionTiming(full, [draw], undefined, { ...sound(drawEvent), duration: 160 }), /时长/);
+  assert.throws(() => checkActionTiming(full, [draw], undefined, sound({ ...drawEvent, first: 3900 / 24 })), /越出全片/);
+  assert.throws(() => check(sound(drawEvent, drawEvent)), /编号重复/);
+  assert.throws(() => check(sound({ ...drawEvent, track: 'music' })), /找不到拟音/);
+  assert.throws(() => check(sound({ ...drawEvent, first: undefined })), /实测/);
+  assert.throws(() => check(sound(drawEvent), { ...draw, foley: undefined }), /没有绑定/);
+  assert.throws(() => check(sound(drawEvent), { ...draw, followThrough: [{ frame: 3700, label: '点火', foley: draw.foley }] }), /重复绑定/);
+  const at = (frames: number) => check(sound({ ...drawEvent, first: (3695 + frames) / 24 })).timingMatched;
+  assert.ok(at(0.5) && at(-0.5));
+  assert.ok(!at(0.51) && !at(-0.51));
+});
+
+test('sound duration bounds scheduled and measured onsets even without explicit frame totals', () => {
+  const clip = { fps: 24, shots: [{ id: '1', startFrame: 0, endFrame: 24, words: [{ char: '闪', t: 23 / 24 }] }] };
+  const check = (first: number, offsetMs: number, duration?: number) => checkActionTiming(clip, [{
+    id: '1', token: '闪', result: '闪光', firstFrame: 23, basis: '末帧亮起',
+    foley: [{ id: 'ping', offsetMs, basis: '有意延后' }],
+  }], undefined, { ...sound({ track: 'effects', id: 'ping', first }), duration });
+  assert.throws(() => check(23 / 24 + 1, 1000, 1), /越出全片/);
+  assert.throws(() => check(1, 0, 1), /越出全片/);
+  assert.throws(() => check(1, 0), /越出全片/);
+  assert.throws(() => check(0.9999, 0, 0.9998), /越出全片/);
+  assert.throws(() => check(0.2, 0, 0.5), /配音段帧范围/);
+  assert.ok(check(23 / 24, 0, 1).timingMatched);
+  assert.ok(check(23 / 24 + 1, 1000, 2).timingMatched);
+});
+
+test('the documented three-arrival example runs with the published inputs and command order', () => {
+  const doc = readFileSync(new URL('../references/production-pipeline.md', import.meta.url), 'utf8');
+  const inputs = new Map(Array.from(doc.matchAll(/^`([^`\n]+\.json)`\n\n```json\n([\s\S]*?)\n```/gm),
+    ([, file, json]) => [file, JSON.parse(json)] as const));
+  const command = doc.match(/check-action-timing\.ts" (\S+) (\S+) (\S+) --sound-plan (\S+) >/);
+  assert.ok(command);
+  const [words, actions, cuts, audio] = command.slice(1).map(file => {
+    assert.ok(inputs.has(file), 'Missing example input ' + file);
+    return inputs.get(file);
+  });
+  const report = checkActionTiming(words, actions, cuts, audio);
+  assert.equal(report.timingMatched, true);
+  assert.deepEqual(report.foleyChecks?.map(c => [c.id, c.contactFrame]), [['F15', 2432], ['F17', 2489], ['F19', 2526]]);
+});
+
+test('source reuse groups numeric and text file IDs for audition, without scoring unrelated tracks or synthesized effects', () => {
+  const cloth = Array.from({ length: 19 }, (_, i) => ({ id: 'F' + i, track: 'effects', file: i ? 1898 : '1898' }));
+  const plan = sound(...cloth, { ...drawEvent, file: 'solo' }, { track: 'music', file: 1898 },
+    { track: 'effects', id: 's1' }, { track: 'effects', id: 's2' });
+  const reuse = summarizeFoleySources(plan);
+  assert.deepEqual(reuse.sourceReuse, [{ file: '1898', count: 19, ids: cloth.map(e => e.id) }]);
+  assert.ok(!('timingMatched' in reuse));
+  assert.equal(checkActionTiming(pipeClip, [draw], undefined, plan).timingMatched, true);
+});
+
+test('CLI includes the sound plan hash even without a visual manifest and distinguishes mismatches from bad input', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'action-timing-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL('./check-action-timing.ts', import.meta.url));
+  const cli = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', script, ...args], { encoding: 'utf8' });
+  const audio = sound({ ...drawEvent, first: 154.28987 });
+  const [words, plan, mix] = [pipeClip, [draw], audio].map((data, i) => {
+    const file = join(dir, i + '.json');
+    writeFileSync(file, JSON.stringify(data));
+    return file;
+  });
+  const result = cli(words, plan, '--sound-plan', mix);
+  assert.equal(result.status, 2, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).inputs.at(-1), { file: mix, sha256: createHash('sha256').update(JSON.stringify(audio)).digest('hex') });
+  assert.equal(cli(words, plan).status, 1);
+  assert.deepEqual(JSON.parse(cli('--list-reuse', mix).stdout), summarizeFoleySources(audio));
 });
