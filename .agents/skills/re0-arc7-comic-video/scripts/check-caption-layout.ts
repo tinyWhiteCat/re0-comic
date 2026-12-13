@@ -3,10 +3,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 type Language = 'chinese' | 'english';
+type CleanHolds = {
+  fps: number;
+  holds: readonly { startFrame: number; endFrame: number; clearStartFrame: number; clearEndFrame: number }[];
+};
 type Options = {
   chineseStyles?: readonly string[];
   englishStyles?: readonly string[];
   allowEmpty?: boolean;
+  cleanHolds?: CleanHolds;
 };
 type PlayRes = { width: number; height: number };
 type Position = { x: number; y: number; alignment: number };
@@ -17,6 +22,7 @@ type LayoutReport = {
   passed: boolean;
   files: FileReport[];
   captions: Record<Language, number>;
+  checkedHolds?: number;
   issues: Issue[];
 };
 
@@ -221,8 +227,44 @@ function parseAss(input: string, file: string, styles: Map<string, Language>) {
   return { report, issues, anchors };
 }
 
+function checkCleanHolds(file: string, plan: CleanHolds, anchors: ReturnType<typeof parseAss>['anchors']): Issue[] {
+  if (!plan || !Number.isSafeInteger(plan.fps) || plan.fps <= 0 || !Array.isArray(plan.holds) || !plan.holds.length) {
+    throw Error('无字停顿清单须指定正整数 fps 和非空 holds 数组。');
+  }
+  const issues: Issue[] = [];
+  for (const [index, hold] of plan.holds.entries()) {
+    const { startFrame, endFrame, clearStartFrame, clearEndFrame } = hold ?? {};
+    if (![startFrame, endFrame, clearStartFrame, clearEndFrame].every(n => Number.isSafeInteger(n) && n >= 0)
+        || startFrame >= endFrame || clearStartFrame >= clearEndFrame) {
+      throw Error(`第 ${index + 1} 处无字停顿须给出两段有效的零起整数帧区间，结束帧不计入。`);
+    }
+    if (startFrame < clearStartFrame || endFrame > clearEndFrame) {
+      issues.push({ file, message: `无字停顿 [${startFrame}, ${endFrame}) 超出扣除转场后的可用画面 [${clearStartFrame}, ${clearEndFrame})，请核对切点和叠化。` });
+    }
+  }
+  for (const { startMs, endMs, window, anchor } of anchors) {
+    const { line, style } = anchor;
+    if (startMs === null || endMs === null || endMs <= startMs || !window.split('/').every(t => /\.\d{2}$/.test(t))) {
+      issues.push({ file, line, style, message: '核对无字停顿时，ASS 起止时间需精确到百分之一秒，且结束时间须晚于开始时间。' });
+      continue;
+    }
+    // A cue is visible only at frame timestamps in [startMs, endMs).
+    const first = Math.ceil(startMs * plan.fps / 1000);
+    const after = Math.ceil(endMs * plan.fps / 1000);
+    for (const { startFrame, endFrame } of plan.holds) {
+      const start = Math.max(startFrame, first);
+      const end = Math.min(endFrame, after);
+      if (start < end) {
+        issues.push({ file, line, style, message: `字幕占用无字停顿 [${startFrame}, ${endFrame}) 中的 [${start}, ${end}) 帧。` });
+      }
+    }
+  }
+  return issues;
+}
+
 export async function checkCaptionLayout(files: readonly string[], options: Options = {}): Promise<LayoutReport> {
   if (!files.length) throw Error('请提供至少一个实际烧录的 ASS 文件。');
+  if (options.cleanHolds !== undefined && files.length !== 1) throw Error('核对无字停顿时，请一次只传一份与帧号同起点的 ASS。');
   const styles = new Map<string, Language>();
   for (const [language, names] of [
     ['chinese', options.chineseStyles ?? ['Chinese']],
@@ -257,6 +299,7 @@ export async function checkCaptionLayout(files: readonly string[], options: Opti
     const result = parseAss(await readFile(file, 'utf8'), file, styles);
     reports.push(result.report);
     issues.push(...result.issues);
+    if (options.cleanHolds !== undefined) issues.push(...checkCleanHolds(file, options.cleanHolds, result.anchors));
     captions.chinese += result.report.captions.chinese;
     captions.english += result.report.captions.english;
     const { playRes } = result.report;
@@ -327,17 +370,24 @@ export async function checkCaptionLayout(files: readonly string[], options: Opti
     const missing = captions.chinese ? '英文' : '中文';
     issues.push({ file: files[0]!, message: `未找到所选样式的${missing}字幕，请核对样式参数和输入文件。` });
   }
-  return { passed: issues.length === 0, files: reports, captions, issues };
+  const report: LayoutReport = { passed: issues.length === 0, files: reports, captions, issues };
+  if (options.cleanHolds) report.checkedHolds = options.cleanHolds.holds.length;
+  return report;
 }
 
 const usage = `用法
-  npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts [--zh-style Chinese] [--en-style English] [--allow-empty] FILE.ass [FILE.ass …]
+  npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts [--zh-style Chinese] [--en-style English] [--allow-empty] [--clean-holds 清单.json] FILE.ass [FILE.ass …]
 
 传入同一成片实际烧录的 ASS，含 UTF-8 V4+ 样式及明确的 PlayResX、PlayResY。
 默认核验 Chinese 和 English。样式参数可重复指定，替换该语言的默认名称。其他样式和注释跳过。
 整组需同时有中文和英文。单个无对白文件可随其他 ASS 检查，整组有意无字幕时用 --allow-empty。
 核对水平居中和固定纵锚。按 PlayResY 检查锚点是否位于画幅底部（从高度的 ${bottomCaptionRegionStart * 100}% 到底边）。同一时段的英文分行须使用不同的锚点。
-涵盖默认样式、边距覆盖和常用位置标签。实际字形、上下间距、遮挡及翻译完整性另看成片。`;
+涵盖默认样式、边距覆盖和常用位置标签。实际字形、上下间距、遮挡及翻译完整性另看成片。
+
+为关键动作留出无字停顿时，可加 --clean-holds 清单.json。只传一份与画面同起点、使用百分秒时码的 ASS。
+示例 {"fps":24,"holds":[{"startFrame":48,"endFrame":60,"clearStartFrame":45,"clearEndFrame":90}]}
+恒定整数帧率，帧号从零开始，区间不含结束帧。startFrame 至 endFrame 是预定无字范围。
+按实际切点扣除两端转场，填入 clearStartFrame 和 clearEndFrame。脚本只核所填范围和所选字幕样式。`;
 
 async function main(args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === '--help') {
@@ -348,6 +398,7 @@ async function main(args: string[]): Promise<void> {
   const chineseStyles: string[] = [];
   const englishStyles: string[] = [];
   let allowEmpty = false;
+  let cleanHolds: CleanHolds | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]!;
     if (arg === '--zh-style' || arg === '--en-style') {
@@ -356,6 +407,10 @@ async function main(args: string[]): Promise<void> {
       (arg === '--zh-style' ? chineseStyles : englishStyles).push(value.trim());
     } else if (arg === '--allow-empty') {
       allowEmpty = true;
+    } else if (arg === '--clean-holds') {
+      const value = args[++index];
+      if (!value || value.startsWith('--') || cleanHolds !== undefined) throw Error('请为 --clean-holds 指定一份 JSON 清单。');
+      cleanHolds = JSON.parse(await readFile(value, 'utf8'));
     } else if (arg.startsWith('--')) {
       throw Error(`未知参数 ${arg}。可用 --help 查看说明。`);
     } else {
@@ -366,6 +421,7 @@ async function main(args: string[]): Promise<void> {
     chineseStyles: chineseStyles.length ? chineseStyles : undefined,
     englishStyles: englishStyles.length ? englishStyles : undefined,
     allowEmpty,
+    cleanHolds,
   });
   console.log(JSON.stringify(report, null, 2));
   if (!report.passed) process.exitCode = 1;

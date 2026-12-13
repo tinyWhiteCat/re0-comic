@@ -14,7 +14,7 @@
 | 自然解说与情绪衔接 | 第 43 节用「昴一行人想变回原样，就得先陪奥尔巴特比一场」把人物目标接到对方的条件上。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名) |
 | 字幕与片头片尾实现 | 看透明题字怎样接入正文字幕。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md) · [片尾字标](#片尾放置与抽查) |
 | 封面与标题 | 对照第 30 节「自称英雄的人」4:3 与 16:9 的独立构图、题字层次和右上角节号。 [封面参考](../../../../docs/productions/chapter070/section30/covers/README.md) |
-| 已确认音色 | 对照[本期所选声线](production-defaults.md)的确认样音听语速和语气。以下冰糖干声仅代表当次试听选择。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
+| 已确认音色 | 对照[本期所选声线](production-defaults.md)的确认样音听语速和语气，连听相邻两句的重音与换气。冰糖干声仅代表当次试听选择。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
 | 已确认RE0连读 | 冰糖 B 重录版供参考「RE 0 帝国篇原著解说」的连读和换气。复用前核本期声线、口播全文、请求及 WAV 哈希。 [确认范围与 WAV](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) |
 
 ## 彩图：动画插画质感与可读的动作
@@ -33,7 +33,7 @@
 
 ## 场景配乐
 
-曲目数随剧情定。现场演奏单独成轨，随听者所在位置调远近。旁白停顿时可稍抬旋律。[声音时间线](execution.md#声音时间线)
+曲目数随剧情定。现场演奏单独成轨，随听者所在位置调远近。旁白停顿时可稍抬旋律。语气转折处带配乐连听，核停顿和动作声能否衬出人物反应。[声音时间线](execution.md#声音时间线)
 
 第 21 节用《Lord of the Land》带出兹克尔，战败后换《Angevin》，转到古拉尔困守。宴会先听席间交谈，讲到琴弦才引入《Teller of the Tales》的拨弦，席声渐静。舞姬开口前收琴，留出切镜的轻金属声。采用记录见 `data/productions/chapter070/section21/video-v1/audio/` 下的 `sound-plan.json` 和 `mix-report.json`。
 
@@ -47,7 +47,7 @@
 
 ## 片尾放置与抽查
 
-透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右、下留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
+透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，在成片完全显影帧核右侧和底部留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
 - **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的 `outro-review-v1` 批准范围仅限当时的透明字标和布局。1080p 左上角 (1000,770)，820×274，淡入 0.9 秒。记录见 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
 - **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时查 `data/productions/chapter070/section01/keyframes-v5/video/continuity/delivery/outro-re0.png` 或其他采用备份并核哈希，按当期时间线与已交付 MP4 核布局和淡入。

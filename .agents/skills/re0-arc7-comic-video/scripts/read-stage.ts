@@ -419,7 +419,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
       `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
       `Explicit risks and delivery channel steps are retained.\n` +
-      `--stats reports excerpt and section sizes in UTF-8 bytes.`,
+      `--stats lists selected sections, skipped items and UTF-8 byte counts without printing the guidance.`,
     );
   } else {
     const parsed = parseReadFlags(args, true);

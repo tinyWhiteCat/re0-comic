@@ -11,7 +11,7 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 - **新节** 从 `plan` 开始。核 `source/novel/chapter070/` 的节号，读本节及必要前文。首次运行或换环境时用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
 - **续做** 读[本节摘要](templates/episode-brief.md#本轮接手位置)，按[采用指针与状态文件](references/state-tool.md#一份状态与明确依赖)核当前版本和[阶段依赖](references/execution.md#阶段依赖)，从首个待办环节接手。
-- **返修** 定位反馈版本和镜号或时码，另存新版，按[变更影响](references/execution.md#变更影响)复验。仅重传走 `delivery`。
+- **返修** 定位反馈版本和镜号或时码，另存新版，按[变更影响](references/execution.md#变更影响)复验。只需重传时，走 `delivery` 核文件哈希与回执。
 
 ## 读当前需要的说明
 
@@ -31,7 +31,7 @@ npx tsx "$tools/read-stage.ts" plan
 | 阶段 | 完成条件 |
 | --- | --- |
 | `plan` | 核前节采用图和[设定集](../../../data/source-webp/chapter07/settings/README.md)，在本节摘要标出场景、走位、高光、接点与[分工](references/agent-work.md)。 |
-| `storyboard` | 盖图读稿、遮字看动作、合看图文。经 [Wormhole 送审](references/quality-checklist.md#分镜)，初审交完整稿，实质改动重审受影响部分。 |
+| `storyboard` | 盖图读稿，按动作段并排看无字原画，按地标核各次出场，再叠字幕合看图文。经 [Wormhole 送审](references/quality-checklist.md#分镜)，初审交完整稿，实质改动重审受影响部分。 |
 | `voice` → `alignment` | 按获批稿和[片头合同](references/intro-contract.json)录制。核读音和接句，冻结采用音后排双语字幕，分别标出触发词、切镜和拟音时点。 |
 | `visuals` 与 `sound` | 按实音时间线并行制作。试渲核[裁切](references/production-lessons.md#画面模糊与压缩块)、[动作与长镜头](references/production-pipeline.md#动作首帧与长镜头)，片头题字与片尾字标风格一致，贴合《Re:0》原著。声音交分轨与混音。 |
 | `render` → `review` | 核输入、题字图层及[规格](references/production-defaults.md)，在正式 MP4 上查动作、接点、字幕、音轨和解码，记录哈希、实看与听审范围。 |

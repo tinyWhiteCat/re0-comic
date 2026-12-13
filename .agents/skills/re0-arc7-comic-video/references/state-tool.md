@@ -12,8 +12,8 @@
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
 ```
 
-- `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 把策划纳入依赖，旧版可从 `storyboard` 起步。[执行顺序](execution.md#阶段依赖)以脚本依赖表为准。
-- 将 `episode` 改为本期标识。按状态文件的相对路径填写各阶段 `inputs` 和 `outputs`，列实际配置、素材和产物。清单要绑定资产哈希。工具不会逐层解析第三方清单，需直接核验的资产单列，或用专门的校验器检查并将结果绑定到证据。
+- `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 只增设空的 `stages.plan`。登记任一策划输入或输出，或已有策划冻结记录时，`plan` 才是 `storyboard` 的前置阶段。其余情况可从分镜起步。[阶段依赖](execution.md#阶段依赖)
+- 将 `episode` 改为本期标识。以状态文件所在目录为基准，填齐所用阶段的 `inputs` 和 `outputs`，列实际配置、素材和产物。清单要绑定资产哈希。工具不会逐层解析第三方清单，需直接核验的资产单列，或用专门的校验器检查并将结果绑定到证据。
 - 要用 `run` 的阶段填写 `command` 字符串数组，与命令行 `--` 后的可执行文件和参数逐项一致。
 
 ## 执行与证据
@@ -49,7 +49,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 
 - `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、没有未解决项且文件哈希相符。默认发布包另做[验包](delivery-and-publishing.md#打包)。
 - `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
-- 配音只做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时保留未解决项。
+- `voice` 要求 `parametersChecked` 和 `pronunciationChecked` 均为 `true`。仅做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时，按[配音验收](quality-checklist.md#配音)记录未解决项。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts freeze data/productions/chapter070/sectionNN/production-state.json voice audio/voice-review.json

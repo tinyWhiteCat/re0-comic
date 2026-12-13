@@ -54,7 +54,7 @@ async function acquireLock(lockDir: string): Promise<void> {
 
 const [command, filename, target, ...rest] = process.argv.slice(2);
 if (!command || command === '--help') {
-  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. Stage `plan` becomes an active prerequisite of `storyboard` when initialized with --with-plan or configured in stages.plan.');
+  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. --with-plan adds an empty stages.plan. The storyboard prerequisite activates when plan has an input, an output or a frozen snapshot.');
   process.exit(0);
 }
 const main = async () => {

@@ -20,8 +20,8 @@
 以下用于完整发布包。单项交付按[本轮清单](#交付范围与取件)逐件核验，跳过四文件校验。
 
 1. **定位采用版** 按成片与封面采用记录匹配获批分镜和发布稿。内容和规格未变时按哈希复用原 ZIP，有变化则另存新包。规则更新无需重发，补交按本轮规格验包。
-2. **导出发布稿** 按最终 MP4 和采用清单核对 `最终分镜稿.pdf`，换版后复核彩图、口播、字幕、切镜时码及首末题字。如有旧图文、旧时码、缩图、「待确认」页脚或仅有网页稿，保留获批稿，按原尺寸彩图和实际时序重导，标明成片和分镜版本。动效改变剧情画面时，从采用的无字片段选帧，标明镜号和时码。单图讲不清可附连续关键帧，其余子镜沿用获批原画。记录批准依据、发布 PDF 和已有获批 PDF 的 SHA-256。[第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿) · [第 45 节动效取帧](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) · [第 47 节发布稿](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)
-3. **验包** 在仓库根目录运行下方只读命令，查 ZIP 目录与 CRC、条目、封面尺寸、文案 UTF-8 编码、B 站标题格式和 PDF 文件头。按[打包与交付清单](quality-checklist.md#打包与交付)实看包内文件，记录路径、版本、字节数、SHA-256 和验包结果。[第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
+2. **导出发布稿** 保留获批审阅稿。对照采用清单和成片核 `最终分镜稿.pdf` 的彩图、口播、字幕、切镜时码及首末题字。如有旧图文、旧时码、缩图、「待确认」页脚或仅有网页稿，按原尺寸采用图和实际时序重导，标明成片和分镜版本。动效改变剧情画面时，从采用的无字片段选帧，标明镜号和时码。单图讲不清可附连续关键帧，其余子镜沿用获批原画。记录批准依据，分别保存审阅稿和发布 PDF 的 SHA-256。[第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿) · [第 45 节动效取帧](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) · [第 47 节发布稿](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)
+3. **验包** 在仓库根目录运行下方只读命令，查 ZIP 目录与 CRC、条目、封面尺寸、文案 UTF-8 编码、B 站标题数量、前缀和节号格式和 PDF 文件头。按[打包与交付清单](quality-checklist.md#打包与交付)实看包内文件，核页眉页脚的版本和页序，用 `pdfimages -list` 查嵌图像素尺寸，比对包内 PDF 与发布稿哈希。记录路径、版本、字节数、SHA-256 和验包结果。[第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili "<发布包.zip>"

@@ -187,6 +187,71 @@ test('CLI returns structured fixes without disclosing caption text', async conte
   assert.match(report.issues[0].message, /1500.*960/);
 });
 
+test('clean holds use displayed frames and exclude the next caption and outgoing cut', async context => {
+  const save = await fixture(context);
+  const file = await save('hold', ass([
+    dialogue('Chinese', '前一句'),
+    dialogue('English', 'Before'),
+    dialogue('Chinese', '下一句', 1).replace('0:00:01.00', '0:00:01.49'),
+    dialogue('English', 'After', 1).replace('0:00:01.00', '0:00:01.49'),
+  ]));
+  // 1.49 s is after frame 35 but before frame 36. All 12 requested frames are free.
+  const hold = { startFrame: 24, endFrame: 36, clearStartFrame: 24, clearEndFrame: 36 };
+  const verify = (changes: Partial<typeof hold>) => checkCaptionLayout([file], {
+    cleanHolds: { fps: 24, holds: [{ ...hold, ...changes }] },
+  });
+  const clean = await verify({});
+  assert.equal(clean.passed, true);
+  assert.equal(clean.checkedHolds, 1);
+  for (const changes of [{ clearStartFrame: 31 }, { clearEndFrame: 35 }]) {
+    const report = await verify(changes);
+    assert.equal(report.passed, false);
+    assert.equal(report.issues.length, 1);
+    assert.match(report.issues[0]!.message, /\[24, 36\).*转场/);
+  }
+});
+
+test('clean-holds CLI locates one-frame intrusions without revealing the text', async context => {
+  const save = await fixture(context);
+  const file = await save('conflict', ass([
+    dialogue('Chinese', '原文不进报告').replace('0:00:01.00', '0:00:01.01'),
+    dialogue('English', 'Private', 1).replace('0:00:01.00', '0:00:01.45'),
+  ]));
+  const plan = path.join(path.dirname(file), 'holds.json');
+  await writeFile(plan, JSON.stringify({ fps: 24, holds: [
+    { startFrame: 24, endFrame: 36, clearStartFrame: 15, clearEndFrame: 60 },
+    { startFrame: 48, endFrame: 54, clearStartFrame: 15, clearEndFrame: 60 },
+  ] }));
+  const result = spawnSync(process.execPath, ['--import', 'tsx', cli, '--clean-holds', plan, file], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.doesNotMatch(result.stdout, /原文不进报告|Private/);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.checkedHolds, 2);
+  assert.equal(report.issues.length, 2);
+  assert.match(report.issues[0].message, /\[24, 25\)/);
+  assert.match(report.issues[1].message, /\[35, 36\)/);
+});
+
+test('rejects invalid holds, mixed time origins and ambiguous ASS timestamps only in hold checks', async context => {
+  const save = await fixture(context);
+  const file = await save('invalid', ass([
+    dialogue('Chinese', '测试').replace('0:00:01.00', '0:00:01.000'),
+    dialogue('English', 'Test'),
+  ]));
+  const hold = { startFrame: 24, endFrame: 36, clearStartFrame: 24, clearEndFrame: 36 };
+  const cleanHolds = { fps: 24, holds: [hold] };
+  assert.equal((await checkCaptionLayout([file])).passed, true);
+  assert.match((await checkCaptionLayout([file], { cleanHolds })).issues[0]!.message, /百分之一秒/);
+  await assert.rejects(checkCaptionLayout([file, file], { cleanHolds }), /一份/);
+  await assert.rejects(checkCaptionLayout([file], { cleanHolds: { fps: 24, holds: [] } }), /非空/);
+  await assert.rejects(checkCaptionLayout([file], { cleanHolds: { ...cleanHolds, fps: 0 } }), /正整数/);
+  for (const changes of [{ startFrame: -1 }, { endFrame: 24 }, { clearStartFrame: 1.5 }, { clearEndFrame: 12 }]) {
+    await assert.rejects(checkCaptionLayout([file], {
+      cleanHolds: { fps: 24, holds: [{ ...hold, ...changes }] },
+    }), /帧区间/);
+  }
+});
+
 test('rejects opaque background boxes, multiline Chinese hard breaks, and partially overlapping cues', async context => {
   const save = await fixture(context);
   const boxed = await save('boxed', `[Script Info]

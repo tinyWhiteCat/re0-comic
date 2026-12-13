@@ -88,6 +88,9 @@ test('supports optional plan stage dependency and reclaims stale dead-PID lock d
   const stateFile = path.join(dir, 'state.json');
   const run = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', cli, args[0]!, stateFile, ...args.slice(1)], { encoding: 'utf8' });
   assert.equal(run('init', '--with-plan').status, 0);
+  // The template is not a dependency until plan has configuration.
+  const activeStages = () => JSON.parse(run('check').stdout).stages.map((s: { stage: string }) => s.stage);
+  assert.ok(!activeStages().includes('plan'));
   const state = JSON.parse(readFileSync(stateFile, 'utf8')); state.episode = 'plan-episode';
   for (const s of ['plan', 'storyboard']) {
     state.stages[s].inputs = [`${s}.in`]; state.stages[s].outputs = [`${s}.out`];
@@ -95,6 +98,7 @@ test('supports optional plan stage dependency and reclaims stale dead-PID lock d
     writeFileSync(path.join(dir, `${s}.out`), `${s}-out`);
   }
   writeFileSync(stateFile, JSON.stringify(state));
+  assert.ok(activeStages().includes('plan'));
 
   // Simulate a crashed process leaving a dead PID lock directory.
   const lockDir = stateFile + '.lock';

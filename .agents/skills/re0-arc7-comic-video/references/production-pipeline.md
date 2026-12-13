@@ -24,7 +24,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | --- | --- |
 | `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。选择冰糖时加 `--check-body` 核全组默认参数、禁 `style` 与正文禁重复片头。 [片头检查](#片头读法与缓存检查) |
 | 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
-| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局及时间重叠、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
+| 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按成片帧号或动作词时码抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
@@ -233,6 +233,23 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
 - `startFrame` 从 0 起。`transforms` 每帧填一组 `[等比缩放, 水平平移, 垂直平移]`，按原图到输出画面的方向计算，包含裁切、推拉、边界限制和回弹。若原图左上裁掉 `left, top` 个像素再放大 `s` 倍，填 `[s, -left*s, -top*s]`。旋转、非等比变形或不同景深层各自移动时，改用分层对照。
 - `regions` 在原图分别框出接触部位和邻近稳定地标。矩形为 `[左, 上, 右, 下]`，不含右边和下边。选有辨识度的纹理，避开字幕、遮挡和变光。工具每隔两个源像素取样，在预计位置横纵各 ±3 个输出像素内寻找亮度最接近的整数偏移。
 - 先看 `all` 里触发前后的 `dx, dy` 和原位平均亮度绝对误差 `mae`。肢体和地标一起偏，先核相机参数。只有肢体偏，查支点和遮罩。偏移为零但误差突变，放大看轮廓、换底和投影。结果碰到搜索边界、光源或景深改变时，回看连续帧或关掉光效再比。`stats` 只汇总最大值，是否通过须看画面。
+
+## 无字停顿
+
+用停顿展示动作时，从时序里取两段范围。先按镜内动作和实音确定要看清的连续帧 `[startFrame, endFrame)`。再从实际切镜表扣掉两端叠化等转场，独立填出可用画面 `[clearStartFrame, clearEndFrame)`。后者不扣字幕。帧号和烧录用 ASS 必须同起点，首帧为 0，结束帧均不计入。
+
+```json
+{"fps":24,"holds":[{"startFrame":6815,"endFrame":6827,"clearStartFrame":6815,"clearEndFrame":7031}]}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
+  --clean-holds holds.json captions.ass
+```
+
+[第 55-A 节第 27 镜](../../../../docs/productions/chapter070/section55-A/retrospective.md#正片第一版)从第 6808 帧开始叠化，第 6815 帧画面才清楚，下一句字幕在第 6827 帧出现。本例有 12 帧无字画面，其他镜头按动作需要定时长。脚本检查预留帧是否全在可用区间内，以及所选字幕样式有无占用这些帧。转场是否结束、其他图层是否遮挡、动作是否到位，仍需抽帧实看。
+
+此选项适用于恒定整数帧率和标准百分秒时间戳，一次传一份 ASS。分段时间轴按各段原点换算帧号，逐份检查。多份 ASS 的整体版式仍按原命令一起核对。
 
 ## 成片抽帧
 

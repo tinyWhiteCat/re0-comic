@@ -1,6 +1,6 @@
 # 本节任务摘要
 
-先写接手位置，其余按需选填。已有清单或报告只引路径和条目。逐镜内容、参数、哈希和[验收结果](../references/quality-checklist.md)留在原记录里。
+摘要放在本节制作目录。先写接手位置，其余按需选填，未做的检查标为待核。已有清单或报告只引路径和条目。逐镜内容、参数、哈希和[验收结果](../references/quality-checklist.md)留在原记录里。
 
 ## 本轮接手位置
 
@@ -23,11 +23,11 @@
 | 分镜 | [逐镜记录](../references/source-fidelity.md)与交审稿。[角色高光](../references/execution.md#角色高光)标原文行号、前后镜号和关键动作或选择。动作、运镜、触发词与停留估时写进 `frameDescription`。 |
 | 场景 | [共用参考](../references/execution.md#场景设计)与母图的版本、适用阶段和镜号，草图负责人和采用结果。[逐镜状态](../references/source-fidelity.md#逐镜状态检查)记走位、持物与支点。连续变化附同机位事前图、变化顺序、停止位置和远景仍可见的地标。 |
 | 演出 | [风格参考](../references/style-reference.md)的借鉴点与差异，分镜未收录的构图、特殊效果或用户改编依据。 |
-| 试样 | [风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、命中镜号、试做和实看记录。按需附[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)、承重与旧伤、接触与水深、分格顺序、效果轨迹与落点。 |
+| 试样 | [风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、命中镜号、试做和实看记录。按需附同组无字原画、[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)、承重与旧伤、接触与水深、分格顺序、效果轨迹与落点。 |
 | 声线 | 合成前引用选声记录，含服务商、模型、音色名与 `voice` ID、用户选择及范围。试听附同条件单轨、混音与交付记录。 |
 | 片头口播 | [片头核验](../references/production-pipeline.md#片头读法与缓存检查)含 `policySha256`、实际 TTS 输入、预检与缓存标识、原音和成片开场的听辨或转写证据及绑定哈希。 |
 | 首尾画面 | [图层清单](../references/production-pipeline.md#片头片尾图层核对)分列片头和片尾实看的项目原图、保留与重做的图层、合成预览。 |
-| 声画时序 | 采用音、字幕、拟音和混音清单。引用[共用动作表与检查报告](../references/production-pipeline.md#动作首帧与长镜头)，附首现、渐显和长镜的回看结论或有意留白的依据。 |
+| 声画时序 | 采用音、画面切点、字幕、拟音和混音清单。引用[共用动作表与检查报告](../references/production-pipeline.md#动作首帧与长镜头)，附首现、渐显和长镜的回看结论或有意留白的依据。靠停顿展示动作时引[无字帧记录](../references/production-pipeline.md#无字停顿)和成片复看结果。 |
 | 封面与文案 | 引用定题记录，附对应镜号、系列参考、两版遮字和带字缩图、采用图及[B站文案](../references/production-defaults.md#b站发布文案)。 |
 
 ## 返修与交接
@@ -40,7 +40,7 @@
 
 ## 交付摘要
 
-按[交付范围与取件](../references/delivery-and-publishing.md#交付范围与取件)引用本轮记录。邮箱、凭据和完整取件链接只留在本节忽略目录。
+按[交付范围与取件](../references/delivery-and-publishing.md#交付范围与取件)引用本轮记录。邮箱、完整取件链接和回执只留在本节忽略目录。凭据留在环境配置中。
 
 - **范围** 制作前确认的规格、素材、渠道、收件授权、附件限制和许可。额外附件记用户要求与授权，内部归档另存。
 - **验包** 按[交付范围](../references/delivery-and-publishing.md#交付范围与取件)列文件。完整发布包附四文件核验、PDF 哈希与获批版本、混音署名依据。

@@ -12,7 +12,7 @@ npx tsx "$tools/read-stage.ts" storyboard --after plan
 | 任务 | 参数与范围 |
 | --- | --- |
 | 读取阶段 | 从 [SKILL.md](../SKILL.md) 选阶段。`--help` 列入口，`plan --stats` 只列篇幅和章节。 |
-| 同会话续做 | `--after plan,storyboard` 略过已读说明，不代替实际验收。新会话或规则更新后重读。 |
+| 同会话续做 | `--after plan,storyboard` 略过已读阶段的共用说明。只看统计、岗位或专项时不算读过该阶段。新会话或规则更新后重读。 |
 | 返修 | 阶段或岗位加 `--repair`，读取[通用复验要求](execution.md#变更影响)和本阶段或岗位的返修方法。 |
 | 子 Agent 接手 | `--role hands-props --risk action`。只读本岗、交接要求和指定专项，可加 `--repair`。岗位模式不接 `--after`。 |
 | 补读专项 | 多项用 `--risk action --risk effects`，可单独运行或跟在阶段、岗位后。`--after` 保留指定专项。`--lesson` 单独运行。 |
@@ -34,12 +34,13 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 
 | 问题 | 入口 |
 | --- | --- |
-| 地形、换位、视线或损毁 | `plan` 或 `storyboard` 加 `--risk scene`。查画外位置、造型和复原加 `--risk continuity`，可做[逐镜状态检查](source-fidelity.md#逐镜状态检查)。 |
+| 高差、跨层视线、追击路线或手势指向 | `plan` 或 `storyboard` 加 `--risk scene`。 |
+| 画外位置、衣装、道具尺度、门内视野或损毁范围不一致 | `storyboard --risk continuity`，可做[逐镜状态检查](source-fidelity.md#逐镜状态检查)。 |
 | 角色高光、分段协作 | 高光用 `--risk highlight`，分段、合稿或返修影响连续动作时用 `--risk parallel`。 |
 | 家具遮挡、持物、身体受限、扑击、三指绷带 | `storyboard --risk` 后分别选 `space`、`props`、`body`、`fall`、`bandage`。 |
-| 翻身、抬袖持物、接触、落地、表情或逐渐显形 | 分镜或动效加 `--risk action`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
+| 肢体缺失、翼根错位、翻身、持物、腾空、落脚、表情或逐渐显形 | 分镜用 `storyboard --risk action`，动效返修用 `visuals --repair --risk action`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 吞没、烟火、碰撞或碎屑 | `visuals --risk effects` 查起点、遮挡、停止位置和远景余迹。 |
-| 问答断档、声画接不上 | `storyboard --risk seams` 核台词，`review --risk seams` 查成片接点。 |
+| 问答断档、声画错位或叠化占去停顿 | `storyboard --risk seams` 核台词，渲染前查[无字停顿](production-pipeline.md#无字停顿)，`review --risk seams` 查成片接点。 |
 | 转场还在写旧画面 | `storyboard --repair`，用 [--previous 对照分镜](source-fidelity.md#结构检查工具)。 |
 | 断词、读音或片头连读 | `voice --repair`。只查补录方法用 `--lesson pronunciation`。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
 | 画面提前、主体入画太晚或长镜停滞 | `alignment` 定触发字，`visuals` 查[动作首帧、前一帧和长镜头](production-pipeline.md#动作首帧与长镜头)。 |

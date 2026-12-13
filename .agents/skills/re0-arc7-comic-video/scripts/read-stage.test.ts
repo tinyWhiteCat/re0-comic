@@ -383,6 +383,56 @@ test('episode 52 checks reach the default stages and the roles that deliver the 
   assert.match((await buildRole('release')).text, /transitionReview/);
 });
 
+test('boarding catches missing limbs and changed scenery even after planning, before optional repairs', async () => {
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /同组无字原画/);
+  assert.match(board.text, /两侧髋部.*膝踝.*遮挡、出画和缺画/);
+  assert.match(board.text, /起跳、腾空、落脚.*悬空腿/);
+  assert.match(board.text, /翼、角、尾.*根部/);
+  assert.match(board.text, /残件材质、门内视野与远景/);
+  assert.match(board.text, /邻镜同物.*校尺寸/);
+
+  const artist = await buildRole('boards', { risks: ['action'] });
+  assert.match(artist.text, /逐人核双腿、遮挡与支点/);
+  assert.match(artist.text, /合理遮住就保留/);
+  const scene = await buildRole('continuity', { risks: ['scene', 'continuity'] });
+  assert.match(scene.text, /同一地点在片头、正文和末镜/);
+  assert.match(scene.text, /追击源头.*指尖/);
+  assert.match(scene.text, /区分相似的门洞/);
+});
+test('cut checks separate the source image, camera, transition and caption timing', async () => {
+  const visual = await buildContext('visuals', { repair: true, risks: ['action'] });
+  assert.match(visual.text, /无字原画、实际取景、局部合成和叠字幕帧/);
+  assert.match(visual.text, /眼角.*不压缩整眼/);
+  assert.match((await buildContext('render')).text, /--clean-holds/);
+  const review = await buildContext('review', { risks: ['seams'] });
+  assert.match(review.text, /叠化结束、字幕退净、动作到位/);
+  assert.match(review.text, /从实际切镜表扣掉两端转场/);
+  assert.match((await buildRole('cut-review')).text, /无字停顿.*叠化/);
+  assert.match((await buildContext('voice')).text, /前后鼻音.*整句复听/);
+  assert.match((await buildContext('covers')).text, /指尖或视线.*手势/);
+  assert.match((await buildContext('package')).text, /分列画面和口播起止/);
+});
+
+test('each run of excerpts cites its source once and keeps all section headings', async () => {
+  for (const stage of Object.keys(routes)) {
+    const result = await buildContext(stage);
+    const sources = result.sections.map(s => s.file).filter((file, i) => file !== result.sections[i - 1]?.file);
+    assert.deepEqual([...result.text.matchAll(/^摘自 references\/(.+)$/gm)].map(m => m[1]), sources);
+    for (const item of result.sections) {
+      if (item.topic === '本阶段规格' || item.topic === '参考来源与确认边界') continue;
+      assert.ok(result.text.includes('## ' + item.topic + '\n'), item.topic);
+    }
+  }
+});
+
+test('review drafts use estimates and release drafts use actual timing', async () => {
+  assert.match((await buildContext('storyboard')).text, /转场和估时/);
+  const release = await buildContext('package');
+  assert.match(release.text, /最终 MP4 的画面和实际时码/);
+  assert.doesNotMatch(release.text, /转场和估时/);
+});
+
 test('section boundaries exclude later topics; missing routing keys fail loudly', async () => {
   assert.equal(section('## A\na\n## B\nb\n', 'A'), '## A\na');
   assert.equal(section('## A\na\n### Detail\nd\n## B\nb', 'A', false), '## A\na');
