@@ -2,14 +2,16 @@
 
 ## 交付范围与取件
 
-按本期授权确定文件、收件人和渠道。封面阶段说「最后发给我」时，沿用已约定的交付范围。整期交付分别核成片和发布包。取件时对照[采用指针](state-tool.md#一份状态与明确依赖)，指针落后时查本轮清单和验收记录。
+按本期授权确定文件、收件人和渠道。整期分别核成片与发布包。分镜送审、单发视频或仅交封面时，按[本轮指针](state-tool.md#一份状态与明确依赖)和回执核验，无须冻结整包的 `delivery` 阶段。
+
+按范围查 `current-storyboard.json`、`current-video.json`、`current-materials.json` 或 `current-covers.json`。指针缺失或落后时查本轮清单和验收记录。
 
 | 本轮范围 | 路径 |
 | --- | --- |
 | 分镜送审 | 按[初审或重审范围](quality-checklist.md#分镜)经 [Wormhole](#上传与核验) 交当前待审稿。 |
-| 交付成片 | 从 `current-video.json` 或本轮采用清单取已验收的 MP4。默认经 [Wormhole 上传与匿名回验](#上传与核验)，在聊天交完整取件链接。 |
-| 交付发布素材 | 查 `current-materials.json` 或本轮清单，确认包内版本与采用的成片、封面一致。缺包或版本不符时回到[打包](#打包)。默认用 [Gmail](#仅素材邮件)，用户指定 Wormhole 时按该渠道回验。 |
-| 仅封面或其他指定附件 | 按指定范围逐件核验。双图 ZIP 记入 `current-covers.json`，保留完整发布包的原指针。[第 43 节素材范围](../../../../docs/productions/chapter070/section43/retrospective.md#封面与素材交付) |
+| 交付成片 | 取已验收的 MP4。默认经 [Wormhole 上传与匿名回验](#上传与核验)，在聊天交完整取件链接。 |
+| 交付发布素材 | 确认包内版本与采用的成片、封面一致。缺包或版本不符时回到[打包](#打包)。默认用 [Gmail](#仅素材邮件)，用户指定 Wormhole 时按该渠道回验。 |
+| 仅封面或其他指定附件 | 按指定范围逐件核验。双图 ZIP 记入封面指针，保留完整发布包的原指针。[第 43 节素材范围](../../../../docs/productions/chapter070/section43/retrospective.md#封面与素材交付) |
 | 仅本地制作或预览 | 不外发。交审阅件或[试听短样](#短样交付)只登记对应范围。 |
 | 链接过期、补交或追加渠道 | 按采用哈希取回原文件，查已有回执，再处理本轮指定渠道。 [结果记录](#完成交付) |
 
@@ -20,11 +22,12 @@
 以下用于完整发布包。单项交付按[本轮清单](#交付范围与取件)逐件核验，跳过四文件校验。
 
 1. **定位采用版** 匹配已验收的成片、封面和获批分镜。内容和规格不变时按哈希复用原 ZIP 及核验记录，补交按本轮规格验包。另存有变化的新包。规则更新本身不触发重寄。
-2. **导出发布稿** 保留获批审阅稿。对照采用清单和成片核 `最终分镜稿.pdf` 的彩图、口播、字幕、切镜时码及首末题字。如有旧图文、旧时码、缩图、「待确认」页脚或仅有网页稿，按原尺寸采用图和实际时序重导，标明成片和分镜版本。动效改变剧情画面时，从采用的无字片段选帧，标明镜号和时码。单图讲不清可附连续关键帧，其余子镜沿用获批原画。记录批准依据，分别保存审阅稿和发布 PDF 的 SHA-256。[第 38 节发布分镜稿](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿) · [第 45 节动效取帧](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) · [第 47 节发布稿](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)
-3. **验包** 在仓库根目录运行下方命令，核 ZIP 条目与 CRC、封面尺寸、文案编码与标题格式、PDF 文件头。用[打包与交付清单](quality-checklist.md#打包与交付)核内容，保存采用版本、路径和报告。报告中的 `sha256`、`bytes` 对应整个 ZIP，`files` 列解压后各文件的哈希与字节数。[第 40 节发布稿](../../../../docs/productions/chapter070/section40/retrospective.md#封面与发布)
+2. **导出发布稿** 另存发布 PDF，保留获批审阅稿。按采用图原尺寸和成片实测时码排版，去掉审阅标识。动效改变剧情画面时，从采用的无字片段选帧，单图讲不清可附连续关键帧。标明成片与分镜版本，分别登记两份 PDF 的 SHA-256。[第 38 节选帧](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿)
+3. **验包** 运行下方命令，核 ZIP 条目与 CRC、封面尺寸、文案编码、标题数量与前缀、节号和 PDF 文件头。`--expected-dir` 指向本轮四个同名定稿所在目录，不得用待验 ZIP 的解压件。脚本逐件比对字节数和 SHA-256。定稿分散时可省略此参数，逐项核报告中的 `files`。重导后若有变化，重新打包并复验。
+4. **核内容** 按[打包与交付清单](quality-checklist.md#打包与交付)核对包内文件，保存采用版本、路径和报告。顶层 `sha256`、`bytes` 对应整个 ZIP。
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili "<发布包.zip>"
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili --expected-dir "<定稿目录>" "<发布包.zip>"
 ```
 
 - **跨页** 用 `pdfinfo` 和 `pdftotext -layout` 核页序、长镜末条双语字幕及时码。孤行先收紧段距或表格行距，保留彩图原像素和字形可读性。跨页须续写镜号和表头。重导后实看受影响页与下一页，再从 ZIP 核同页。附件限大小时可优化彩图编码，复查像素与细节。[第 50 节发布分镜稿](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付)
@@ -60,8 +63,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --s
 
 ## 完成交付
 
-1. **按证据记状态** 区分验包通过、草稿、接口接受、已发送读回和收件箱确认。凭接受回执记已发送，发送端读回只能核实发件记录。仅本地制作或交审时只记相应状态。交付核验后保存旧指针快照，按范围更新 `current-video.json`、`current-materials.json` 或 `current-covers.json`，记渠道和回执。追加渠道时保留原回执，在同一素材指针补记新回执和回验结果。 [第 38 节交付](../../../../docs/productions/chapter070/section38/retrospective.md#封面文案与交付)
-2. **回报取件或邮件状态。** 给完整下载链接或已核实的邮件状态，并说明适用的规格、时长、期限和次数。邮箱和私有回执留内部，临时链接只发获授权的渠道。站内播放、地区速度和到达收件箱的情况按实测或接收端证据报告。
+1. **按证据记状态** 区分验包通过、草稿、接口接受、已发送读回和收件箱确认。接受回执可防重复发送，发件记录证明已发出，收件端证据才能证明已收到。分镜送审只记待审，审核通过另记用户确认。交付核验后备份旧指针，按范围更新相应指针。追加渠道保留原回执，补记新回执和回验结果。[第 38 节交付](../../../../docs/productions/chapter070/section38/retrospective.md#封面文案与交付)
+2. **回报结果** 在获授权渠道给完整下载链接或已核实的邮件状态，说明适用的规格、时长、期限和次数。播放能力和地区速度仅报实测结果，邮箱和私有回执留内部。
 3. **发素材时归档末镜** 从采用分镜和渲染清单核最后一个正文镜头的镜号和版本。有子镜时取成片最后用到的一张。只有封面候选且未定成片时登记待核。核过同版归档的镜号、哈希和索引链接后可复用。缺失或换图时将无字原图原样复制到 `data/source-webp/chapter07/settings/episodes/section{节号}/sheets/storyboard-v{版本}-shot-{镜号}.{扩展名}`。比对原图与归档图的 SHA-256，在设定集索引登记版本、镜号及下节可沿用的画面状态。归档图和索引按[新设定入库](source-fidelity.md#新设定入库)交接，按授权暂存。 [设定集索引](../../../../data/source-webp/chapter07/settings/README.md)
 
 ### 页面更新

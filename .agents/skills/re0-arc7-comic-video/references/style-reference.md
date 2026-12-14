@@ -14,18 +14,20 @@
 | 自然解说与情绪衔接 | 第 43 节用「昴一行人想变回原样，就得先陪奥尔巴特比一场」把人物目标接到对方的条件上。 [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名) |
 | 字幕与片头片尾实现 | 看透明题字怎样接入正文字幕。 [第 50 节片头参考](../../../../docs/productions/chapter070/section50/intro/README.md) · [片尾字标](#片尾放置与抽查) |
 | 封面与标题 | 对照第 30 节「自称英雄的人」4:3 与 16:9 的独立构图、题字层次和右上角节号。 [封面参考](../../../../docs/productions/chapter070/section30/covers/README.md) |
-| 已确认音色 | 对照[本期所选声线](production-defaults.md)的确认样音听语速和语气，连听相邻两句的重音与换气。冰糖干声仅代表当次试听选择。 [片头干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav) · [已确认参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数) |
-| 已确认RE0连读 | 冰糖 B 重录版供参考「RE 0 帝国篇原著解说」的连读和换气。复用前核本期声线、口播全文、请求及 WAV 哈希。 [确认范围与 WAV](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播) |
+| 已确认音色 | 按本期选择的声线和对应样音核语速、语气、重音与换气。[冰糖干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav)只作试听参考。 |
+| 已确认RE0连读 | [冰糖 B 重录版](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播)仅供参考连读节奏。复用录音须符合本期选声、确认范围和[片头合同](intro-contract.json)。 |
 
 ## 彩图：动画插画质感与可读的动作
 
-从上表选场面最接近的彩图，比照轮廓、光色层次、站位和受力方向。正文用独立满幅动画插画，表情和动作一眼可辨。避开像素画、黑白漫画页和带气泡的多格版式。
+用上表相近场景校轮廓、光色、站位和受力。避开像素画、黑白漫画页和带气泡的多格版式。
+
+开场看不懂动作起因时，按原文用起幅或子镜交代原状，如抽脚前先让人看清靴子陷在坑里。倒影特写保留能认出道具的边沿和纹样。碰撞时先看清接触点，再加闪光。
 
 昴出场时，实看 `data/source-webp/chapter07/settings/characters/sheets/` 的阶段原画，按现实、回忆和服装选成年或幼年昴。构图按本镜地点与视角，伤亡和破坏按原著。
 
 ## 解说：原因接动作，冲突带情绪
 
-用有原文依据的短对白和反应串起前后镜。动作段及时收住，关系冲突留足理解空间。压缩对话时保留提议和拒绝理由。独白后接回问句，连读前后镜，听清问的是谁、谁还不知道答案。
+用短对白带出反应。动作段及时收住，关系冲突留足理解空间。压缩对话时保留提议和拒绝理由，以及引起误会的反问或试探。推测归给原人物。
 
 第一节黄发女孩摔倒曾占去过多篇幅。给次要动作合适的分量，少用逐镜报动作、等长概述、机械的“与此同时”和固定反问。润色后仍按本节原著核动机、引语和转述。 [原著校对](source-fidelity.md#两次检查各有范围)
 
@@ -49,14 +51,14 @@
 
 透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，在成片完全显影帧核右侧和底部留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
-- **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的 `outro-review-v1` 批准范围仅限当时的透明字标和布局。1080p 左上角 (1000,770)，820×274，淡入 0.9 秒。记录见 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
+- **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的 `outro-review-v1` 批准范围仅限当时的透明字标和布局。当时 1080p 画面中字标框左上角为 (1000,770)，820×274，淡入 0.9 秒。记录见 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
 - **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时查 `data/productions/chapter070/section01/keyframes-v5/video/continuity/delivery/outro-re0.png` 或其他采用备份并核哈希，按当期时间线与已交付 MP4 核布局和淡入。
 
 ## 封面与标题：人物冲突与悬念
 
-- **标题** 借鉴《猎人》的悬念感，词间不加 x，发卡等画面中的交叉形状可保留。第三节「无法原谅的人」既指昴无法原谅路伊，也指雷姆无法接受昴抛下孩子。双行标题要贴合当期冲突，用户曾认为「他只想道歉／她只想离开」生硬。
+- **标题** 自拟时可借鉴《猎人》的悬念感，词间不加 x。第三节「无法原谅的人」既指昴无法原谅路伊，也指雷姆无法接受昴抛下孩子。双行标题要贴合当期冲突，用户曾认为「他只想道歉／她只想离开」生硬。
 - **参考** 出图前实际查看用户提供或本项目已采用的 1–3 张同系列封面，记录笔势、主副字层级、色彩、人像重心和标识留边。聊天截图加记来源和可见范围。两种比例共用主标题和故事重心，各按画幅构图。[封面清单](quality-checklist.md#封面与简介)
-- **构图** 第三节用昴和雷姆的表情、对视距离与头顶留白交代冲突。海报式封面先分清人物、标题和道具的主次，可把采用图与文案交给 ImageGen，也可在底图留白处合成透明题字。第 14 节用米白刷字和朱红笔势呼应面具与火光，4:3 标题居中靠下，16:9 放左下。该节仅分镜明确获批，视频和封面为已交付修改版。
+- **构图** 第三节用表情、对视距离和头顶留白交代冲突。第 14 节米白刷字与朱红笔势呼应面具和火光，4:3 标题居中靠下，16:9 放左下。该节仅分镜明确获批。
 - **单字返修** [第 13 节](../../../../docs/productions/chapter070/section13/retrospective.md)两版都画昴与埃布尔隔火对峙，题字参考第 6、8 节截图。局部放大「神」、拉长指定竖画后，核邻字、节号、底图和整行重心。
 
 ## 使用与维护

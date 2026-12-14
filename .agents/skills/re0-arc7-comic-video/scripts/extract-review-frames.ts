@@ -5,34 +5,79 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, stat, writ
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { PNG } from 'pngjs';
+import { z } from 'zod';
 const exec = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
-type FrameRequest = { purpose: string } & ({ frame: number } | { timeMs: number });
-function parseFrameRequests(raw: unknown): FrameRequest[] {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
-  const items = (raw as { frames?: unknown }).frames;
-  if (!Array.isArray(items) || items.length === 0) return [];
-  const parsed: FrameRequest[] = [];
-  for (const item of items) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
-    const { frame, timeMs, purpose } = item as Record<string, unknown>;
-    if (typeof purpose !== 'string' || !purpose.trim()) return [];
-    if (timeMs === undefined && typeof frame === 'number' && Number.isInteger(frame) && frame >= 0) {
-      parsed.push({ frame, purpose: purpose.trim() });
-    } else if (frame === undefined && typeof timeMs === 'number' && Number.isSafeInteger(timeMs) && timeMs >= 0) {
-      parsed.push({ timeMs, purpose: purpose.trim() });
-    } else return [];
+const index = z.int().nonnegative();
+const purpose = z.string().trim().min(1);
+const rangeRequest = z.strictObject({
+  startFrame: index, endFrame: index, purpose,
+  crop: z.strictObject({
+    width: z.int().positive(), height: z.int().positive(),
+    points: z.array(z.tuple([index, index, index])).min(1),
+  }).optional(),
+});
+// Older point reports may carry shot IDs and other metadata. Never silently
+// discard a second selector or a crop that would require a range.
+const absent = z.never().optional();
+const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent });
+const frameRequests = z.object({ frames: z.array(z.union([
+  pointRequest.extend({ frame: index, timeMs: absent }),
+  pointRequest.extend({ timeMs: index, frame: absent }),
+  rangeRequest,
+])).min(1) });
+
+type Crop = { directory: string; x: number; y: number; width: number; height: number };
+
+// One point is a fixed window. Interpolate only its position, never the pixels.
+function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>, directory: string,
+  crops: Map<number, Crop[]>) {
+  if (!crop) return;
+  const { points, width, height } = crop;
+  if (points[0][0] !== startFrame || (points.length > 1 && points.at(-1)![0] !== endFrame - 1) ||
+      points.some(([frame], i) => i > 0 && frame <= points[i - 1][0])) {
+    throw Error(`${directory} 的裁框须从区间首帧开始。移动裁框的帧号须严格递增，止于区间最后一帧。`);
   }
-  return parsed;
+  let i = 0;
+  for (let frame = startFrame; frame < endFrame; frame++) {
+    if (points[i + 1]?.[0] === frame) i++;
+    const [a, x, y] = points[i];
+    const [b, u, v] = points[i + 1] ?? points[i];
+    const t = b === a ? 0 : (frame - a) / (b - a);
+    const list = crops.get(frame) ?? [];
+    list.push({ directory, x: Math.round(x + t * (u - x)), y: Math.round(y + t * (v - y)), width, height });
+    crops.set(frame, list);
+  }
 }
+
+async function writeCrops(staged: string, name: string, windows: Crop[]) {
+  const image = PNG.sync.read(await readFile(path.join(staged, name)));
+  const records = [];
+  for (const { directory, x, y, width, height } of windows) {
+    if (x + width > image.width || y + height > image.height) {
+      throw Error(`${directory}/${name} 裁框超出画面 ${image.width}×${image.height}。`);
+    }
+    const target = new PNG({ width, height });
+    PNG.bitblt(image, target, x, y, width, height, 0, 0);
+    const file = `${directory}/${name}`;
+    const bytes = PNG.sync.write(target);
+    await writeFile(path.join(staged, file), bytes);
+    records.push({ file, x, y, width, height, sha256: createHash('sha256').update(bytes).digest('hex') });
+  }
+  return records;
+}
+
 const usage = `用法
   npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts 成片.mp4 帧请求.json 新输出目录
 
 帧请求示例 {"frames":[{"frame":0,"purpose":"片头首帧"},{"timeMs":428025,"purpose":"黑影吞下天守阁"}]}。
-每项只填 frame 或 timeMs。frame 是从 0 开始的显示帧号。timeMs 是从首帧算起的非负整数毫秒，
+每项填 frame、timeMs 或连续区间。frame 是从 0 开始的显示帧号。timeMs 是从首帧算起的非负整数毫秒，
 会提取该时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。
+连续区间示例 {"startFrame":10,"endFrame":14,"purpose":"侧脸","crop":{"width":120,"height":96,"points":[[10,60,32],[13,92,12]]}}。
+含首帧，不含 endFrame。crop 可省略。points 依次填 [帧号,左,上]，单点固定，多点从首帧到末帧线性插值。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
-生成编号 PNG、manifest.json 和 decoder.log。manifest 记录输入哈希、源 PTS 和输出哈希。`;
+生成编号 PNG、局部图（如指定）、manifest.json 和 decoder.log。清单核对帧号与哈希，画面仍需实看。`;
 
 async function sha256(file: string): Promise<string> {
   const hash = createHash('sha256');
@@ -89,6 +134,7 @@ export function frameAtTime(timeMs: number, sourcePts: readonly number[], timeBa
 
 function selectExpression(frames: readonly number[], start = 0, end = frames.length): string {
   if (end - start === 1) return `eq(n,${frames[start]})`;
+  if (frames[end - 1] - frames[start] === end - start - 1) return `between(n,${frames[start]},${frames[end - 1]})`;
   const middle = Math.floor((start + end) / 2);
   return `if(lte(n,${frames[middle - 1]}),${selectExpression(frames, start, middle)},${selectExpression(frames, middle, end)})`;
 }
@@ -107,8 +153,8 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   });
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
-  const parsedFrames = parseFrameRequests(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsedFrames.length) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，并在零起整数 frame 和非负安全整数 timeMs 中任选一项。');
+  const parsed = frameRequests.safeParse(JSON.parse(requestBytes.toString('utf8')));
+  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。裁框格式见 --help。');
   const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
     sha256(video), readSourceTimestamps(video),
   ]);
@@ -118,8 +164,20 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
     purposes.add(purpose);
     groups.set(frame, purposes);
   }
-  for (const request of parsedFrames) {
-    if ('frame' in request) {
+  const ranges: Array<{ startFrame: number; endFrame: number; purpose: string; directory?: string; pointSamples: number }> = [];
+  const crops = new Map<number, Crop[]>();
+  for (const request of parsed.data.frames) {
+    if (request.startFrame !== undefined) {
+      const { startFrame, endFrame, purpose } = request;
+      if (startFrame >= endFrame || endFrame > sourcePts.length) {
+        throw Error(`「${purpose}」的区间 [${startFrame}, ${endFrame}) 为空或越界，视频共 ${sourcePts.length} 帧。`);
+      }
+      const directory = request.crop ? `crop-${ranges.length + 1}` : undefined;
+      if (directory) planCrops(request, directory, crops);
+      ranges.push({ startFrame, endFrame, purpose, directory, pointSamples: 0 });
+      continue;
+    }
+    if (request.frame !== undefined) {
       add(request.frame, request.purpose);
       continue;
     }
@@ -128,6 +186,14 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
     for (const [index, label] of ['前一帧', '当帧', '后一帧'].entries()) {
       const n = frame + index - 1;
       if (n >= 0 && n < sourcePts.length) add(n, `${purpose}（${timeMs} ms，${label}）`);
+    }
+  }
+  // Count only distinct point samples, regardless of overlapping ranges or request order.
+  const points = new Set(groups.keys());
+  for (const range of ranges) {
+    for (let n = range.startFrame; n < range.endFrame; n++) {
+      if (points.has(n)) range.pointSamples++;
+      add(n, range.purpose);
     }
   }
   const requested = Array.from(groups.keys()).sort((a, b) => a - b);
@@ -162,6 +228,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
     const [decodedNumerator, decodedDenominator] = fraction(decoderTimeBase);
     const [sourceNumerator, sourceDenominator] = timeBase;
     const frames = [];
+    for (const { directory } of ranges) if (directory) await mkdir(path.join(staged, directory));
     for (const [index, frame] of checked.entries()) {
       const [, decodedIndex, pts] = timestamps[index];
       const expected = sourcePts[frame];
@@ -178,7 +245,9 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
       const file = `frame-${String(frame).padStart(digits, '0')}.png`;
       const target = path.join(staged, file);
       await rename(sampledImage, target);
-      frames.push({ frame, pts: expected, purposes: Array.from(purposes), file, sha256: await sha256(target) });
+      const windows = crops.get(frame);
+      frames.push({ frame, pts: expected, purposes: Array.from(purposes), file, sha256: await sha256(target),
+        ...(windows && { crops: await writeCrops(staged, file, windows) }) });
     }
     if (await sha256(video) !== sourceHash || !(await readFile(requests)).equals(requestBytes)) {
       throw Error('成片或帧请求在抽取期间发生变化。');
@@ -187,6 +256,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
       source: { file: video, sha256: sourceHash, streamIndex: stream.index, timeBase: stream.time_base, frameCount: sourcePts.length },
       requests: { file: requests, sha256: createHash('sha256').update(requestBytes).digest('hex') },
       decoder: { passes: 1, timeBase: decoderTimeBase, verifiedFrameCount: checked.length, log: 'decoder.log' },
+      ...(ranges.length && { ranges }),
       frames,
     };
     await writeFile(path.join(staged, 'decoder.log'), stderr);
@@ -212,6 +282,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!args.includes('--help')) process.exitCode = 1;
   } else {
     extractReviewFrames(args[0], args[1], args[2]).then(manifest => {
+      for (const r of manifest.ranges ?? []) {
+        console.log(`${r.purpose}　单点请求覆盖 ${r.pointSamples}/${r.endFrame - r.startFrame} 帧，已连续取齐${r.directory ? '，局部图见 ' + r.directory : ''}。`);
+      }
       console.log(`已核对并提取 ${manifest.frames.length} 帧，清单位于 ${path.resolve(args[2], 'manifest.json')}。`);
     }).catch((error: Error & { stderr?: string }) => {
       console.error(error.stderr?.trim().split('\n').slice(-6).join('\n') || error.message);

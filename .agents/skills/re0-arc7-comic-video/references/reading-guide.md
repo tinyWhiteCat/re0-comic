@@ -39,8 +39,9 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 角色高光、分段协作 | 高光用 `--risk highlight`，分段、合稿或返修影响连续动作时用 `--risk parallel`。 |
 | 家具遮挡、持物、身体受限、扑击、三指绷带 | `storyboard --risk` 后分别选 `space`、`props`、`body`、`fall`、`bandage`。 |
 | 肢体缺失、翼根错位、翻身、持物、腾空、落脚、表情或逐渐显形 | 分镜用 `storyboard --risk action`，动效返修用 `visuals --repair --risk action`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
+| 抠图残边、侧脸缺损或跳跃僵硬 | 动效用 `--risk action` 查姿势和遮罩。终检读 `review --risk frames`，将[连续区间和裁框](production-pipeline.md#成片抽帧)写入抽帧请求 JSON。 |
 | 吞没、烟火、群像眼火、碰撞或碎屑 | `visuals --risk effects` 查起点、遮挡、停止位置和远景余迹。眼火先验单眼序列帧再看全景。 |
-| 连续瞬移 | 预排落点用 `--risk action`，查闪光、遮挡和比例用 `--risk effects`。要同时查看两项时可单读 `--lesson action`。
+| 连续瞬移 | 预排落点用 `--risk action`，查闪光、遮挡和比例用 `--risk effects`。要同时查看两项时可单读 `--lesson action`。 |
 | 问答断档、声画错位或叠化占去停顿 | `storyboard --risk seams` 核台词，渲染前查[无字停顿](production-pipeline.md#无字停顿)，`review --risk seams` 查成片接点。 |
 | 转场还在写旧画面 | `storyboard --repair`，用 [--previous 对照分镜](source-fidelity.md#结构检查工具)。 |
 | 断词、读音或片头连读 | `voice --repair`。只查补录方法用 `--lesson pronunciation`。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |

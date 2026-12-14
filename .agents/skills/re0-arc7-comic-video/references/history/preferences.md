@@ -24,13 +24,13 @@
 
 2026-11-13复核发现，第8节v2仍额外播报了“本期第八节《名字》”。当天v6重制稿据第2节短片头和titleOnScreen记录，曾写成“从零开始，帝国篇原著解说。”，节号和标题只上屏。
 
-用户随后明确纠正：“开头应该念 RE 0 的字母和数字”。现行v6.1方案据此改为字母与数字分读，口播显示稿写“RE 0，帝国篇原著解说。”。执行约定为R、E各读英文字母名，0读“零”，不念冒号，不读成单词，也不展开成“从零开始”。拟用TTS输入“R E 零，帝国篇原著解说。”尚未合成或试听；不得把空格机械扩成等长停顿。节号和标题仍只上屏。第2节中文短读及v6稿保留为历史，不再作为当前发音要求。
+用户随后明确纠正「开头应该念 RE 0 的字母和数字」。第 8 节 v6.1 文稿按此改为「RE 0，帝国篇原著解说。」节号和标题只上屏。当时拟用的 TTS 输入「R E 零，帝国篇原著解说。」在该次审稿时尚未合成或试听。
 
-同日，用户对第8节v3实际4秒片头回复“读法正确”。该条实际TTS输入为“R，E，零，帝国篇原住解说。”，替代上段文字审稿时的空格输入；显示稿仍为“RE 0，帝国篇原著解说。”。原WAV为 `data/productions/chapter070/section08/video-v3/audio/groups/intro.wav`，SHA-256 `a4e4a8912d7073e871c37f64fcc56c72c165b936d4a4394be6ea1f95f8aee7be`，确认见同节 `video-v3/audio/intro-pronunciation-approval.json`。沿用MiMo冰糖既定声线时可复用这条音轨，不再索取同条确认。此反馈只覆盖4秒片头发音，不代表全片正文听审或新的全局选声；早期中文短读与空格输入继续保留作历史。
+用户对第 8 节 v3 的 4 秒片头回复“读法正确”。该版 TTS 输入为“R，E，零，帝国篇原住解说。”。显示稿仍为“RE 0，帝国篇原著解说。”。原WAV为 `data/productions/chapter070/section08/video-v3/audio/groups/intro.wav`，SHA-256 `a4e4a8912d7073e871c37f64fcc56c72c165b936d4a4394be6ea1f95f8aee7be`，确认见同节 `video-v3/audio/intro-pronunciation-approval.json`。该次确认只覆盖这段片头的发音。新节使用[本期选声](../production-defaults.md)和[片头合同](../intro-contract.json)，不能凭这次试听直接复用旧音轨。
 
 ## 声音基线纠正
 
-第1节早期确认过晓晓。第2节随后经历A“清澈轻柔”设计音色及多轮试听，最终在2026-11-02确认MiMo冰糖原始预设和默认速度，正式v4配置未传speed、pitch、style。第8节v2错误沿用晓晓；用户对46秒短样“读音和停顿正常”的反馈不等于批准改变音色。重制按后期冰糖确认记录执行，审计见 `data/productions/chapter070/section08/revision-v3-review/voice-intro-baseline-audit.json`，旧确认样音的字节副本保存在其baseline-reference目录。
+第1节早期确认过晓晓。第2节随后经历A“清澈轻柔”设计音色及多轮试听，最终在2026-11-02确认MiMo冰糖原始预设和默认速度，正式v4配置未传speed、pitch、style。第8节v2错误沿用晓晓。用户对46秒短样“读音和停顿正常”的反馈不等于批准改变音色。当时重制按冰糖的确认记录执行，审计见 `data/productions/chapter070/section08/revision-v3-review/voice-intro-baseline-audit.json`，旧确认样音的字节副本保存在其baseline-reference目录。
 
 ## 第一节工具与路径
 

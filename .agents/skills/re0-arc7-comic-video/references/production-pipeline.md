@@ -27,7 +27,7 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，生成后续落点抽帧请求，列出复用素材供听审。 |
-| 技能的 `scripts/extract-review-frames.ts` | 按成片帧号或动作词时码抽取 PNG，核输出帧与源时间戳。用法见[成片抽帧](#成片抽帧)。 |
+| 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间抽取 PNG，可随主体逐帧裁出局部，核源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
 | 技能的 `scripts/screen-camera-crops.ts` | 按时间线与关键帧筛出[每镜最紧裁切](production-lessons.md#画面模糊与压缩块)，分别核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts`、`check-action-timing.ts`、`screen-long-shots.ts` | 按字尾和下一字起音筛查[词内停顿](#短语连读)，按实音与画面分段核[结果首帧和长镜头](#动作首帧与长镜头)。 |
@@ -298,12 +298,19 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
 
 ## 成片抽帧
 
-全片复核用一份抽帧请求，含每镜首中末、重要切点、各条字幕实际显示区间的中点和关键动作词位。将同版动作、裁切和长镜报告中非空的 `frames` 并入这份清单。只查专项时可以直接传含非空 `frames` 的单份报告。
+全片复核合并成一份请求，取样范围见[成片终检](quality-checklist.md#成片终检)。并入同版动作、裁切和长镜报告的 `frames`。单查一项时可直接传含非空 `frames` 的报告。
 
-每项填非空用途 `purpose`，在零起显示帧号 `frame` 和 `timeMs` 中二选一。词位取自采用音，`timeMs` 为相对成片首帧的非负整数毫秒，计入片头和段前留白。该字段只用于抽帧。
+每项填非空用途 `purpose`，选零起显示帧号 `frame`、词位 `timeMs` 或连续区间 `[startFrame,endFrame)`。全部用输入视频的坐标。词位取自采用音，`timeMs` 为相对成片首帧的非负整数毫秒，计入片头和段前留白。该字段只用于抽帧。
 
 ```json
-{"frames":[{"frame":0,"purpose":"片头首帧"},{"frame":120,"purpose":"字幕中点"},{"timeMs":244195,"purpose":"读到点头时看清坦萨的脸"}]}
+{"frames":[
+  {"frame":0,"purpose":"片头首帧"},
+  {"timeMs":5000,"purpose":"落脚词位"},
+  {"startFrame":105,"endFrame":128,"purpose":"腾空至站稳的侧脸",
+   "crop":{"width":180,"height":144,"points":[[105,240,280],[115,350,160],[127,470,245]]}},
+  {"startFrame":119,"endFrame":128,"purpose":"前脚和台阶",
+   "crop":{"width":320,"height":178,"points":[[119,340,700]]}}
+]}
 ```
 
 ```bash
@@ -313,9 +320,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
 
 脚本忽略标记丢弃的包，按源 PTS 取 `timeMs` 时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。末帧结束时刻不在片内，末帧时长未知时只接受到它的起点。
 
-触发字起音落在一帧的显示区间内且未设偏移时，抽帧取正在显示的这一帧。若起音晚于该帧起点，[动作首帧检查](#动作首帧与长镜头)的计划目标则是下一帧。先原速连播，再逐帧看触发时主体是否已入画、后续动作是否跟上。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
+**连续区间**　取起始帧到 `endFrame - 1`，不填 `crop` 就只取全图。上例连续取第 105 至 127 帧，另存 23 张侧脸和 9 张脚部局部。重叠部分保留两份局部，全图只存一次。
 
-脚本用于源视频包与显示帧逐一对应、各帧有唯一 PTS 的成片。它排序去重，保留同帧的各项用途，用平衡的 FFmpeg `select` 表达式一次抽取。`manifest.json` 绑定成片 SHA-256，按帧号登记 PNG 和经源时间戳核过的采样。FFmpeg 的 `pts:` 后有无对齐空格均可解析，实际 PTS 仍须与源时间戳匹配。再按[成片终检](quality-checklist.md#成片终检)实看并记录各项结果。
+- 用合成记录或原尺寸样帧定框。`width`、`height` 为像素宽高，`points` 每项是整数 `[帧号,左,上]`。单点固定在区间首帧的位置。移动时从首帧标到末帧，帧号严格递增，中间逐帧线性插值取整。转向处补标，切机位另开区间。脚本只按给定坐标裁图，主体是否出框要看全图。
+- `manifest.json` 的 `ranges[].pointSamples` 统计单点请求（含时码邻帧）覆盖的不同帧数。区间补齐其余帧。`frames[].crops` 记裁框、路径和哈希。局部图在 `crop-序号/`，按全图帧号排列。
+- 镜内帧换成正片帧要加上镜头起点。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#第一次复查漏掉了什么)第 39 镜从全片第 14099 帧开始，镜内 307 至 342 帧对应 `startFrame: 14406`、`endFrame: 14442`。
+
+`timeMs` 取起音时正在显示的帧。[动作首帧检查](#动作首帧与长镜头)未设偏移时取起音处或之后开始的第一帧。起音在一帧中途时，两者相差一帧。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
+
+输入须为每个视频包对应一帧、各帧 PTS 唯一的成片。脚本合并同帧用途，一次解码并核源时间戳与输出数量。清单绑定成片、请求和 PNG 的 SHA-256。画面按[成片终检](quality-checklist.md#成片终检)实看。
 
 ## 仓库依据
 

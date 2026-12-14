@@ -20,24 +20,26 @@ test('voice context requires an episode-specific choice without unrelated graphi
   assert.doesNotMatch(r.text, /原著对应与校对|素材邮件|封面与标题：|v5全28镜|^## 家具/m);
   assert.equal(r.sections.some(s => s.topic === '封面与标题：人物冲突与悬念'), false);
 });
-test('combined stage and repair guidance does not repeat full instructions from different sections', async () => {
-  for (const stage of Object.keys(routes)) {
-    const context = await buildContext(stage, { repair: true, risks: Object.keys(risks) });
-    const ids = context.sections.map(s => s.file + '#' + s.topic);
-    assert.equal(ids.length, new Set(ids).size, stage);
-    // Ignore headings, citations, examples and short terms that may legitimately recur.
-    const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-    const seen = new Set<string>();
-    for (const line of prose.split('\n')) {
-      if (/^(#|摘自 )/.test(line)) continue;
-      const sentences = line.replace(/^(?:[-\d. ]+)?\*\*[^*]+\*\*\s*/, '').split('。');
-      for (const sentence of sentences.slice(0, -1)) {
-        const instruction = sentence.trim();
-        if (instruction.length < 16 || !/\p{Script=Han}/u.test(instruction)) continue;
-        assert.ok(!seen.has(instruction), stage + ' 重复指令 ' + instruction);
-        seen.add(instruction);
-      }
+function checkUniqueInstructions(context: Awaited<ReturnType<typeof buildContext>>) {
+  const ids = context.sections.map(s => s.file + '#' + s.topic);
+  assert.equal(ids.length, new Set(ids).size, context.stage);
+  // Ignore headings, link destinations, code examples and formatting differences.
+  const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const seen = new Set<string>();
+  for (const line of prose.split('\n')) {
+    if (/^(#|摘自 )/.test(line)) continue;
+    for (const sentence of line.replace(/^(?:[-\d. ]+)?\*\*[^*]+\*\*\s*/, '').split(/[。！？]/)) {
+      const key = sentence.replace(/[^\p{L}\p{N}]/gu, '');
+      if (key.length < 13 || !/\p{Script=Han}/u.test(key)) continue;
+      assert.ok(!seen.has(key), context.stage + ' 重复指令 ' + sentence);
+      seen.add(key);
     }
+  }
+}
+
+test('stage instructions remain unique when repairs and all risk modules are included', async () => {
+  for (const stage of Object.keys(routes)) {
+    checkUniqueInstructions(await buildContext(stage, { repair: true, risks: Object.keys(risks) }));
   }
 });
 test('audition instructions are available before asking for voice or sound feedback', async () => {
@@ -434,6 +436,45 @@ test('cut checks separate the source image, camera, transition and caption timin
   assert.match((await buildContext('package')).text, /分列画面和口播起止/);
 });
 
+test('motion review keeps the continuous frame recipe available after render and to the reviewer', async () => {
+  const visuals = await buildContext('visuals', { repair: true, risks: ['action', 'effects'] });
+  assert.match(visuals.text, /腾空、缓冲和站定/);
+  assert.match(visuals.text, /反差.*发缝.*指缝/);
+  assert.match(visuals.text, /草皮.*土块.*石屋/);
+  assert.match((await buildContext('review')).text, /连续帧局部.*实看范围/);
+  for (const result of [
+    await buildContext('review', { after: ['render'], risks: ['frames', 'frames'] }),
+    await buildRole('cut-review', { risks: ['frames'] }),
+  ]) {
+    assert.deepEqual(result.sections.filter(s => s.file === 'production-pipeline.md').map(s => s.topic), ['成片抽帧']);
+    assert.match(result.text, /pointSamples/);
+    assert.match(result.text, /裁图.*主体是否出框/);
+  }
+});
+
+test('storyboard and packaging stages retain preconditions, attribution and approved-file comparisons', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /shots\[\]\.sourceReview.*必填数组.*knowledge.*forbiddenAdditions/);
+  assert.match(plan.text, /visualRequirements.*每项为对象.*explicit.*sourceRefs.*decisionReference/);
+  assert.match(plan.text, /sourceReview\.eventIds.*非空数组.*主镜双向对应/);
+  const boards = await buildContext('storyboard', { after: ['plan'], repair: true });
+  assert.match(boards.text, /起幅或子镜.*倒影特写/);
+  assert.match(boards.text, /误会.*听成/);
+  assert.match((await buildContext('covers')).text, /完整节号.*轮廓/);
+  assert.match((await buildContext('package')).text, /--expected-dir.*定稿目录/);
+});
+
+test('a changed contact must be retimed in both the visual and sound handoff', async () => {
+  const visual = await buildContext('visuals', { repair: true, risks: ['action', 'frames'] });
+  assert.match(visual.text, /接触帧变动.*重对拟音/);
+  assert.doesNotMatch(visual.text, /保留落脚声与对手接话的时点|用 `--risk frames` 的区间请求/);
+  for (const ctx of [visual, await buildRole('sound', { repair: true })]) {
+    assert.match(ctx.text, /接触帧未变.*保留原接触声.*提前或延后.*重新对齐拟音/);
+  }
+  assert.match((await buildContext('alignment')).text, /API 原音、冻结采用音和实际对齐输入/);
+  assert.match((await buildRole('sound')).text, /合成或复用前.*check-re0-intro\.ts/);
+});
+
 test('each run of excerpts cites its source once and keeps all section headings', async () => {
   for (const stage of Object.keys(routes)) {
     const result = await buildContext(stage);
@@ -514,6 +555,7 @@ test('each role loads its own guidance, applicable defaults, and the shared hand
   };
   for (const [role, heading] of Object.entries(roles)) {
     const result = await buildRole(role);
+    checkUniqueInstructions(await buildRole(role, { repair: true, risks: Object.keys(risks) }));
     assert.ok(result.text.startsWith(`# 制作分工：${role}\n`), role);
     assert.deepEqual(result.text.split('\n').filter(line => line.startsWith('## ')), ['## 任务交接', `## ${heading}`], role);
     assert.deepEqual(result.sections.map(({ file, topic }) => [file, topic]), [
@@ -747,6 +789,8 @@ test('reading one channel never hides the next channel or its evidence requireme
   assert.match(gmail.text, /已授权收件人.*同一收件人、授权范围和 ZIP 哈希.*重寄/);
   assert.match(gmail.text, /仅封面时.*只附约定文件/);
   assert.match(gmail.text, /接口接受、已发送读回和收件箱确认/);
+  assert.match(gmail.text, /接受回执可防重复发送.*收件端证据才能证明已收到/);
+  assert.doesNotMatch(gmail.text, /凭接受回执记已发送/);
   const wormhole = await buildContext('delivery', { channel: 'wormhole', after: ['delivery'] });
   assert.deepEqual(wormhole.sections.map(s => s.topic), ['上传与核验', '完成交付']);
   assert.match(wormhole.text, /匿名浏览器会话.*解密整份文件.*SHA-256/);

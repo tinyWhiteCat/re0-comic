@@ -22,7 +22,7 @@
 
 在 `visualDesign` 或同等字段记参考图用途、版本、可见范围和适用镜号。续场图或用户参考写入 `decisionReference`。未拍到的内容查前节其他采用图、制作记录和原著。画残骸先查建筑原貌与损毁顺序，标保留结构和缺口。跨环境缺图时登记缺项，沿采用指针找图。补画留共用图、依据和演出说明。取得正式参考后，回查用了补定内容或文字暂排的镜头。多人对话用俯视图标门窗、邻座和走位，先核正反打各一张。
 
-用户点名参考图时实开原图，指定部位和状态以它为准，其余沿用当期设定。发缝、辫道或束点难辨时，从采用图取局部，记原图版本与镜号。原画缺失可从最终发布分镜提取内嵌图，补记页码。用近景母图核脸、发式和衣装，再看侧身、背影和远景。统一造型时按镜序比对全节出场图（含复用图），核固定特征与运动变化。道具按参考核形制和比例。尚未到场的角色可用定妆插画表现有依据的能力，缩小核可读性，注明切入和切回现场的接点。 [第 46 节分镜复盘](../../../../docs/productions/chapter070/section46/retrospective.md#人物与剧情)
+用户点名参考图时实开原图，指定部位和状态以它为准，其余沿用当期设定。发缝、辫道或束点难辨时，从采用图取局部，记原图版本与镜号。原画缺失可从最终发布分镜提取内嵌图，补记页码。用近景母图核脸、发式和衣装，再看侧身、背影和远景。统一造型时按镜序比对全节出场图（含复用图），核固定特征与运动变化。道具对照设定全图和邻镜核归属、形制和比例。尚未到场的角色可用定妆插画表现有依据的能力，缩小核可读性，注明切入和切回现场的接点。 [第 46 节分镜复盘](../../../../docs/productions/chapter070/section46/retrospective.md#人物与剧情)
 
 跨节换装用前节采用图核脸与发式，按本节依据定新装。首次看清时用画面或必要的短句交代变化，原因按原著时点揭示。配饰按人物自身左右和机位遮挡复核。
 
@@ -63,19 +63,17 @@
 
 ## 每镜五项信息
 
-在 `shots[]` 内增加 `sourceReview`，保留台词和画面字段。
+每个主镜填写 `shots[].sourceReview`，保留原台词和画面字段。下表各项都是必填数组，只有 `knowledge` 和 `forbiddenAdditions` 可为 `[]`。
 
 | 字段 | 内容 |
 | --- | --- |
-| `sourceRefs` | 支持本镜的原文锚点，涉及前文时补相应锚点。 |
-| `mustKeep` | 必须保留的事件、因果和对白含义，非逐字对白用转述。 |
-| `knowledge` | 引用本镜适用的 `states` ID。无人物镜可留空。 |
-| `visualRequirements` | `{description, basis, sourceRefs?, decisionReference?}`。依据分为 `explicit`（原文明写）、`staging`（具象化演出）、`user-direction`（用户要求）、`continuity`（采用图连续性）。 |
-| `forbiddenAdditions` | 本镜不得新增或提前的心理、结果、人物和道具。无额外限制可留空。 |
+| `sourceRefs` | 原文锚点字符串，格式为 `文档id#锚点id`。涉及前文时补相应锚点。 |
+| `mustKeep` | 必须保留的事件、因果和对白含义，非逐字对白用转述。误会跨镜时，记下哪句话引起误会、对方听成了什么。 |
+| `knowledge` | 本镜适用的 `states` ID。分开记说话人和听者当时的判断。 |
+| `visualRequirements` | 每项为对象，含 `description` 和 `basis`。原文明写（`explicit`）另填非空 `sourceRefs` 数组。具象化演出（`staging`）、用户要求（`user-direction`）和沿用采用图（`continuity`）另填 `decisionReference` 字符串，指明依据。 |
+| `forbiddenAdditions` | 本镜不得新增或提前揭示的心理、结果、人物和道具。 |
 
-`explicit` 引用可查原文。其余要求通过 `decisionReference` 指向反馈、设定图、采用图或演出记录。具象化仍须与原著事实相容，保留既有情节。
-
-`eventIds` 列本镜承载的事件 ID，与 `events` 的 `shotIds` 双向对应。
+另填 `sourceReview.eventIds` 非空数组，与 `sourceMapping.events[].shotIds` 按主镜双向对应。子镜随主镜核原著，另查转场和已声明的状态变化。演出须符合原著事实。
 
 校对前标 `status: pending`。人工核对后标 `reviewed`，将 `narration` 与 `frameDescription` 的 UTF-8 字符串 SHA-256 分别存为 `checkedNarrationSha256`、`checkedFrameDescriptionSha256`。文稿变化时复查更新。生成后的原图另验，用户批准另记。
 
@@ -105,7 +103,7 @@
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts data/productions/chapter070/sectionNN/storyboard.json
 ```
 
-源文件相对当前仓库目录，或用 `--root ROOT` 指定。新制作在图像生成前保存 `sourceMapping`、`sourceReview` 并运行检查。旧格式会报缺项，已批准的旧稿继续沿用原记录。
+源文件相对当前仓库目录，或用 `--root ROOT` 指定。新制作在图像生成前保存 `sourceMapping`、[逐镜 `sourceReview`](#每镜五项信息) 并运行检查。旧格式会报缺项，已批准的旧稿继续沿用原记录。
 
 工具核原文哈希、锚点和行号、事件与镜头的双向引用、状态、五项字段及 `reviewed` 的文稿哈希绑定。事件覆盖、语义、知情边界和画面由人工核对。结构报告与分镜 JSON 一起用作分镜阶段输入，原始依据留在本地。
 

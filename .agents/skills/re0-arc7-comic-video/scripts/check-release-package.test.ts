@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
@@ -101,6 +101,53 @@ test('rejects malformed, missing and duplicate expected hashes', async () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /--expected-sha256/);
   }
+});
+
+test('detects a re-exported PDF of the same size even with a matching ZIP hash', () => {
+  const f = setup();
+  f.write(files[2], 'Re0帝国篇解说 第56-B节｜标题');
+  const archive = f.zip();
+  const args = ['--strict-bilibili', '--expected-dir', f.dir, '--expected-sha256', digest(archive).sha256, archive];
+  const pass = runCli(...args);
+  assert.equal(pass.status, 0, pass.stderr);
+  assert.match(JSON.parse(pass.stdout).checks.join(' '), /SHA-256 与定稿目录一致/);
+
+  f.write(files[3], '%PDF-1.6\n%%EOF\n');
+  const fail = runCli(...args);
+  assert.equal(fail.status, 1);
+  assert.equal(fail.stdout, '');
+  assert.match(fail.stderr, /最终分镜稿\.pdf.*不一致.*重新打包/);
+});
+
+test('checks all four adopted files without overwriting the reference directory', async () => {
+  const f = setup();
+  const archive = f.zip();
+  const approved = setup();
+  const compare = () => checkReleasePackage(archive, { expectedDir: approved.dir });
+  assert.equal((await compare()).passed, true);
+  for (const name of files) {
+    const original = readFileSync(path.join(approved.dir, name));
+    approved.write(name, '新稿');
+    await assert.rejects(compare(), { message: `包内 ${name} 与定稿目录中的文件不一致，请核对版本并重新打包。` });
+    assert.equal(readFileSync(path.join(approved.dir, name), 'utf8'), '新稿');
+    approved.write(name, original);
+  }
+  const pdf = path.join(approved.dir, files[3]);
+  rmSync(pdf);
+  await assert.rejects(compare(), /普通文件.*最终分镜稿/);
+  symlinkSync(path.join(f.dir, files[3]), pdf);
+  await assert.rejects(compare(), /普通文件.*最终分镜稿/);
+});
+
+test('rejects invalid or repeated expected directory options', async () => {
+  const f = setup();
+  const archive = f.zip();
+  for (const expectedDir of ['', '  ', archive, path.join(f.dir, 'missing')]) {
+    await assert.rejects(checkReleasePackage(archive, { expectedDir }), /--expected-dir/);
+  }
+  const repeated = runCli(archive, '--expected-dir', f.dir, '--expected-dir', f.dir);
+  assert.equal(repeated.status, 1);
+  assert.match(repeated.stderr, /--expected-dir 只能指定一次/);
 });
 
 test('rejects an otherwise valid package that includes the internal Section 13 files', async () => {

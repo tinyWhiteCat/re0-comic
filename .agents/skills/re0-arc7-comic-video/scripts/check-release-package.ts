@@ -1,5 +1,5 @@
 import { hash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { lstat, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -180,12 +180,16 @@ function checkCopy(payload: Buffer, strictBilibili: boolean) {
 export type ReleasePackageOptions = {
   strictBilibili?: boolean;
   expectedSha256?: string;
+  expectedDir?: string;
 };
 
 export async function checkReleasePackage(file: string, options: ReleasePackageOptions = {}) {
-  const { expectedSha256 } = options;
+  const { expectedSha256, expectedDir } = options;
   if (expectedSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(expectedSha256)) {
     throw Error('--expected-sha256 需要 64 位十六进制值。');
+  }
+  if (expectedDir !== undefined && (!expectedDir.trim() || !(await stat(expectedDir).catch(() => null))?.isDirectory())) {
+    throw Error('--expected-dir 需要指定可访问的定稿目录。');
   }
   const archive = path.resolve(file);
   const buffer = await readFile(archive);
@@ -211,8 +215,23 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
   if (storyboard.length < 8 || !/^%PDF-\d\.\d$/.test(storyboard.subarray(0, 8).toString('ascii'))) {
     throw Error(`${storyboardName} 缺少有效的 PDF 文件头。`);
   }
+  const files = names.map(name => {
+    const data = byName.get(name)!;
+    return { name, sha256: hash('sha256', data), bytes: data.length };
+  });
+  if (expectedDir !== undefined) {
+    for (const item of files) {
+      const source = path.join(expectedDir, item.name);
+      const info = await lstat(source).catch(() => null);
+      if (!info?.isFile()) throw Error(`请在定稿目录提供同名普通文件 ${item.name}。`);
+      if (info.size !== item.bytes || hash('sha256', await readFile(source)) !== item.sha256) {
+        throw Error(`包内 ${item.name} 与定稿目录中的文件不一致，请核对版本并重新打包。`);
+      }
+    }
+  }
   const checks = [
     ...(expectedSha256 !== undefined ? ['ZIP 的 SHA-256 与采用记录一致'] : []),
+    ...(expectedDir !== undefined ? ['包内四个文件的字节数和 SHA-256 与定稿目录一致'] : []),
     'ZIP 条目与 CRC',
     'PNG 文件头与尺寸',
     '非空 UTF-8 文案',
@@ -224,17 +243,14 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
     sha256,
     bytes: buffer.length,
     entries: [...names],
-    files: names.map(name => {
-      const data = byName.get(name)!;
-      return { name, sha256: hash('sha256', data), bytes: data.length };
-    }),
+    files,
     checks,
     manualReview: ['B站标题、简介和 tags', '必要署名与许可', '最终分镜稿完整度、批准版本与 SHA-256'],
   };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const usage = '用法：npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts [--strict-bilibili] [--expected-sha256 <hex>] <发布包.zip>';
+  const usage = '用法：npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts [--strict-bilibili] [--expected-dir <定稿目录>] [--expected-sha256 <hex>] <发布包.zip>';
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,
@@ -242,6 +258,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         help: { type: 'boolean' },
         'strict-bilibili': { type: 'boolean' },
         'expected-sha256': { type: 'string', multiple: true },
+        'expected-dir': { type: 'string', multiple: true },
       },
     });
     if (values.help) console.log(usage);
@@ -249,9 +266,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (positionals.length !== 1) throw Error(usage);
       const expected = values['expected-sha256'] ?? [];
       if (expected.length > 1) throw Error('--expected-sha256 只能指定一次。');
+      const dirs = values['expected-dir'] ?? [];
+      if (dirs.length > 1) throw Error('--expected-dir 只能指定一次。');
       const report = await checkReleasePackage(positionals[0]!, {
         strictBilibili: values['strict-bilibili'],
         expectedSha256: expected[0],
+        expectedDir: dirs[0],
       });
       console.log(JSON.stringify(report, null, 2));
     }

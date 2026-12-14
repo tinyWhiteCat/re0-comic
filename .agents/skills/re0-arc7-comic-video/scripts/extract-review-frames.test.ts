@@ -28,7 +28,7 @@ async function fixture(context: TestContext) {
 test('CLI extracts ordered frames, combines uses, and verifies presentation PTS in a variable-rate clip', async context => {
   const { directory, video, requests, output } = await fixture(context);
   await writeFile(requests, JSON.stringify({ frames: [
-    { frame: 13, purpose: '主体' },
+    { frame: 13, purpose: '主体', shotId: '01B', source: '既有动作报告' },
     { frame: 0, purpose: '片头' },
     { frame: 13, purpose: '切点复验' },
     { frame: 13, purpose: '主体' },
@@ -60,7 +60,7 @@ test('CLI extracts ordered frames, combines uses, and verifies presentation PTS 
 test('time cues use the displayed VFR frame from the first PTS and merge adjacent uses', async context => {
   const { video, requests, output } = await fixture(context);
   await writeFile(requests, JSON.stringify({ frames: [
-    { timeMs: 0, purpose: '开场' },
+    { timeMs: 0, purpose: '开场', shotId: '00' },
     { frame: 12, purpose: '主体' },
     { timeMs: 500, purpose: '起跳' },
     { timeMs: 583, purpose: '落地' }, // Frame 13 starts at 583⅓ ms.
@@ -83,6 +83,57 @@ test('the last frame ends exclusively, with no assumed duration when missing', (
   assert.throws(() => at(501), /越界/);
   assert.equal(at(749, 1), 2);
   assert.throws(() => at(750, 1), /越界/);
+});
+
+test('continuous ranges fill gaps once and keep independent moving and fixed crops at native resolution', async context => {
+  const { video, requests, output } = await fixture(context);
+  const moving = { width: 13, height: 11, points: [[10, 0, 10], [12, 7, 2], [15, 10, 5]] };
+  await writeFile(requests, JSON.stringify({ frames: [
+    { startFrame: 10, endFrame: 16, purpose: '侧脸', crop: moving },
+    { frame: 13, purpose: '触地' },
+    { startFrame: 12, endFrame: 14, purpose: '双脚', crop: { width: 16, height: 8, points: [[12, 144, 82]] } },
+    { startFrame: 15, endFrame: 18, purpose: '站稳' },
+    { timeMs: 500, purpose: '触地附近' }, // 11, 12, 13, including an existing point.
+  ] }));
+  const { frames, ranges, decoder } = await extractReviewFrames(video, requests, output);
+  assert.equal(decoder.passes, 1);
+  assert.deepEqual(ranges?.map(r => r.pointSamples), [3, 2, 0]);
+  assert.deepEqual(frames.map(f => f.frame), [10, 11, 12, 13, 14, 15, 16, 17]);
+  assert.deepEqual(frames[3].purposes, ['触地', '触地附近（500 ms，后一帧）', '侧脸', '双脚']);
+  assert.deepEqual(frames.flatMap(f => f.crops?.map(c => [f.frame, c.x, c.y]) ?? []), [
+    [10, 0, 10], [11, 4, 6], [12, 7, 2], [12, 144, 82], [13, 8, 3], [13, 144, 82], [14, 9, 4], [15, 10, 5],
+  ]);
+  for (const f of frames) {
+    const source = PNG.sync.read(await readFile(path.join(output, f.file)));
+    for (const c of f.crops ?? []) {
+      const bytes = await readFile(path.join(output, c.file));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), c.sha256);
+      const image = PNG.sync.read(bytes);
+      assert.deepEqual([image.width, image.height], [c.width, c.height]);
+      for (let row = 0; row < c.height; row++) {
+        const start = ((c.y + row) * source.width + c.x) * 4;
+        assert.deepEqual(image.data.subarray(row * c.width * 4, (row + 1) * c.width * 4),
+          source.data.subarray(start, start + c.width * 4));
+      }
+    }
+  }
+});
+
+test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks cannot publish partial output', async context => {
+  const { directory, video, requests, output } = await fixture(context);
+  const before = await readdir(directory);
+  const range = { startFrame: 3, endFrame: 7, purpose: '举手' };
+  const crop = { width: 8, height: 8, points: [[3, 0, 0]] };
+  for (const item of [
+    { endFrame: 3 }, { endFrame: 1 }, { endFrame: 19 }, { endFrame: Number.MAX_SAFE_INTEGER },
+    { startFrame: -1 }, { endFrame: 4.1 }, { frame: 4 }, { timeMs: 5 }, { crop: { ...crop, width: 0 } },
+    ...[[], [[4, 0, 0]], [[3, 1, 1], [5, 4, 4]], [[3, 0, 0], [3, 1, 1], [6, 2, 2]],
+      [[3, 1, 1], [6, 153, 0]]].map(points => ({ crop: { ...crop, points } })),
+  ]) {
+    await writeFile(requests, JSON.stringify({ frames: [{ ...range, ...item }] }));
+    await assert.rejects(extractReviewFrames(video, requests, output), /帧请求|区间|裁框/);
+  }
+  assert.deepEqual((await readdir(directory)).sort(), [...before, path.basename(requests)].sort());
 });
 
 test('rejects invalid or out-of-range frame requests without creating official output', async context => {

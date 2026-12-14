@@ -132,6 +132,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   titles: ['production-pipeline.md', '片头片尾图层核对'],
   effects: ['production-lessons.md', '局部动效短样'],
+  frames: ['production-pipeline.md', '成片抽帧'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
 };
