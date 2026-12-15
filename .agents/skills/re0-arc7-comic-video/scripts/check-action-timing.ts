@@ -4,6 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { readEffects, summarizeFoleySources } from './foley-sources.js';
+
+export { summarizeFoleySources };
 
 const text = z.string().trim().min(1);
 const frame = z.int().nonnegative();
@@ -38,7 +41,7 @@ const visuals = z.object({
   frames: z.int().positive().optional(),
   parts: z.array(z.object({
     id: text, startFrame: frame, frames: z.int().positive(),
-    cuts: z.array(z.object({ at: z.number().nonnegative(), art: text })).optional(),
+    cuts: z.array(z.object({ at: z.number().nonnegative(), frame: frame.optional(), art: text })).optional(),
     originals: z.array(z.array(z.string())).optional(),
   })),
 });
@@ -86,33 +89,21 @@ function checkSpans(spans: z.infer<typeof span>[], limit: number, label: string)
       (i > 0 && s.startFrame < spans[i - 1]!.endFrame))) throw Error(label + '帧范围无效、重叠或越界。');
 }
 
-const effect = z.object({ id: text, file: z.union([text, z.number()]).optional(), first: z.number().nonnegative().optional() });
-
-function readEffects(plan: unknown) {
-  const { fps, duration, events } = z.object({
-    fps: z.number().positive(), duration: z.number().positive().optional(), events: z.array(z.looseObject({ track: text })),
-  }).parse(plan);
-  const effects = new Map<string, z.infer<typeof effect>>();
-  const sources = new Map<string, string[]>();
-  for (const event of events) {
-    if (event.track !== 'effects') continue;
-    const e = effect.parse(event);
-    if (effects.has(e.id)) throw Error('拟音事件编号重复 ' + e.id);
-    effects.set(e.id, e);
-    if (e.file === undefined) continue;
-    const file = String(e.file);
-    const ids = sources.get(file) ?? [];
-    ids.push(e.id);
-    sources.set(file, ids);
-  }
-  const sourceReuse = [...sources].filter(([, ids]) => ids.length > 1)
-    .map(([file, ids]) => ({ file, count: ids.length, ids })).sort((a, b) => b.count - a.count);
-  return { fps, duration, effects, sourceReuse };
-}
-
-export function summarizeFoleySources(plan: unknown) {
-  const { effects, sourceReuse } = readEffects(plan);
-  return { effects: effects.size, sourceReuse, listeningReview: 'required' };
+// One narration segment may open on the preceding picture before changing composition.
+function heldCuts(parts: Part[], fps: number, checks: { id: string; firstFrame: number }[]) {
+  const ending = new Map(parts.map(p => [p.startFrame + p.frames, p]));
+  return parts.flatMap(part => {
+    const { id, startFrame, cuts } = part;
+    const previous = ending.get(startFrame);
+    if (!previous) return [];
+    const art = previous.cuts?.at(-1)?.art ?? (previous.originals?.length === 1 ? previous.originals[0]?.[0] : undefined);
+    const opening = cuts?.[0]?.art ?? (part.originals?.length === 1 ? part.originals[0]?.[0] : undefined);
+    if (!art || art !== opening) return [];
+    const run = imageRuns({ id, startFrame, endFrame: startFrame + part.frames }, part, fps).find(r => r.art !== art);
+    return [{ id, previousId: previous.id, startFrame, firstChangeFrame: run?.frame ?? null,
+      heldFrames: run ? run.frame - startFrame : part.frames,
+      listed: !!run && checks.some(c => c.id === id && c.firstFrame === run.frame) }];
+  });
 }
 
 export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unknown, soundPlan?: unknown) {
@@ -218,12 +209,36 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
   });
   if (sound && !foleyChecks.size) throw Error('提供了音效表但没有绑定拟音。仅查复用请用 --list-reuse。');
   const audio = [...foleyChecks.values()];
-  const timingMatched = checks.every(c => c.deltaFrames === 0) && audio.every(c => c.matched);
-  return { fps, timingMatched, visualReview: 'required', checks, frames,
+  const cutConflicts = parts.flatMap(p => (p.cuts ?? []).flatMap(c => {
+    const atFrame = displayFrame(c.at, fps);
+    return c.frame !== undefined && c.frame !== atFrame ? [{ id: p.id, art: c.art, declaredFrame: c.frame, atFrame }] : [];
+  }));
+  // The second character should still be waiting between two distinct spoken cues.
+  const previousCue = new Map<string, (typeof checks)[number]>();
+  for (const cue of checks.toSorted((a, b) => a.targetFrame - b.targetFrame)) {
+    const previous = previousCue.get(cue.id);
+    if (previous && cue.targetFrame - previous.targetFrame > 1) {
+      frames.push({ frame: Math.floor((previous.targetFrame + cue.targetFrame) / 2),
+        purpose: cue.id + ' · 核对「' + previous.result + '」与「' + cue.result + '」之间的状态' });
+    }
+    previousCue.set(cue.id, cue);
+  }
+  const holds = heldCuts(parts, fps, checks);
+  for (const { id, startFrame, firstChangeFrame, listed } of holds) {
+    if (listed || startFrame >= lastEnd) continue;
+    frames.push({ frame: startFrame, purpose: id + ' · 段首沿用上镜' });
+    if (firstChangeFrame === null) continue;
+    for (const n of [firstChangeFrame - 1, firstChangeFrame, firstChangeFrame + 1]) {
+      if (n < lastEnd) frames.push({ frame: n, purpose: id + ' · 待核首次换图' });
+    }
+  }
+  const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0) && audio.every(c => c.matched);
+  return { fps, timingMatched, visualReview: 'required', checks, frames, heldCuts: holds, cutConflicts,
     ...(sound && { foleyChecks: audio, sourceReuse: sound.sourceReuse, listeningReview: 'required' }) };
 }
 
 const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 时间线.json 动作.json [画面清单.json] [--sound-plan 音效表.json]
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts --list-reuse 音效表.json [--layers 分层清单.json] [--aliases 别名表.json] [--ambience 环境声表.json]
 动作数组示例 [{"id":"22B","token":"捂着","result":"昴捂眼","art":"22B"}]
 id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char,start}]，单位为全片绝对秒。
 画面与旁白分段不同时，结果随画面切入可用 visualId 查时间线 visualShots 的独立镜号和全片起始帧。
@@ -233,6 +248,8 @@ id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char
 followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围依次取时间线或画面清单的 frames、音效表的 duration（秒）、最后一段末界。
 动作及后续落点可分别加 foley:[{"id":"F1"}]。--sound-plan 读取 fps 和 events 中 track 为 effects 的实测 first（全片秒）。
 相对画面有意错开的声音在绑定内写 offsetMs 和 basis。偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
+--layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
+段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
 仅回切时用 returnFrom 指定前一幅图。若叙事要求与词位错开，预先填 offsetMs 和 basis。
 输出可直接交给 extract-review-frames.ts。deltaFrames 负数为早，正数为晚。差异返回 2，输入错误返回 1。`;
 
@@ -240,15 +257,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
       help: { type: 'boolean' }, 'sound-plan': { type: 'string' }, 'list-reuse': { type: 'string' },
+      aliases: { type: 'string' }, layers: { type: 'string', multiple: true }, ambience: { type: 'string' },
     } });
     const sound = values['sound-plan'];
     const reuse = values['list-reuse'];
     if (values.help) console.log(usage);
     else if (reuse !== undefined) {
       if (positionals.length || sound !== undefined) throw Error(usage);
-      console.log(JSON.stringify(summarizeFoleySources(JSON.parse(await readFile(reuse, 'utf8'))), null, 2));
+      const json = async (file: string) => JSON.parse(await readFile(file, 'utf8'));
+      const report = summarizeFoleySources(await json(reuse), {
+        layers: await Promise.all((values.layers ?? []).map(json)),
+        aliases: values.aliases === undefined ? undefined : await json(values.aliases),
+        ambience: values.ambience === undefined ? undefined : await json(values.ambience),
+      });
+      console.log(JSON.stringify(report, null, 2));
     } else {
-      if (positionals.length < 2 || positionals.length > 3) throw Error(usage);
+      if (values.aliases !== undefined || values.layers || values.ambience !== undefined ||
+          positionals.length < 2 || positionals.length > 3) throw Error(usage);
       const paths = sound === undefined ? positionals : [...positionals, sound];
       const files = await Promise.all(paths.map(file => readFile(file)));
       const inputs = files.map((bytes, i) => ({ file: paths[i], sha256: createHash('sha256').update(bytes).digest('hex') }));

@@ -20,27 +20,34 @@ test('voice context requires an episode-specific choice without unrelated graphi
   assert.doesNotMatch(r.text, /原著对应与校对|素材邮件|封面与标题：|v5全28镜|^## 家具/m);
   assert.equal(r.sections.some(s => s.topic === '封面与标题：人物冲突与悬念'), false);
 });
-function checkUniqueInstructions(context: Awaited<ReturnType<typeof buildContext>>) {
+function assertDistinctInstructions(context: Awaited<ReturnType<typeof buildContext>>) {
   const ids = context.sections.map(s => s.file + '#' + s.topic);
   assert.equal(ids.length, new Set(ids).size, context.stage);
-  // Ignore headings, link destinations, code examples and formatting differences.
+  // Compare actual excerpts, including table cells. Ignore Markdown decoration and fenced examples.
   const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   const seen = new Set<string>();
   for (const line of prose.split('\n')) {
     if (/^(#|摘自 )/.test(line)) continue;
-    for (const sentence of line.replace(/^(?:[-\d. ]+)?\*\*[^*]+\*\*\s*/, '').split(/[。！？]/)) {
-      const key = sentence.replace(/[^\p{L}\p{N}]/gu, '');
-      if (key.length < 13 || !/\p{Script=Han}/u.test(key)) continue;
-      assert.ok(!seen.has(key), context.stage + ' 重复指令 ' + sentence);
-      seen.add(key);
+    const body = line.replace(/^\|[^|]+\|/, '').replace(/^\s*(?:-|\d+\.)\s+/, '').replace(/^\*\*[^*]+\*\*\s*/, '');
+    for (const sentence of body.split(/[。！？；]/)) {
+      const instruction = sentence.replace(/[^\p{L}\p{N}]/gu, '');
+      if (instruction.length < 12 || !/\p{Script=Han}/u.test(instruction)) continue;
+      assert.ok(!seen.has(instruction), context.stage + ' 重复指令 ' + sentence.trim());
+      seen.add(instruction);
     }
   }
 }
 
-test('stage instructions remain unique when repairs and all risk modules are included', async () => {
+test('combined stage and repair guidance does not repeat full instructions from different sections', async () => {
   for (const stage of Object.keys(routes)) {
-    checkUniqueInstructions(await buildContext(stage, { repair: true, risks: Object.keys(risks) }));
+    assertDistinctInstructions(await buildContext(stage, { repair: true, risks: Object.keys(risks) }));
   }
+});
+
+test('the duplicate check catches the same instruction in tables and prose with different markup', async () => {
+  const context = await buildContext('sound');
+  const text = '| 选声 | 按[动作表](plan.md)核对每次关键接触的起声 |\n- **复听** 按动作表，核对每次关键接触的起声。';
+  assert.throws(() => assertDistinctInstructions({ ...context, text }), /重复指令/);
 });
 test('audition instructions are available before asking for voice or sound feedback', async () => {
   for (const stage of ['voice', 'sound', 'delivery']) {
@@ -555,7 +562,6 @@ test('each role loads its own guidance, applicable defaults, and the shared hand
   };
   for (const [role, heading] of Object.entries(roles)) {
     const result = await buildRole(role);
-    checkUniqueInstructions(await buildRole(role, { repair: true, risks: Object.keys(risks) }));
     assert.ok(result.text.startsWith(`# 制作分工：${role}\n`), role);
     assert.deepEqual(result.text.split('\n').filter(line => line.startsWith('## ')), ['## 任务交接', `## ${heading}`], role);
     assert.deepEqual(result.sections.map(({ file, topic }) => [file, topic]), [
@@ -565,6 +571,7 @@ test('each role loads its own guidance, applicable defaults, and the shared hand
     ], role);
     assert.equal(result.bytes, Buffer.byteLength(result.text), role);
     assert.ok(result.bytes < 5500, `${role}: ${result.bytes} bytes`);
+    assertDistinctInstructions(await buildRole(role, { repair: true, risks: Object.keys(risks) }));
   }
   const soundRole = await buildRole('sound');
   assert.match(soundRole.text, /voice: 冰糖/);
@@ -673,6 +680,43 @@ test('56-A links measured effects to the action table and retains listening chec
   assert.match(review.text, /脚本测量、模型抽查和人工听看范围/);
   assert.match((await buildRole('timing')).text, /followThrough.*foley/);
   assert.match((await buildRole('sound')).text, /--list-reuse.*--sound-plan/);
+});
+
+test('57-A checks reach the people drawing, timing and reviewing the scene after preceding stages', async () => {
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match((await buildContext('plan', { risks: ['highlight'] })).text, /眼神和发力分给两拍/);
+  assert.match(boards.text, /拉远后逐一指认被救者/);
+  assert.match(boards.text, /肩扛.*腰背是否反折.*两臂.*髋到膝/);
+  assert.match(boards.text, /近景交代眼神.*全景交代支点和接触/);
+  assert.match((await buildRole('boards')).text, /肩扛.*托点.*髋膝/);
+  assert.match((await buildRole('boards', { risks: ['body'] })).text, /双靴都在画内.*腹部.*支撑腿/);
+  assert.match((await buildContext('alignment')).text, /同框两人.*分行.*无声/);
+  assert.match((await buildRole('timing')).text, /无声.*heldCuts/);
+  const visuals = await buildContext('visuals', { after: ['alignment', 'storyboard'] });
+  assert.match(visuals.text, /heldCuts.*首次换图.*两拍之间/);
+  assert.match((await buildRole('motion')).text, /同框.*触点、支点.*碎片/);
+  const render = await buildContext('render', { after: ['visuals', 'sound'] });
+  assert.match(render.text, /cutConflicts.*heldCuts.*未登记的换图/);
+  assert.match((await buildRole('cut-review')).text, /首次换图.*拉远.*两拍之间/);
+  assert.match((await buildContext('package')).text, /新构图首帧.*字幕时码.*编码段起点/);
+  assert.match((await buildRole('release')).text, /新构图首帧、口播和字幕起点/);
+});
+
+test('timing guidance distinguishes independent triggers from later landings under one trigger', async () => {
+  for (const result of [await buildContext('alignment'), await buildRole('timing'), await buildLesson('action')]) {
+    assert.match(result.text, /同一触发词.*落点.*followThrough/);
+    assert.doesNotMatch(result.text, /每次接触记一行|拟音对准到位帧/);
+  }
+});
+
+test('57-A hearing checks distinguish steady ambience, repeated layers and an impact sequence', async () => {
+  const sound = await buildContext('sound', { after: ['voice'], repair: true });
+  assert.match(sound.text, /--layers.*--aliases/);
+  assert.match(sound.text, /missingDetails.*layerCounts.*主撞击.*碎片/);
+  assert.match(sound.text, /--ambience.*淡入淡出.*环境声和拟音/);
+  assert.match((await buildRole('sound')).text, /--layers.*--aliases.*--ambience.*主撞击/);
+  assert.match((await buildLesson('sound')).text, /木屐触墙.*梁断瓦落.*巨臂反折/);
+  assert.match((await buildContext('review', { after: ['render'] })).text, /对白空隙.*片尾.*重复刮擦/);
 });
 
 test('56-A keeps the full materials handoff and the explicit single-item exception through Gmail attachment checks', async () => {

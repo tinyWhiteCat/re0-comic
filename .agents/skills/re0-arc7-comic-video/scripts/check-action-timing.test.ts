@@ -285,3 +285,58 @@ test('CLI includes the sound plan hash even without a visual manifest and distin
   assert.equal(cli(words, plan).status, 1);
   assert.deepEqual(JSON.parse(cli('--list-reuse', mix).stdout), summarizeFoleySources(audio));
 });
+
+test('57-A flags an unlisted change of shot size and checks its delay separately from the following impact', () => {
+  const clip = { fps: 24, shots: [{ id: '29A', startFrame: 6779, endFrame: 6850, words: [
+    { char: '一', t: 282.490521 }, { char: '截', t: 282.65 }, { char: '横', t: 284.370521 },
+  ] }] };
+  const cut = (frame: number, art: string) => ({ frame, at: frame / 24, art });
+  const scene = (at: number) => ({ parts: [
+    { id: '28', startFrame: 6700, frames: 79, originals: [['near', 'hash']] },
+    { id: '29A', startFrame: 6779, frames: 71, cuts: [
+      ...(at > 6779 ? [cut(6779, 'near')] : []), cut(at, 'wide'), cut(6826, 'wall'),
+    ] },
+  ] });
+  const wide = { id: '29A', token: '一截', art: 'wide', result: '拉远', offsetMs: 23 * 1000 / 24,
+    basis: '旧切点 6779 比词位早一帧，按要求把切点延后 24 帧' };
+  const wall = { id: '29A', token: '横', art: 'wall', result: '城墙入画', offsetMs: 1000 / 24,
+    basis: '保留横扫晚一帧入画', foley: [{ id: 'wall' }] };
+  const audio = sound({ id: 'wall', track: 'effects', first: 6826 / 24 });
+  const partial = checkActionTiming(clip, [wall], scene(6803), audio);
+  assert.equal(partial.timingMatched, true);
+  assert.deepEqual(partial.heldCuts, [{ id: '29A', previousId: '28', startFrame: 6779,
+    firstChangeFrame: 6803, heldFrames: 24, listed: false }]);
+  assert.deepEqual(partial.frames.filter(f => f.purpose.includes('待核')).map(f => f.frame), [6802, 6803, 6804]);
+  const complete = checkActionTiming(clip, [wide, wall], scene(6803), audio);
+  assert.equal(complete.heldCuts[0].listed, true);
+  assert.ok(complete.timingMatched);
+  const early = checkActionTiming(clip, [wide, wall], scene(6779), audio);
+  assert.equal(early.timingMatched, false);
+  assert.deepEqual(early.checks.map(c => c.deltaFrames), [-24, 0]);
+  assert.equal(early.foleyChecks?.[0].matched, true);
+  const inconsistent = scene(6803);
+  inconsistent.parts[1].cuts![1].frame = 6779;
+  const conflict = checkActionTiming(clip, [wide, wall], inconsistent, audio);
+  assert.equal(conflict.timingMatched, false);
+  assert.deepEqual(conflict.cutConflicts, [{ id: '29A', art: 'wide', declaredFrame: 6779, atFrame: 6803 }]);
+});
+
+test('57-A silent reactions within one composition follow separate words even without a new cut', () => {
+  const clip = { fps: 24, shots: [{ id: '22', startFrame: 5000, endFrame: 5100, words: [
+    { char: '低', t: 5007 / 24 }, { char: '下', t: 5008 / 24 }, { char: '想', t: 5092 / 24 },
+  ] }] };
+  const scene = { parts: [
+    { id: '21', startFrame: 4900, frames: 100, originals: [['pair']] },
+    { id: '22', startFrame: 5000, frames: 100, originals: [['pair']] },
+  ] };
+  const check = (firstFrame: number) => checkActionTiming(clip, [
+    { id: '22', token: '低下', charIndex: 1, result: '低头', firstFrame, basis: '看左侧的脸' },
+    { id: '22', token: '想', result: '张口', firstFrame: 5092, basis: '看右侧的脸' },
+  ], scene);
+  assert.equal(check(5008).heldCuts[0].firstChangeFrame, null);
+  assert.equal(check(5008).timingMatched, true);
+  for (const report of [check(5008), check(5092)]) {
+    assert.ok(report.frames.some(f => f.frame === 5050 && f.purpose.includes('「低头」与「张口」之间')));
+  }
+  assert.deepEqual(check(5092).checks.map(c => c.deltaFrames), [84, 0]);
+});

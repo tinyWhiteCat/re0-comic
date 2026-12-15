@@ -8,7 +8,7 @@
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-env.ts
 ```
 
-Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行 `npm ci`。`check-env.ts` 自动检查 Node、`node_modules`、FFmpeg 的 `libx264`/`aac`/`ass`/`perspective` 支持，以及 `Noto Sans CJK SC` 与 `DejaVu Sans` 是否真实匹配（若在 macOS 等环境回退为 `PingFang.ttc`，会输出告警；传 `--strict-fonts` 则作为阻塞项报错）。云端调用沿用当前环境的代理与 CA 信任，日志不记录密钥。
+Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 检查 Node、`node_modules`、FFmpeg 的 `libx264`、`aac`、`ass`、`perspective` 支持及 `Noto Sans CJK SC`、`DejaVu Sans` 的实际匹配。字体回退默认告警，`--strict-fonts` 下报错。云端沿用环境代理与 CA 信任，日志不记录密钥。
 
 镜头动效需要实现参考时查 `.agents/skills/video-shotcraft/SKILL.md`。缺失时先确认 `scripts/install_skill.sh` 存在，再按需运行 `bash scripts/install_skill.sh`。
 
@@ -26,11 +26,13 @@ Node 版本按 `package.json`，目前为 `>=22.12.0`；依赖缺失时先运行
 | 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
-| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，生成后续落点抽帧请求，列出复用素材供听审。 |
+| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间抽取 PNG，可随主体逐帧裁出局部，核源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
 | 技能的 `scripts/screen-camera-crops.ts` | 按时间线与关键帧筛出[每镜最紧裁切](production-lessons.md#画面模糊与压缩块)，分别核算原图和增强图。 |
-| 技能的 `scripts/check-phrase-gaps.ts`、`check-action-timing.ts`、`screen-long-shots.ts` | 按字尾和下一字起音筛查[词内停顿](#短语连读)，按实音与画面分段核[结果首帧和长镜头](#动作首帧与长镜头)。 |
+| 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
+| 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
+| 技能的 `scripts/check-audio-offset.ts` | 按同一时窗比对[混音和成片的整轨偏移](#小范围修复与验证)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
@@ -59,7 +61,7 @@ npx tsx scripts/check-re0-intro.ts \
   --request-context data/productions/chapter070/sectionNN/video-vN/tts/records/intro-request.json
 ```
 
-使用 Fish Audio 或 Gemini 时，用 `--plan` 和 `--direction` 校验片头计划，另存实际请求并核对口播、模型、音色和参数。分别检查片头和正文是否按本期计划合成，再核实际采用音与最终 AAC。
+Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存实际请求，按本期计划核片头和正文的口播、模型、音色与参数。
 
 检查 MiMo 缓存时，在上例中追加 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
 
@@ -90,7 +92,7 @@ npx tsx scripts/check-re0-intro.ts \
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-audio-offset.ts 混音.wav 成片.mp4 音轨检查窗.json
 ```
 
-脚本保留音轨起始时间，统一解码为 16 kHz 单声道。每镜从混音选一段 0.1 至 0.5 秒的有声样本，两端为 ±100 毫秒搜索留足空间。参考窗与各候选窗分别去均值、按能量归一化。JSON 里的 `start`、`count`、`offset` 都以 16 kHz 采样为单位，正偏移表示成片声音较晚。逐镜相关峰唯一、相关系数至少 0.99 且偏移为零时，抽查通过。
+脚本保留音轨起始时间，统一解码为 16 kHz 单声道。每镜从混音选一段 0.1 至 0.5 秒的有声样本，两端为 ±100 毫秒搜索留足空间。参考窗与各候选窗分别去均值、按能量归一化。输出报告 `windows[]` 的 `start`、`count`、`offset` 都以 16 kHz 采样为单位，正偏移表示成片声音较晚。逐镜相关峰唯一、相关系数至少 0.99 且偏移为零时，抽查通过。
 
 退出码 1 表示输入或执行出错，2 表示有偏移或证据不足。遇到短窗、静音、越界、弱相关或多个相近峰值，另选邻近有声段复测，核容器时间戳、跳过样本和尾部填充。抽段结果只覆盖报告内的窗口，读音和听感另验。 [第 52 节片头取样越界](../../../../docs/productions/chapter070/section52/retrospective.md#复核范围)
 
@@ -172,7 +174,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音，有意提前或延后时事先写 `offsetMs` 和 `basis`。
 
-**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在本配音段内。以独立切镜 `visualId` 为结果时可跨配音段。有独立触发词的后续动作另记一项。
+**切点和无声反应** 按触发词分行，无声动作省略 `foley`。第 57-A 节第 22 镜在「低下头」的「下」字查塔莉塔低头，用 `firstFrame` 和 `basis` 标分层变化。再按「想杀你」用 `art` 查米迪娅姆张口。脚本补抽同段相邻计划帧的中点。连看两拍间的 3.5 秒，查第二人是否提前反应。[同框反应](../../../../docs/productions/chapter070/section57-A/retrospective.md#视频-v1-的动作时序)
+
+**只挪一个切点** 按反馈版实测切点计算目标帧，再相对词位填写偏移。[第 57-A 节 29A](../../../../docs/productions/chapter070/section57-A/retrospective.md#远景早了一秒) 要求远景晚一秒。24 fps 下切点后移 24 帧，首字「一」对应第 6780 帧，横扫另列，仍在第 6826 帧入画。
+
+```json
+[{"id":"29A","token":"一截","result":"切到三人远景","art":"visuals/roof/29A-before.png","offsetMs":958.333333,"basis":"旧切点 6779 按要求后延 24 帧，目标 6803，比触发字的显示帧晚 23 帧"}]
+```
+
+**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在本配音段内。独立切镜 `visualId` 可跨配音段。
 
 ```json
 [{"id":"17","token":"飞龙","result":"最前方飞龙的翼膜完全合焦","firstFrame":5583,
@@ -196,9 +206,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 ]
 ```
 
-**一次口播、多次动作** 首现用上面的三种方法之一定位。`followThrough` 只填之后的实测落点，帧号严格递增，可跨配音段。脚本补抽各落点的前后帧和两次之间的中点。只提供部分镜头或跨段检查时填全片总帧数 `frames`。缺省时按画面清单总帧数、音效表全片时长 `duration`（秒）、最后一段结束帧的顺序确定范围。
+**同词多次落点** `followThrough` 只填同一触发词下首现后的实测落点，帧号严格递增，可跨段。脚本补抽落点前后帧和相邻落点中点。触墙、瓦崩和巨臂反折各有触发词，分行绑定拟音。局部或跨段检查填全片 `frames`。缺省时依次取画面清单总帧数、音效表全长 `duration`（秒）、最后一段结束帧。
 
-**逐声对时** 试渲阶段先省略 `foley`。混音后把每个关键起声的事件编号绑到相应动作帧，记录分轨起声的测量方法。`first` 填实测有效起声，不能用排程、文件起点或峰值代填。有意错开时在该声的绑定里另填 `offsetMs` 和 `basis`，如提前 120 毫秒的气流声用 `-120`。同一口气跨镜只绑一次起声，另有远景声层才单列。
+**逐声对时** 混音后将关键起声的事件编号绑到相应动作帧，记录分轨起声的测量方法。`first` 填实测有效起声，不能用排程、文件起点或峰值代填。有意错开时在该声的绑定里另填 `offsetMs` 和 `basis`，如提前 120 毫秒的气流声用 `-120`。同一口气跨镜只绑一次起声，另有远景声层才单列。
 
 以下用[第 56-A 节三次显形](../../../../docs/productions/chapter070/section56-A/retrospective.md#瞬移时的跑姿和阶前落脚)演示。仅摘取相关词位、切点和拟音，保留全片帧号。
 
@@ -232,25 +242,36 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
                     {"track":"effects","id":"F19","first":105.25094}]}
 ```
 
-在仓库根目录运行。示例首现在第 2432 帧，三个起声均在半帧以内。没有使用 `art` 时可省略画面清单。
+在仓库根目录运行。示例首现在第 2432 帧，三个起声均在半帧以内。未用 `art` 时可省略画面清单。省略后无法检查段首沿用上镜和切点帧号冲突。
 
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
 npx tsx "$tools/check-action-timing.ts" 帧时间线.json 声画动作.json 画面清单.json --sound-plan 音效表.json > 声画检查.json
 ```
 
-其他检查按需选用。混音前的 `动作.json` 不含任何 `foley`，复用和长镜检查要传本期完整清单。
+其他检查按需选用。混音前的 `动作.json` 不含 `foley`。复用和长镜检查用本期完整清单。两条 `--list-reuse` 命令择一，选项按现有记录增减。
 
 ```bash
 npx tsx "$tools/check-action-timing.ts" 帧时间线.json 动作.json 画面清单.json > 动作检查.json
 npx tsx "$tools/check-action-timing.ts" --list-reuse 音效表.json
+npx tsx "$tools/check-action-timing.ts" --list-reuse 音效表.json --layers 日常拟音.json --layers 重击.json --aliases 别名.json --ambience 环境声.json
 npx tsx "$tools/screen-long-shots.ts" 帧时间线.json
 npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检查.json
 ```
 
 动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。`foleyChecks[].deltaMs` 为有效起声相对实测动作帧及预设偏移的毫秒差。画面相差至少一帧或拟音偏差超过半帧时保留报告并返回 2，输入错误返回 1。
 
-`timingMatched` 只覆盖所列词位和已绑定的拟音。对照动作表查漏项，回看铺垫、接触和结果，连听声音质感。`sourceReuse` 按 `effects` 主素材 `file` 列出重复编号供复听，未列出合成声与嵌套声层。补录、换图、改运镜或换声后复查受影响段。
+`heldCuts` 标出段首沿用上一段末图的相邻段。`startFrame` 是段首，`firstChangeFrame` 是首次换图帧。后者为 `null` 时整段同图，另查分层、变焦与裁切。`listed` 只表示同镜号有动作首帧落在换图帧。漏列的换图补抽前后帧，有时序要求的切点补入动作表。若 `cuts[].frame` 与 `at` 不符，以 `at` 计算，差异记入 `cutConflicts`，返回 2。
+
+`timingMatched` 只核已列动作、绑定的拟音及切点冲突。另查漏项、分层效果和听感。补录、换图、改运镜或换声后复查受影响段。
+
+**查录音复用和底声** `--list-reuse` 读取 `events` 中 `track` 为 `effects` 的事件，单独运行，不与 `--sound-plan` 混用。
+
+- `sourceReuse` 保留主素材 `file` 的原始统计。`materialReuse` 合并主素材、`layers` 和 `sources`。项可写编号或对象，对象按 `material`、`file`、`id` 取首个可用标识。数字与同值字符串合并，每个事件内同源只计一次。两表只列跨事件复用。
+- 外部分层用 `--layers`，每份清单传一次。`events` 按唯一 `id` 匹配，核可用的帧率、起点 `start` 和源文件名。同一事件的声层只写在音效表或一份分层清单中。
+- 核原录音哈希或合成记录后，用 `--aliases` 传同源映射，如 `{"leather":"cloth"}`。同一编号须指向同一素材，合成信号单独标识。成品哈希不能证明原录音同源。
+- `missingDetails` 标出既无声层也无来源记录，或有未标识项的事件。对照原清单补证。`layerCounts` 按层数降序，串听密集动作，留意颤音和多余起声。
+- `--ambience` 读取同版 `fps`、全长 `duration` 和 `beds[{material,from,to}]`，时间为秒。按同一 `material` 的排程取帧区间并集。覆盖比例含淡入淡出，不能据此判断可听时长或混音好坏。按[听审案例](production-lessons.md#环境声与关键动作的瞬态)比对同一时窗。
 
 长镜检查优先用 `visualShots`，缺省用 `shots`。只传时间线时列出超过 10 秒的候选。传入同时间线的恒定帧率视频后，每约半秒采样一次，排除底部四分之一，按各镜约 3 秒内最小的平均亮度变化排序。暗场、局部动作和频闪会影响排序，需按原速连看。[合并抽帧](#成片抽帧)
 
