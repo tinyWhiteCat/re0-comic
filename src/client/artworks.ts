@@ -31,6 +31,7 @@ import art27 from '../../data/source-webp/chapter07/settings/characters/sheets/2
 import art28 from '../../data/source-webp/chapter07/settings/characters/sheets/23-olbart.webp?url';
 import art29 from '../../data/source-webp/chapter07/settings/characters/sheets/24-kafma.webp?url';
 import art30 from '../../data/source-webp/chapter07/settings/characters/sheets/25-madelyn.webp?url';
+import madelynGuaral from '../../data/source-webp/chapter07/settings/characters/sheets/25a-madelyn-guaral-57b.webp?url';
 import art31 from '../../data/source-webp/chapter07/settings/characters/sheets/26-cecilus.webp?url';
 import art32 from '../../data/source-webp/chapter07/settings/characters/sheets/27-gustav.webp?url';
 import art33 from '../../data/source-webp/chapter07/settings/characters/sheets/28-hiain.webp?url';
@@ -66,6 +67,7 @@ import priscillaSunSword from '../../data/source-webp/chapter07/settings/props/s
 import priscillaSunSwordSwing from '../../data/source-webp/chapter07/settings/props/sheets/03-priscilla-sun-sword-swing.png?url';
 import arakiyaBranch from '../../data/source-webp/chapter07/settings/props/sheets/04-arakiya-branch.png?url';
 import gurallWorldMap from '../../data/source-webp/chapter07/settings/props/sheets/02-gurall-world-map.png?url';
+import iceHairclip from '../../data/source-webp/chapter07/settings/props/sheets/06-ice-hairclip.png?url';
 export const artworks: Artwork[] = [
   { id: '01-subaru', title: 'Subaru', category: 'original', src: art0 },
   { id: '01a-natsumi', title: 'Natsumi', category: 'original', src: art1 },
@@ -98,6 +100,13 @@ export const artworks: Artwork[] = [
   { id: '23-olbart', title: 'Olbart', category: 'original', src: art28 },
   { id: '24-kafma', title: 'Kafma', category: 'original', src: art29 },
   { id: '25-madelyn', title: 'Madelyn', category: 'original', src: art30 },
+  {
+    id: '25a-madelyn-guaral-57b',
+    title: '玛德琳 · 古拉尔雪战',
+    category: 'original',
+    src: madelynGuaral,
+    description: '第 57-B 节的天蓝色齐肩发、黑色双角和淡蓝裙装。右下角可对照面颊和肩头的泥灰。',
+  },
   { id: '26-cecilus', title: 'Cecilus', category: 'original', src: art31 },
   { id: '27-gustav', title: 'Gustav', category: 'original', src: art32 },
   { id: '28-hiain', title: 'Hiain', category: 'original', src: art33 },
@@ -139,4 +148,11 @@ export const artworks: Artwork[] = [
   },
   { id: 'P04-arakiya-branch', title: '亚拉基亚的树枝', category: 'prop', src: arakiyaBranch },
   { id: 'P05-gurall-world-map', title: '古拉尔都市厅世界地图', category: 'prop', src: gurallWorldMap },
+  {
+    id: 'P06-ice-hairclip',
+    title: '普莉希拉的冰发卡',
+    category: 'prop',
+    src: iceHairclip,
+    description: '第 57-B 节 03:08，艾米莉娅用左手凝出六瓣冰花。普莉希拉把它扣在高高束起的长发上。',
+  },
 ];

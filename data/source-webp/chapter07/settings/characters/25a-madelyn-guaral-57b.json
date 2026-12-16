@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "collection": "chapter07-characters",
+  "id": "25a-madelyn-guaral-57b",
+  "title": "玛德琳 · 古拉尔雪战",
+  "image": "sheets/25a-madelyn-guaral-57b.webp",
+  "notes": "25a-madelyn-guaral-57b.md",
+  "mediaType": "image/webp",
+  "width": 1792,
+  "height": 1008,
+  "bytes": 1892760,
+  "sha256": "3914b16f8edad8e0faeaeed13bd93a4590749b0508287bd54a002ac60ee818ad",
+  "losslessFromComposedPng": true,
+  "registeredOn": "2026-12-15",
+  "source": {
+    "episode": "chapter070-section57-B",
+    "storyboardVersion": "v8",
+    "videoVersion": "v1",
+    "mp4Sha256": "1ba1243a1ab7ff721740db0c3e61651c48804602c9f6972c3e0aa04e1bfb6401",
+    "sourceManifest": "../episodes/section57-B/manifest.json",
+    "references": [
+      {
+        "shot": "17",
+        "frame": 5706,
+        "file": "../episodes/section57-B/sheets/storyboard-v8-shot-17-costume.webp",
+        "sha256": "2373c7af1cbbcb83711e8705ce7190d8327979a0ddc44c4c19b41aaa719a5e33",
+        "use": "撑住巨冰时的全身、裙摆和靴子。"
+      },
+      {
+        "shot": "23",
+        "frame": 7340,
+        "file": "../episodes/section57-B/sheets/video-v1-shot-23-f7340-eyes.webp",
+        "sha256": "d782e18be22f4b81659909ac535b12c29d2eb9c30c43bd279a0561b5d5310dee",
+        "use": "交手中的角纹、瞳孔与神情。"
+      },
+      {
+        "shot": "28",
+        "frame": 8650,
+        "file": "../episodes/section57-B/sheets/video-v1-shot-28-f8650-rubble.webp",
+        "sha256": "67734fc6cf86d90d82608c8345d36ee056dea970679fc0375e72d159c3d5a9f4",
+        "use": "躺在碎石和脏雪里，眼睑半垂。"
+      },
+      {
+        "shot": "38",
+        "frame": 11429,
+        "file": "../episodes/section57-B/sheets/storyboard-v8-shot-38-courtyard.webp",
+        "sha256": "a2a3b5aabdd5c29a6689f071632b2de65689c815f0dc9a8970a598f8047d2e5d",
+        "use": "前庭的双手、爪尖、袖口和沾灰的肩头。"
+      }
+    ],
+    "model": "gpt-image-2-2026-04-21",
+    "reviewModel": "gpt-6.3-astra",
+    "sourceArtworkSha256": "56da2bb5bab57b70ffadd3338f649168b687941ced7b2c929679a9c8e74bc890",
+    "priorDesign": {
+      "file": "sheets/25-madelyn.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1376934,
+      "sha256": "1eedf07855d4c00afcc8fa7b66925747cc509a8c0467772e22bdd7c3e27580f0",
+      "use": "核对裙装轮廓及后背。古拉尔的齐肩发沿用蓝发版。"
+    },
+    "previousScene": {
+      "file": "../episodes/section55-B/sheets/storyboard-v1-shot-30.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2394157,
+      "sha256": "7eba373a6aabebca3852766e4e04749c1742acc442ed3e43c92678d62d28c36e",
+      "use": "前节的蓝发、金眸与裙装。"
+    },
+    "sourceAnchors": [
+      "54-B.md:537—539",
+      "55-B.md:715—719",
+      "56-B.md:781",
+      "57-B.md:217—219",
+      "57-B.md:313",
+      "57-B.md:369",
+      "57-B.md:447",
+      "57-B.md:577—583",
+      "58-B.md:99"
+    ]
+  },
+  "creation": {
+    "notes": "按采用图和通用版补绘站姿三视图及两张头像。服装细节以本节图证为准，背部按通用图补绘。"
+  },
+  "visualReview": [
+    "天蓝色齐肩发、双黑角、金色眼睛和娇小身形。",
+    "淡蓝金边裙装配深色宽腰封和短靴。",
+    "表情及脏污按镜号切换。前庭的撑地姿势与爪尖看第 38 镜。"
+  ]
+}

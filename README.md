@@ -8,6 +8,8 @@
 
 ## 第七章视觉设定
 
+[第 57-B 节《冰与火的华尔兹》海报参考](docs/productions/chapter070/section57-B/posters/README.md)收录三张竖版原图，可对照双人合击的构图、动作修订和人物特写。各节精选海报保存在 `docs/productions/chapter070/section{节号}/posters/`。
+
 可复用的视觉设定见[第七章设定索引](docs/settings/chapter070/README.md)。[佛拉基亚帝国旗帜](docs/settings/chapter070/imperial-flag.md)沿用第六节已采用的深蓝金绣设计，保存独立正面图、场景母图、设计说明和资产清单，供后续分镜与封面统一引用。
 
 ## 技术栈

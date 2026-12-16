@@ -28,6 +28,7 @@ test('a full shot showing the result from the start is early even when its cue i
   assert.equal(early.checks[0].deltaFrames, -369);
   const after = checkActionTiming(timing, [action], visuals);
   assert.equal(after.timingMatched, true);
+  assert.ok(!('unboundFoley' in after));
   assert.equal(after.visualReview, 'required');
   for (const n of [8317, 8382, 8552, 8685, 8686, 8687]) {
     assert.ok(after.frames.some(f => f.frame === n && f.purpose.includes('双手捂眼')));
@@ -131,6 +132,7 @@ test('independent cuts need unique, ordered visuals and unambiguous word times',
   assert.throws(() => checkActionTiming(timing, [cut]), /visualShots/);
   assert.throws(() => checkActionTiming(clip, [{ ...cut, visualId: '23' }]), /找不到/);
   assert.throws(() => checkActionTiming(clip, [{ ...cut, art: '22' }]), /选一项/);
+  assert.throws(() => checkActionTiming(clip, [{ ...cut, offsetMs: -20000, basis: '词位落到上段' }]), /越出本镜/);
   assert.throws(() => checkActionTiming({ ...clip, shots: [{ ...shot, chars: [] }] }, [cut]), /一套/);
   assert.throws(() => checkActionTiming({ ...clip, visualShots: [visual, visual] }, [cut]), /重复/);
   assert.throws(() => checkActionTiming({ ...clip, visualShots: [visual, { ...visual, id: '23' }] }, [cut]), /重叠/);
@@ -180,8 +182,21 @@ test('56-A checks measured sound against the visible action even when the schedu
     [[3695, 331.537, false], [3807, 92.13, false], [3815, 1683.107, false]]);
   const fixed = check(drawEvent.first, 158.625, 158.958333);
   assert.equal(fixed.timingMatched, true);
+  assert.deepEqual(fixed.unboundFoley, []);
   assert.equal(fixed.listeningReview, 'required');
   assert.equal(fixed.foleyChecks?.[0].deltaMs, -0.062);
+});
+
+test('a partial action check lists unbound effects without changing the timing verdict', () => {
+  const report = checkActionTiming(pipeClip, [breath], undefined, sound(
+    drawEvent, { track: 'music', id: 'intro' }, { track: 'effects', id: 'F27', first: 3807 / 24 },
+    { track: 'effects', id: 'F25', start: 154 }, { track: 'ambience', id: 'wind' },
+    { track: 'effects', id: 'F28', first: 3815 / 24 }, { track: 'effects', id: 'F01', first: 0 }));
+  assert.equal(report.timingMatched, true);
+  assert.equal(report.listeningReview, 'required');
+  assert.deepEqual(report.unboundFoley, [
+    { id: 'F24', first: drawEvent.first }, { id: 'F25', first: null }, { id: 'F01', first: 0 },
+  ]);
 });
 
 test('56-A samples all three arrivals across narration boundaries and the intervening motion', () => {

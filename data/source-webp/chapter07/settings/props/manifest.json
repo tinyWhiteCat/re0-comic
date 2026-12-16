@@ -212,6 +212,59 @@
       "sourceAnchors": [
         "28.md:489—501"
       ]
+    },
+    {
+      "id": "P06-ice-hairclip",
+      "name": "普莉希拉的冰发卡",
+      "status": "registered",
+      "image": "sheets/06-ice-hairclip.png",
+      "notes": "06-ice-hairclip.md",
+      "width": 1792,
+      "height": 1008,
+      "bytes": 3063357,
+      "sha256": "5e08c2043715bd0844f67ea9db68bd68b140ba72564ae027b8fd832f437859cf",
+      "viewCount": 2,
+      "viewNote": "左图看六瓣冰花的正面，右图看同一朵花扣住橙发的样子。",
+      "origin": {
+        "episode": "chapter070-section57-B",
+        "storyboardVersion": "v8",
+        "videoVersion": "v1",
+        "mp4Sha256": "1ba1243a1ab7ff721740db0c3e61651c48804602c9f6972c3e0aa04e1bfb6401",
+        "sourceManifest": "../episodes/section57-B/manifest.json",
+        "references": [
+          {
+            "shot": "13",
+            "frame": 4512,
+            "file": "../episodes/section57-B/sheets/video-v1-shot-13-f4512-palm.webp",
+            "sha256": "d3e22dbd3a5c6f7aa7759fa4bf2dd1cdfd5b9108fc31c97e2b54d42adbba2499",
+            "use": "艾米莉娅左掌上的冰花，核对瓣数、切面和金色花心。"
+          },
+          {
+            "shot": "14",
+            "frame": 4663,
+            "file": "../episodes/section57-B/sheets/video-v1-shot-14-f4663-clasp.webp",
+            "sha256": "e69e8e6fff823deadc25647e3eb24eebe63bed151f7fb7a7df5f34ef572eef05",
+            "use": "普莉希拉束起长发，核对冰发卡、耳饰和发束的位置。"
+          }
+        ],
+        "model": "gpt-image-2-2026-04-21",
+        "reviewModel": "gpt-6.3-astra",
+        "sourceArtworkSha256": "5e08c2043715bd0844f67ea9db68bd68b140ba72564ae027b8fd832f437859cf",
+        "method": "取第 13、14 镜补绘。实际大小与位置以正片取帧为准。"
+      },
+      "registration": {
+        "date": "2026-12-15",
+        "scope": "第 57-B 节 03:08 的冰发卡及高马尾佩戴状态。"
+      },
+      "design": {
+        "shape": "六瓣、尖端、蓝紫透明晶面、小金色花心与细蕊。",
+        "use": "艾米莉娅左手凝出发卡。普莉希拉束发，冰花扣在高马尾根部侧面。",
+        "limits": "六瓣花形为项目设计，原著未指定花心材质、背扣结构和尺寸。"
+      },
+      "sourceAnchors": [
+        "57-B.md:197",
+        "57-B.md:205"
+      ]
     }
   ]
 }

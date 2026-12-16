@@ -234,7 +234,12 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
   }
   const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0) && audio.every(c => c.matched);
   return { fps, timingMatched, visualReview: 'required', checks, frames, heldCuts: holds, cutConflicts,
-    ...(sound && { foleyChecks: audio, sourceReuse: sound.sourceReuse, listeningReview: 'required' }) };
+    ...(sound && {
+      foleyChecks: audio,
+      unboundFoley: [...sound.effects.values()].filter(e => !foleyChecks.has(e.id))
+        .map(({ id, first }) => ({ id, first: first ?? null })),
+      sourceReuse: sound.sourceReuse, listeningReview: 'required',
+    }) };
 }
 
 const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 时间线.json 动作.json [画面清单.json] [--sound-plan 音效表.json]
@@ -247,10 +252,12 @@ id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char
 报告列出相邻阶段的帧差和秒数，并请求抽取各阶段和中点。动作是否连贯仍须看成片。
 followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围依次取时间线或画面清单的 frames、音效表的 duration（秒）、最后一段末界。
 动作及后续落点可分别加 foley:[{"id":"F1"}]。--sound-plan 读取 fps 和 events 中 track 为 effects 的实测 first（全片秒）。
+unboundFoley 列出未绑定的拟音，缺实测起声时 first 为 null。未绑定项不影响 timingMatched 和退出码。
+脚本只查绑定范围和时序。即使清单为空，也要另记逐项听审情况。
 相对画面有意错开的声音在绑定内写 offsetMs 和 basis。偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
 --layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
 段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
-仅回切时用 returnFrom 指定前一幅图。若叙事要求与词位错开，预先填 offsetMs 和 basis。
+仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在配音段内，只有 visualId 的实测首帧可跨段。
 输出可直接交给 extract-review-frames.ts。deltaFrames 负数为早，正数为晚。差异返回 2，输入错误返回 1。`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

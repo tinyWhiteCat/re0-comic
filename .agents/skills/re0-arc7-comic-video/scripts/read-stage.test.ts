@@ -98,7 +98,7 @@ test('stage-specific production rules stay at their entry points', async () => {
     for (const item of ['封面', 'B站文案']) {
       assert.equal(context.text.includes('| ' + item + ' |'), ['covers', 'package'].includes(stage), stage);
     }
-    assert.equal(context.text.includes('| 封面节号 |'), stage === 'covers', stage);
+    assert.equal(context.text.includes('| 封面节号 |'), ['covers', 'package'].includes(stage), stage);
     if (stage === 'covers') assert.match(context.text, /两种比例的封面都在右上角醒目显示原著节号数字/);
   }
 });
@@ -601,6 +601,27 @@ test('each repair entry keeps common checks and loads only the relevant repair i
   }
 });
 
+test('repair routes keep still artwork, timeline edits and package-only tasks separate', async () => {
+  for (const context of [
+    await buildContext('storyboard', { after: ['plan'], repair: true }),
+    await buildRole('boards', { repair: true }),
+    await buildContext('covers', { repair: true, risks: ['cover'] }),
+    await buildContext('package', { repair: true }),
+    await buildContext('delivery', { repair: true, channel: 'gmail' }),
+  ]) {
+    assert.doesNotMatch(context.text, /^## (声画接点返修|成片画面返修)$|重新对齐拟音|字幕缓存/m);
+  }
+  const sound = await buildContext('sound', { repair: true });
+  const visuals = await buildContext('visuals', { repair: true, after: ['sound+repair'] });
+  const render = await buildContext('render', { repair: true, after: ['sound+repair', 'visuals+repair'] });
+  assert.match(sound.text, /^## 声画接点返修$/m);
+  assert.doesNotMatch(sound.text, /^## 成片画面返修$/m);
+  assert.match(visuals.text, /^## 成片画面返修$/m);
+  for (const topic of ['声画接点返修', '成片画面返修']) {
+    assert.equal([sound, visuals, render].flatMap(r => r.sections).filter(s => s.topic === topic).length, 1, topic);
+  }
+});
+
 test('art roles read only the cover requirements while writers and package reviewers get the copy format', async () => {
   for (const role of ['cover', 'cover-review']) {
     const { text } = await buildRole(role);
@@ -700,6 +721,71 @@ test('57-A checks reach the people drawing, timing and reviewing the scene after
   assert.match((await buildRole('cut-review')).text, /首次换图.*拉远.*两拍之间/);
   assert.match((await buildContext('package')).text, /新构图首帧.*字幕时码.*编码段起点/);
   assert.match((await buildRole('release')).text, /新构图首帧、口播和字幕起点/);
+});
+
+test('57-B keeps the shared action and the change of places readable across planning and drawing', async () => {
+  const plan = await buildContext('plan', { risks: ['highlight', 'continuity'] });
+  assert.match(plan.text, /同一拍.*两人各自做了什么.*对手/);
+  assert.match(plan.text, /固定地标.*伤处、衣料破口、血迹.*神情/);
+  assert.match(plan.text, /原站位.*被推开的人/);
+  assert.match(plan.text, /新配饰或阶段造型.*入库/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /遮住特效.*每人.*换焦点.*中英台词.*数量和先后/);
+  const artist = await buildRole('boards', { risks: ['highlight'] });
+  assert.match(artist.text, /两人联手.*对手反应.*轮廓稿/);
+  assert.match(artist.text, /^### 两人联手$/m);
+});
+
+test('57-B separates the spoken cue from the visible action and the reported playback time', async () => {
+  const timing = await buildContext('alignment', { after: ['voice'] });
+  assert.match(timing.text, /听懂、回应、开始动作/);
+  assert.match(timing.text, /事后补述.*入画、接触和完全离画/);
+  assert.match(timing.text, /计划帧.*配音段.*visualId.*实测帧/);
+  const visuals = await buildContext('visuals', { after: ['alignment'], repair: true, risks: ['action', 'effects'] });
+  assert.match(visuals.text, /反馈时间与实际动作区间/);
+  assert.match(visuals.text, /剧情中的起因.*旁白追述.*离画/);
+  assert.match((await buildRole('cut-review')).text, /反馈时码.*回看起势.*旋转.*离画/);
+  assert.match(visuals.text, /白气早于张口.*底图.*复用处/);
+  assert.match(visuals.text, /逐层展开.*第一层、中间态和完全展开/);
+  assert.match(visuals.text, /碰撞前后.*旋转.*第二条路线/);
+  assert.match((await buildContext('review', { after: ['render'] })).text, /入画前.*离画后.*静音.*原速带声/);
+});
+
+test('57-B distinguishes Foley binding coverage from audition coverage in stage and role handoffs', async () => {
+  const sound = await buildContext('sound', { after: ['voice'] });
+  assert.match(sound.text, /unboundFoley.*本轮/);
+  assert.match(sound.text, /最终 AAC/);
+  assert.match(sound.text, /动作轨.*混音.*撞击次数/);
+  assert.match(sound.text, /实听、沿用和待听.*单声道.*立体声/);
+  assert.match((await buildRole('sound')).text, /unboundFoley.*事件编号/);
+  assert.match((await buildContext('render', { after: ['sound'] })).text, /foleyChecks.*unboundFoley.*漏绑/);
+});
+
+test('standalone illustration guidance stays separate from Bilibili cover production', async () => {
+  const standalone = cli('--risk', 'illustration');
+  assert.equal(standalone.status, 0, standalone.stderr);
+  assert.match(standalone.stdout, /逐步确认.*等回复.*自行分步检查/);
+  assert.match(standalone.stdout, /同一构图.*重心、支点/);
+  assert.match(standalone.stdout, /同镜脸部.*眉眼/);
+  assert.match(standalone.stdout, /原图尺寸.*放大方式和导出尺寸/);
+  assert.doesNotMatch(standalone.stdout, /B站发布文案|原著解说|封面|两种画幅/);
+  const covers = await buildContext('covers', { risks: ['illustration', 'illustration'], repair: true });
+  assert.equal(covers.sections.filter(s => s.topic === '宣传海报与分镜插画').length, 1);
+  assert.match(covers.text, /认可构图、选用插画、评价成品封面分别记录/);
+  assert.match(covers.text, /两种比例的封面/);
+  assert.doesNotMatch((await buildContext('covers')).text, /^## 宣传海报与分镜插画$/m);
+});
+
+test('reusing a selected image, packaging new covers and retransmitting an old ZIP have distinct instructions', async () => {
+  const covers = await buildContext('covers', { repair: true });
+  assert.match(covers.text, /只要求换成封面.*保留人物和动作/);
+  assert.doesNotMatch(covers.text, /^## 宣传海报与分镜插画$/m);
+  const packet = await buildContext('package');
+  assert.match(packet.text, /封面节号.*右上角.*保留完整后缀/);
+  assert.match(packet.text, /核实两版封面和文案的节号/);
+  const incremental = await buildContext('package', { after: ['covers'] });
+  assert.doesNotMatch(incremental.text, /\| 封面节号 \|/);
+  assert.match(incremental.text, /重传旧包时不换入后来单发的封面/);
 });
 
 test('timing guidance distinguishes independent triggers from later landings under one trigger', async () => {

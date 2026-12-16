@@ -170,9 +170,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id` 和整数帧号 `startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。每项动作写配音段 `id`、触发词 `token` 和可见结果 `result`，再从下面三种定位方法中选一种。
 2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和 `cuts`。每次切入记全片绝对秒 `at` 和图号 `art`，首项对应段首帧。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。
 3. 同图变焦或局部动效用实测 `firstFrame`，在 `basis` 写清依据，如裁区、图层记录或逐帧观察。不可把计划帧抄成实测值。
-4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。画面可以早于所在配音段，照实报告提前帧数。画面内有多次揭示或回切时，核清实际取景，按上面两种方法分别检查。
+4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。跨段切镜时保留实测帧与计划帧的差值。段内多次揭示或回切时，按每次变化另选 `art` 或 `firstFrame`。
 
-重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音，有意提前或延后时事先写 `offsetMs` 和 `basis`。
+重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音。动作的 `offsetMs` 和 `basis` 用于预先说明有意错开的时间和原因。计划帧仍须在触发词所在配音段内，只有 `visualId` 定位的实测首帧可跨段。
 
 **切点和无声反应** 按触发词分行，无声动作省略 `foley`。第 57-A 节第 22 镜在「低下头」的「下」字查塔莉塔低头，用 `firstFrame` 和 `basis` 标分层变化。再按「想杀你」用 `art` 查米迪娅姆张口。脚本补抽同段相邻计划帧的中点。连看两拍间的 3.5 秒，查第二人是否提前反应。[同框反应](../../../../docs/productions/chapter070/section57-A/retrospective.md#视频-v1-的动作时序)
 
@@ -263,7 +263,9 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检�
 
 `heldCuts` 标出段首沿用上一段末图的相邻段。`startFrame` 是段首，`firstChangeFrame` 是首次换图帧。后者为 `null` 时整段同图，另查分层、变焦与裁切。`listed` 只表示同镜号有动作首帧落在换图帧。漏列的换图补抽前后帧，有时序要求的切点补入动作表。若 `cuts[].frame` 与 `at` 不符，以 `at` 计算，差异记入 `cutConflicts`，返回 2。
 
-`timingMatched` 只核已列动作、绑定的拟音及切点冲突。另查漏项、分层效果和听感。补录、换图、改运镜或换声后复查受影响段。
+`timingMatched` 只核已列动作、绑定的拟音及切点冲突。传入 `--sound-plan` 后，`unboundFoley` 按音效表顺序列出未绑定到动作或后续落点的 `effects` 事件。每项保留 `id` 和实测起声 `first`（全片秒），缺实测时为 `null`。局部抽查可用整片音效表，未绑定项不影响时序结果和退出码。
+
+`unboundFoley` 为空只说明表内拟音都已绑定。完全没有绑定时，`--sound-plan` 报输入错误。逐声复听和范围记录见[混音验收](quality-checklist.md#音效选材与混音)。
 
 **查录音复用和底声** `--list-reuse` 读取 `events` 中 `track` 为 `effects` 的事件，单独运行，不与 `--sound-plan` 混用。
 

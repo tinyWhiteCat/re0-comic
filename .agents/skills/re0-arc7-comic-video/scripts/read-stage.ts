@@ -89,7 +89,7 @@ export const routes: Record<string, Route> = {
     style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] },
   },
   package: {
-    defaults: [...deliveryBase.defaults, '封面', 'B站文案'],
+    defaults: [...deliveryBase.defaults, '封面', '封面节号', 'B站文案'],
     docs: [
       ...deliveryBase.docs,
       ['delivery-and-publishing.md', ['打包']],
@@ -103,6 +103,8 @@ export const routes: Record<string, Route> = {
 const repairTopics: Record<string, string[]> = {
   '有限语音返修': ['voice'],
   '画面返修': ['plan', 'storyboard', 'visuals', 'render', 'review', 'source', 'continuity', 'boards', 'hands-props', 'motion', 'cut-review'],
+  '声画接点返修': ['alignment', 'visuals', 'sound', 'render', 'review', 'timing', 'motion', 'cut-review'],
+  '成片画面返修': ['visuals', 'render', 'review', 'motion', 'cut-review'],
   '声音与时序返修': ['voice', 'alignment', 'sound', 'render', 'review', 'dialogue', 'timing', 'cut-review'],
   '发布与重传': ['covers', 'package', 'delivery', 'cover', 'cover-review', 'release'],
 };
@@ -134,6 +136,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   effects: ['production-lessons.md', '局部动效短样'],
   frames: ['production-pipeline.md', '成片抽帧'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
+  illustration: ['production-lessons.md', '宣传海报与分镜插画'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
 };
 

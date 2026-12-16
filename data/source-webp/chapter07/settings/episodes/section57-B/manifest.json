@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "collection": "chapter07-section57-B-settings",
+  "episode": "chapter070-section57-B",
+  "storyboard": "V8",
+  "storyboardSha256": "e24e852e73669180710717231c6171014b1df6140990896886df427321d06a33",
+  "video": "V1",
+  "mp4Sha256": "1ba1243a1ab7ff721740db0c3e61651c48804602c9f6972c3e0aa04e1bfb6401",
+  "mp4Bytes": 400012447,
+  "fps": 24,
+  "frameIndexStartsAt": 0,
+  "timecode": "分:秒:帧",
+  "cropCoordinates": "未缩放的成片像素，从左上起算。第 17、38 镜取同版无字原画，保留字幕区域下方的人物细节。",
+  "references": [
+    {
+      "shot": "13",
+      "frame": 4512,
+      "timecode": "03:08:00",
+      "use": "艾米莉娅左掌上的冰花，核对瓣数、切面和金色花心。",
+      "file": "sheets/video-v1-shot-13-f4512-palm.webp",
+      "source": "video-v1",
+      "width": 662,
+      "height": 425,
+      "bytes": 254872,
+      "sha256": "d3e22dbd3a5c6f7aa7759fa4bf2dd1cdfd5b9108fc31c97e2b54d42adbba2499",
+      "cropXYWH": [
+        742,
+        454,
+        662,
+        425
+      ],
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4569942,
+        "sha256": "f4ff740b840ee58a5bc0895960eb6467c36beb4c29ace76ba5d35e288b63ccd7"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/13.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2882311,
+        "sha256": "a6b52bb779ab15d64498702883f1427121a752b90ad0b4139a336b83fa5e8d2b"
+      },
+      "losslessWebp": true
+    },
+    {
+      "shot": "14",
+      "frame": 4663,
+      "timecode": "03:14:07",
+      "use": "普莉希拉束起长发，核对冰发卡、耳饰和发束的位置。",
+      "file": "sheets/video-v1-shot-14-f4663-clasp.webp",
+      "source": "video-v1",
+      "width": 1100,
+      "height": 740,
+      "bytes": 678648,
+      "sha256": "e69e8e6fff823deadc25647e3eb24eebe63bed151f7fb7a7df5f34ef572eef05",
+      "cropXYWH": [
+        820,
+        0,
+        1100,
+        740
+      ],
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4240049,
+        "sha256": "4a9f4a8a1d15ea994d3cf945d4ae3a00321099a090a5444678f317b8915efe61"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/14.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2802872,
+        "sha256": "76c933aa72e0fb0efd454f3472fdaaeef269dd7ba41b8a6e4b78c7d13c7be963"
+      },
+      "losslessWebp": true
+    },
+    {
+      "shot": "17",
+      "frame": 5706,
+      "timecode": "03:57:18",
+      "use": "撑住巨冰时的全身、裙摆和靴子。",
+      "file": "sheets/storyboard-v8-shot-17-costume.webp",
+      "source": "storyboard-v8",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2242618,
+      "sha256": "2373c7af1cbbcb83711e8705ce7190d8327979a0ddc44c4c19b41aaa719a5e33",
+      "cropXYWH": null,
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4806961,
+        "sha256": "c58da09ab723da341ecf6037db795ae837a8e452f8663e4e99abb678860d7360"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/17.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 3063907,
+        "sha256": "b78a63a255b45d04fd1c16462257e11dda37a00bce50ee6e5dfd07d4f2775993"
+      },
+      "losslessWebp": true
+    },
+    {
+      "shot": "23",
+      "frame": 7340,
+      "timecode": "05:05:20",
+      "use": "交手中的角纹、瞳孔与神情。",
+      "file": "sheets/video-v1-shot-23-f7340-eyes.webp",
+      "source": "video-v1",
+      "width": 1555,
+      "height": 877,
+      "bytes": 1048420,
+      "sha256": "d782e18be22f4b81659909ac535b12c29d2eb9c30c43bd279a0561b5d5310dee",
+      "cropXYWH": [
+        365,
+        0,
+        1555,
+        877
+      ],
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4207015,
+        "sha256": "142600717ec55762c181b7ff2074ed8b14b77194959d0a580db73a20b1067ff4"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/23.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2689034,
+        "sha256": "d643cb8b7a3c3f1a767c6a991fd3379929b10dcd5eb1769b7c5be1770caf6cd3"
+      },
+      "losslessWebp": true
+    },
+    {
+      "shot": "28",
+      "frame": 8650,
+      "timecode": "06:00:10",
+      "use": "躺在碎石和脏雪里，眼睑半垂。",
+      "file": "sheets/video-v1-shot-28-f8650-rubble.webp",
+      "source": "video-v1",
+      "width": 1350,
+      "height": 877,
+      "bytes": 886112,
+      "sha256": "67734fc6cf86d90d82608c8345d36ee056dea970679fc0375e72d159c3d5a9f4",
+      "cropXYWH": [
+        570,
+        0,
+        1350,
+        877
+      ],
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4151028,
+        "sha256": "78e7138c9af164ae89e7299fadd0d2320c93c586910d645ee48de0042559a2b6"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/28.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2679656,
+        "sha256": "83899d82afcccbba0a73c056b58132b5aa730f9e9c7c115b215cbe71557f78b0"
+      },
+      "losslessWebp": true
+    },
+    {
+      "shot": "38",
+      "frame": 11429,
+      "timecode": "07:56:05",
+      "use": "前庭的双手、爪尖、袖口和沾灰的肩头。",
+      "file": "sheets/storyboard-v8-shot-38-courtyard.webp",
+      "source": "storyboard-v8",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1890938,
+      "sha256": "a2a3b5aabdd5c29a6689f071632b2de65689c815f0dc9a8970a598f8047d2e5d",
+      "cropXYWH": null,
+      "sourceFramePng": {
+        "width": 1920,
+        "height": 1080,
+        "bytes": 4504582,
+        "sha256": "ca45757458e63a8ec236e7ba138cf505f51482b25dd1f0cf6e2611a85f49417e"
+      },
+      "originalArt": {
+        "file": "storyboard-v8/art/38.png",
+        "width": 1672,
+        "height": 941,
+        "bytes": 2614541,
+        "sha256": "63a94012ce87fb6f49743c9029c15084fef4fffe1ea3b5fc213665b60a4240f0"
+      },
+      "losslessWebp": true
+    }
+  ],
+  "pathBase": "manifest-directory",
+  "originalArtPathBase": "data/productions/chapter070/section57-B",
+  "scope": "第 57-B 节冰发卡与玛德琳的采用画面"
+}

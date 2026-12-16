@@ -12,15 +12,15 @@
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init data/productions/chapter070/sectionNN/production-state.json --with-plan
 ```
 
-- `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 只增设空的 `stages.plan`。登记任一策划输入或输出，或已有策划冻结记录时，`plan` 才是 `storyboard` 的前置阶段。其余情况可从分镜起步。[阶段依赖](execution.md#阶段依赖)
+- `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 只增设空的 `stages.plan`。登记任一策划输入或输出，或已有策划冻结记录时，`plan` 才是 `storyboard` 的前置阶段。新节照常做策划。未登记策划时，工具允许直接冻结分镜。[阶段依赖](execution.md#阶段依赖)
 - 将 `episode` 改为本期标识。以状态文件所在目录为基准，填齐所用阶段的 `inputs` 和 `outputs`，列实际配置、素材和产物。清单要绑定资产哈希。工具不会逐层解析第三方清单，需直接核验的资产单列，或用专门的校验器检查并将结果绑定到证据。
 - 要用 `run` 的阶段填写 `command` 字符串数组，与命令行 `--` 后的可执行文件和参数逐项一致。
 
 ## 执行与证据
 
-先运行 `check <状态文件> <目标阶段>`。它列出阶段、有效性和失效原因。已登记的依赖及证据仍匹配时可沿用，用户确认范围另查原记录。失效时按报告找出变化的前置阶段、文件或命令。
+用 `check <状态文件> <目标阶段>` 判断该阶段能否复用。若只报 `not-frozen`，说明本阶段尚未冻结，可按流程制作。若报 `dependency:阶段名`，先查该前置阶段。已登记的文件和证据仍匹配时可沿用，用户确认范围另查原记录。
 
-完整 `delivery` 依赖 `package`，后者依赖 `review` 和 `covers`。只送审分镜、交视频或修封面时，按[本轮范围](delivery-and-publishing.md#交付范围与取件)用对应指针及回执记录。
+`read-stage.ts delivery` 可查任何交付操作。状态工具中的 `delivery` 只用于整包，依赖 `package`，后者依赖 `review` 和 `covers`。分镜送审、单发视频或封面按[本轮范围](delivery-and-publishing.md#交付范围与取件)查指针和回执。
 
 `run` 核前置文件与证据，只执行已配置的命令，跳过仍有效的冻结阶段。主 Agent 在执行前核实本期声线、封面定题等用户决定，工具无法从命令推断授权。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 
@@ -53,7 +53,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts freeze data/productions/chapter070/sectionNN/production-state.json voice audio/voice-review.json
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts check data/productions/chapter070/sectionNN/production-state.json render
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts check data/productions/chapter070/sectionNN/production-state.json voice
 ```
 
 退出码 `0` 表示检查有效或命令成功，`2` 表示 `check` 发现阶段未冻结或已失效，`1` 表示配置、依赖、证据或命令错误。

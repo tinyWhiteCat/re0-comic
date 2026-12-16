@@ -8,12 +8,14 @@
 | 昴 · 第18节旅行装 | [服装设定图](characters/sheets/subaru-guaral-section18.webp) | 米灰单层长袖、贴颈暗橙领巾、深棕裤和皮靴。 |
 | 雷姆 · 第33节古拉尔便服 | [服装三视图](characters/sheets/rem-guaral-section33.webp) · [设定说明](characters/rem-guaral-section33.md) | 象牙白窄蓝边长衣、灰蓝褶裙，左前腰挂单包，右手持弯柄木杖。 |
 | 少年阿尔 · 第40节客栈装 | [新版三视图](characters/sheets/17a-al-child-v2.webp) · [设定说明](episodes/section40/README.md#阿尔) | 灰褐粗布蒙住鼻口，露出额头和眉眼。左上臂残端露在短袖下，右手空着。铁盔另画。 |
+| 玛德琳 · 第57-B节古拉尔雪战 | [25A 三视图与表情](characters/sheets/25a-madelyn-guaral-57b.webp) · [设定与图证](characters/25a-madelyn-guaral-57b.md) · [人物清单](characters/25a-madelyn-guaral-57b.json) | 天蓝色齐肩发、金眸、黑色双角和淡蓝金边裙装。交手、瓦砾中和医馆前庭分段对照。 |
 | 旗帜 | [帝国旗资产清单](flags/manifest.json) · [视觉说明](../../../../docs/settings/chapter070/imperial-flag.md) | 沿用蓝底、剑贯黑狼、金色月桂环等项目设定，医帐红旗按原文区分。 |
 | 道具 P01 | [剑狼短刀多视图](props/sheets/01-sword-wolf-dagger.png) · [制作说明](props/01-sword-wolf-dagger.md) | 本项目小刀的统一外形参考，沿用第9节分镜v2；包括比例与伤势连续性。 |
 | 道具 P02 | [米迪娅姆的双蛮刀](props/sheets/02-medium-twin-blades.png) · [制作说明](props/02-medium-twin-blades.md) | 第18节分镜 V2 统一的双刀外形，也用于昴捡起其中一把挡斧的镜头。 |
 | 道具 P03 | [普莉希拉的阳剑](props/sheets/03-priscilla-sun-sword.png) · [挥剑效果图与说明](props/03-priscilla-sun-sword.md#挥剑效果) · [制作说明](props/03-priscilla-sun-sword.md) | 剑型采用第24节分镜 V3 的形制。全身效果图供后续分镜参考挥剑姿态和赤金余光。 |
 | 道具 P04 | [亚拉基亚的树枝](props/sheets/04-arakiya-branch.png) · [制作说明](props/04-arakiya-branch.md) | 统一第25节用到的长枝、短枝及持有状态。 |
 | 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
+| 道具 P06 | [普莉希拉的冰发卡](props/sheets/06-ice-hairclip.png) · [设定与图证](props/06-ice-hairclip.md) | 第 57-B 节 03:08，艾米莉娅左掌凝出的六瓣冰花。第 14 镜扣在普莉希拉高马尾根部。 |
 | 场景 · 卡欧斯弗莱姆客栈 | [布局与走位](../../../../docs/settings/chapter070/chaosflame-inn.md) · [平面图](scenes/chaosflame-inn/room-plan.svg) · [场景资产清单](scenes/chaosflame-inn/manifest.json) | 第 40 节以同一间起居室贯穿，固定两间卧室、走廊门、窗、沙发和埃布尔的靠窗座位。 |
 | 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
 | 场景 · 古拉尔宅邸起居厅 | [布置与机位](../../../../docs/settings/chapter070/gurall-mansion.md) · [全景](episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](episodes/section54-B/manifest.json) | 第 54-B 节第 03 至 14 镜，核对花窗、拱门、高座和人物进出方向。 |
@@ -50,6 +52,6 @@
 | 第56-A节末镜 | [奥尔巴特笑着举起右臂](episodes/section56-A/sheets/storyboard-v1-shot-36.png) | 分镜 V1 第 38 页，第 36 镜无字原图，1672 × 941。奥尔巴特的右手已从腕处消失，抬起的右腕在画面左侧。第57-A节切回要人旅馆时，沿用左侧破窗透入的日光、后方的安乐椅和右侧木门。奥尔巴特走近，俯身看向蹲在地上的阿尔。 |
 | 第56-B节末镜 | [寻找骑士的少女](episodes/section56-B/sheets/storyboard-v1-shot-42B.png) | 分镜 V1 第 46 页，第 42B 镜无字原图，1672 × 941。艾米莉娅站在古拉尔半毁的城墙上，银发和紫色缎带向画右飘。第57-B节先回顾她寻找昴和雷姆的经过，再切回风雪中的古拉尔，沿用她的白紫衣装和城墙上的积雪。 |
 | 第57-A节末镜 | [从棋盘上消失](episodes/section57-A/sheets/storyboard-v1-shot-40B.png) | 分镜 V1 第 45 页，第 40B 镜无字原图，1672 × 941。埃布尔用戴着黑手套的左手按住鬼面，望向画左的黑影。第58-A节先回顾塔莉塔与天命的往事，再切回魔都街头。埃布尔迈步时，米迪娅姆抓住他的衣摆。 |
-| 第57-B节末镜 | [雪落下来](episodes/section57-B/sheets/storyboard-v1-shot-42.png) | 分镜 V1 第 46 页，第 42 镜无字原图，1672 × 941。弗洛普倒在医馆前庭，脸颊贴着雪地，金发散在画面左下方，白袖旁有几点血迹。第58-B节从玛德琳的视角重现弗洛普推开雷姆的那一刻。她低头看清倒地的人时，沿用此图的姿势和发带位置。 |
+| 第57-B节末镜 | [雪落下来](episodes/section57-B/sheets/storyboard-v1-shot-42.png) | 分镜 V8 第 42 镜，正片 V4 最终分镜稿第 57 页。无字原图与 V1 第 46 页相同，沿用原文件，1672 × 941。弗洛普倒在医馆前庭，脸颊贴着雪地，金发散在画面左下方，白袖旁有几点血迹。第58-B节从玛德琳的视角重现弗洛普推开雷姆的那一刻。她低头看清倒地的人时，沿用此图的姿势和发带位置。 |
 
-道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝和古拉尔都市厅世界地图参考图。
+道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝、古拉尔都市厅世界地图和冰发卡。第 57-B 节的玛德琳可在“角色原画”中搜索 25A。[本节设定取帧记录](episodes/section57-B/manifest.json)
