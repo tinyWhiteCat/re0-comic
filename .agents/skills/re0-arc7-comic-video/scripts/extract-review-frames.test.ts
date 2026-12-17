@@ -98,6 +98,7 @@ test('continuous ranges fill gaps once and keep independent moving and fixed cro
   const { frames, ranges, decoder } = await extractReviewFrames(video, requests, output);
   assert.equal(decoder.passes, 1);
   assert.deepEqual(ranges?.map(r => r.pointSamples), [3, 2, 0]);
+  assert.ok(ranges?.every(r => !('delta' in r)));
   assert.deepEqual(frames.map(f => f.frame), [10, 11, 12, 13, 14, 15, 16, 17]);
   assert.deepEqual(frames[3].purposes, ['触地', '触地附近（500 ms，后一帧）', '侧脸', '双脚']);
   assert.deepEqual(frames.flatMap(f => f.crops?.map(c => [f.frame, c.x, c.y]) ?? []), [
@@ -119,6 +120,42 @@ test('continuous ranges fill gaps once and keep independent moving and fixed cro
   }
 });
 
+test('fixed crop deltas count RGB changes once per pixel and retain the first peak of each range', async context => {
+  const dir = await mkdtemp(path.join(tmpdir(), 're0-review-delta-'));
+  context.after(() => rm(dir, { recursive: true, force: true }));
+  const video = path.join(dir, 'delta.mkv'), requests = path.join(dir, 'frames.json'), output = path.join(dir, 'review');
+  // The first pixel changes by exactly 20 in red, then 21 in blue. The next
+  // changes all three channels together. The third changes only its alpha.
+  const raw = Buffer.alloc(5 * 8 * 4 * 4);
+  for (let i = 0; i < 5; i++) {
+    const on = i === 2 || i === 3, v = on ? 255 : 0;
+    raw.set([i ? 20 : 0, 0, on ? 21 : 0, 255, v, v, v, 255, 0, 0, 0, i * 50], i * 8 * 4 * 4);
+  }
+  await writeFile(path.join(dir, 'frames.rgba'), raw);
+  await exec('ffmpeg', [
+    '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '8x4', '-r', '24', '-i', path.join(dir, 'frames.rgba'),
+    '-c:v', 'ffv1', '-pix_fmt', 'bgra', '-threads', '1', video,
+  ]);
+  const range = (startFrame: number, endFrame: number, x: number, width: number, deltaThreshold: number) => ({
+    startFrame, endFrame, purpose: '补景', crop: { width, height: 1, points: [[startFrame, x, 0]], deltaThreshold },
+  });
+  await writeFile(requests, JSON.stringify({ frames: [
+    range(0, 5, 0, 3, 20), range(1, 5, 1, 1, 254), range(0, 2, 0, 1, 0), range(2, 5, 2, 1, 0),
+  ] }));
+  const { stdout } = await exec(process.execPath, ['--import', 'tsx', cli, video, requests, output]);
+  assert.match(stdout, /crop-1 变化像素峰值在第 1 至 2 帧，2 个像素超过阈值 20。仅供定位/);
+  const result = JSON.parse(await readFile(path.join(output, 'manifest.json'), 'utf8'));
+  const expected = (threshold: number, start: number, counts: number[], peak: number) => {
+    const pairs = counts.map((changedPixels, i) => ({ fromFrame: start + i, toFrame: start + i + 1, changedPixels }));
+    return { threshold, pairs, peak: pairs[peak] };
+  };
+  assert.equal(result.decoder.passes, 1);
+  assert.deepEqual(result.ranges.map((r: { delta: unknown }) => r.delta), [
+    expected(20, 0, [0, 2, 0, 2], 1), expected(254, 1, [1, 0, 1], 0),
+    expected(0, 0, [1], 0), expected(0, 2, [0, 0], 0),
+  ]);
+});
+
 test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks cannot publish partial output', async context => {
   const { directory, video, requests, output } = await fixture(context);
   const before = await readdir(directory);
@@ -127,6 +164,9 @@ test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks canno
   for (const item of [
     { endFrame: 3 }, { endFrame: 1 }, { endFrame: 19 }, { endFrame: Number.MAX_SAFE_INTEGER },
     { startFrame: -1 }, { endFrame: 4.1 }, { frame: 4 }, { timeMs: 5 }, { crop: { ...crop, width: 0 } },
+    { endFrame: 4, crop: { ...crop, deltaThreshold: 0 } },
+    { crop: { ...crop, points: [[3, 0, 0], [6, 2, 1]], deltaThreshold: 20 } },
+    ...[-1, 0.5, 255, '8', null].map(deltaThreshold => ({ crop: { ...crop, deltaThreshold } })),
     ...[[], [[4, 0, 0]], [[3, 1, 1], [5, 4, 4]], [[3, 0, 0], [3, 1, 1], [6, 2, 2]],
       [[3, 1, 1], [6, 153, 0]]].map(points => ({ crop: { ...crop, points } })),
   ]) {

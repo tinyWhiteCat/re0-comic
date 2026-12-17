@@ -44,6 +44,19 @@ test('combined stage and repair guidance does not repeat full instructions from 
   }
 });
 
+test('successive stage reads do not repeat previously delivered instructions under different headings', async () => {
+  const after: string[] = [], excerpts: string[] = [];
+  for (const stage of Object.keys(routes)) {
+    const result = await buildContext(stage, { repair: true, after });
+    // Exclude the reader's shared preamble and skip notice, but keep each selected table row.
+    const body = result.text.indexOf('摘自 references/');
+    assert.ok(body >= 0, stage);
+    excerpts.push(result.text.slice(body));
+    assertDistinctInstructions({ ...result, text: excerpts.join('\n') });
+    after.push(stage + '+repair');
+  }
+});
+
 test('the duplicate check catches the same instruction in tables and prose with different markup', async () => {
   const context = await buildContext('sound');
   const text = '| 选声 | 按[动作表](plan.md)核对每次关键接触的起声 |\n- **复听** 按动作表，核对每次关键接触的起声。';
@@ -245,6 +258,24 @@ test('each production risk adds only the requested lesson to the stage context',
     assert.ok(!result.sections.some(s => s.file === 'confirmed-cases.md'), risk);
   }
 });
+test('focused hand guidance reuses the action subsection once, independent of risk order', async () => {
+  const hands = await buildRole('hands-props', { risks: ['hands'], repair: true });
+  const action = await buildRole('hands-props', { risks: ['action'], repair: true });
+  const topic = risks.hands![1];
+  const excerpt = section(action.text, topic);
+  assert.ok(hands.text.includes(excerpt));
+  assert.equal(hands.sections.find(s => s.topic === topic)?.bytes, Buffer.byteLength(excerpt));
+  assert.match(hands.text, /抓衣和换握[\s\S]*双手展开[\s\S]*递物/);
+  assert.doesNotMatch(hands.text, /同机位的人物反应|落脚与连续接触|连续瞬移/);
+  assert.ok(hands.bytes < action.bytes / 2);
+  for (const keys of [['hands', 'action'], ['action', 'hands', 'hands']]) {
+    assert.deepEqual(await buildRole('hands-props', { risks: keys, repair: true }), action);
+  }
+  const board = await buildContext('storyboard', { after: ['plan'], risks: ['hands', 'hands'] });
+  assert.equal(section(board.text, topic), excerpt);
+  assert.equal(board.sections.filter(s => s.topic === topic).length, 1);
+});
+
 test('the action lesson combines character poses with effects and keeps both risk lookups independent', async () => {
   const combined = await buildLesson('action');
   const selected = await buildContext('visuals', { risks: ['action', 'effects'] });
@@ -521,6 +552,9 @@ test('review drafts use estimates and release drafts use actual timing', async (
 test('section boundaries exclude later topics; missing routing keys fail loudly', async () => {
   assert.equal(section('## A\na\n## B\nb\n', 'A'), '## A\na');
   assert.equal(section('## A\na\n### Detail\nd\n## B\nb', 'A', false), '## A\na');
+  const sample = '## A\n### Grip\n```bash\n# comment\n```\n#### Palm\nx';
+  assert.equal(section(sample + '\n## B\nb', 'Grip'), sample.slice(5));
+  assert.equal(section(sample + '\n### Other\ny', 'Grip', false), '### Grip\n```bash\n# comment\n```');
   assert.throws(() => section('## A\na', 'B'));
   await assert.rejects(buildContext('unknown')); await assert.rejects(buildContext('plan', { risks: ['unknown'] }));
 });
@@ -529,7 +563,7 @@ test('repeated requests load once and duplicate source definitions fail', () => 
   const row = '| B站文案 | A |';
   assert.equal(tableRows(row, ['B站文案', 'B站文案']), tableRows(row, ['B站文案']));
   assert.throws(() => tableRows(row + '\n| B站文案 | B |', ['B站文案']), /Duplicate table row: B站文案/);
-  for (const prefix of ['# ', '## ']) {
+  for (const prefix of ['# ', '## ', '### ']) {
     assert.throws(() => section(`${prefix}A\nfirst\n${prefix}A\nsecond`, 'A'), /Duplicate section: A/);
   }
 });
@@ -855,6 +889,67 @@ test('timing guidance distinguishes independent triggers from later landings und
   for (const result of [await buildContext('alignment'), await buildRole('timing'), await buildLesson('action')]) {
     assert.match(result.text, /同一触发词.*落点.*followThrough/);
     assert.doesNotMatch(result.text, /每次接触记一行|拟音对准到位帧/);
+  }
+});
+
+test('58-B ties replay beats and reused art to planning, revision and the continuity handoff', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /回忆按事件.*起势、命中和结果/);
+  assert.match(plan.text, /visualDesign\.settingsRevision/);
+  const board = await buildContext('storyboard', { after: ['plan'], repair: true, risks: ['continuity'] });
+  assert.match(board.text, /本版校对.*compareVisible.*无需上版/);
+  assert.match(board.text, /出图后.*--previous/);
+  assert.match(board.text, /--previous.*settingsRevision.*reusedArtReview/);
+  assert.match(board.text, /reusedArtReview\.matches.*previousIds.*unverified/);
+  assert.match((await buildRole('continuity')).text, /前节对应镜号.*reusedArtReview/);
+});
+
+test('58-B checks occlusion by viewpoint and the return cut before a change of grip', async () => {
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /compareVisible/);
+  assert.match(board.text, /衣褶.*指节.*拇指/);
+  const hands = await buildRole('hands-props', { risks: ['action'] });
+  assert.match(hands.text, /掌心朝向、可见指节、遮挡物.*旧接触末帧和新接触首帧/);
+  assert.match(hands.text, /只在该角度.*拇指.*重新判断/);
+  assert.match(hands.text, /两侧肩膀.*两侧拇指/);
+  const review = await buildContext('review', { after: ['render'] });
+  assert.match(review.text, /切回.*原抓点.*换握时机/);
+  assert.match((await buildContext('covers')).text, /多种手势.*指定动作.*具体帧/);
+  assert.match((await buildRole('cover')).text, /改握.*动作.*具体帧/);
+});
+
+test('58-B separates purposeful movement, layer trajectory and fixed-window change measurements', async () => {
+  const visuals = await buildContext('visuals', { risks: ['effects'], after: ['storyboard'] });
+  assert.match(visuals.text, /草根贴地.*发根.*落地道具/);
+  assert.match(visuals.text, /关运镜.*谁回应.*有意静止/);
+  assert.match(visuals.text, /入射点、出射方向和下一层受击点.*偏转.*最终交点/);
+  assert.match((await buildRole('motion')).text, /回摆.*补景.*出射方向/);
+  const review = await buildContext('review', { risks: ['frames'], after: ['render'] });
+  assert.match(review.text, /crop\.deltaThreshold.*ranges\[\].delta.pairs.*只用于定位/);
+  assert.match(review.text, /峰值前后.*旧版异常位置.*整次回摆/);
+  assert.match((await buildRole('cut-review')).text, /固定裁框.*deltaThreshold.*旧版问题帧/);
+});
+
+test('58-B keeps terminology, noise and voice licensing checks available at their actual handoffs', async () => {
+  assert.match((await buildContext('plan')).text, /术语.*前文.*云龙.*两种可能/);
+  assert.match((await buildRole('dialogue')).text, /首听.*术语.*角色的猜测/);
+  assert.match((await buildContext('sound', { after: ['voice'] })).text, /重击尾音.*环境声和拟音.*单听配乐.*同段 AAC/);
+  assert.match((await buildContext('review', { after: ['render'] })).text, /尾段静音只说明该段/);
+  assert.match((await buildContext('voice')).text, /实际合成渠道和套餐.*许可依据/);
+  assert.match((await buildContext('package', { after: ['covers'] })).text, /旁白.*实际合成渠道和套餐.*许可范围.*待核.*商用授权/);
+  assert.match((await buildRole('release')).text, /旁白.*许可范围/);
+});
+
+test('previews, final recording and retransmission stay within their respective approval scopes', async () => {
+  const voice = await buildContext('voice', { after: ['storyboard'] });
+  assert.match(voice.text, /正式录音前.*获批完整稿.*试听.*分镜待审/);
+  assert.match(voice.text, /冻结前.*原音和制作副本.*哈希/);
+  const delivery = await buildContext('delivery', { after: ['package'], channel: 'gmail' });
+  assert.match(delivery.text, /新包超限.*无损优化或重导.*指定原件重传.*保留原包.*另存新版.*重新验包.*哈希/);
+  for (const channel of ['gmail', 'wormhole']) {
+    const { text } = await buildContext('delivery', { channel, after: ['package'] });
+    assert.match(text, /重传或追加渠道.*指定版.*当前采用指针/);
+    assert.match(text, /重传旧版不覆盖现行末镜/);
   }
 });
 

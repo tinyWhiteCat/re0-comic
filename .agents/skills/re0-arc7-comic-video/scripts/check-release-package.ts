@@ -245,7 +245,7 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
     entries: [...names],
     files,
     checks,
-    manualReview: ['B站标题、简介和 tags', '必要署名与许可', '最终分镜稿完整度、批准版本与 SHA-256'],
+    manualReview: ['B站标题、简介和 tags', '旁白、配乐与音效的必要署名与许可', '最终分镜稿完整度、批准版本与 SHA-256'],
   };
 }
 

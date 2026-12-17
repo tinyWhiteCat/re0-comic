@@ -360,7 +360,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
   {"startFrame":105,"endFrame":128,"purpose":"腾空至站稳的侧脸",
    "crop":{"width":180,"height":144,"points":[[105,240,280],[115,350,160],[127,470,245]]}},
   {"startFrame":119,"endFrame":128,"purpose":"前脚和台阶",
-   "crop":{"width":320,"height":178,"points":[[119,340,700]]}}
+   "crop":{"width":320,"height":178,"points":[[119,340,700]],"deltaThreshold":20}}
 ]}
 ```
 
@@ -369,7 +369,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
   "<成片.mp4>" "<帧请求.json>" "<新抽帧目录>"
 ```
 
-脚本忽略标记丢弃的包，按源 PTS 取 `timeMs` 时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。末帧结束时刻不在片内，末帧时长未知时只接受到它的起点。
+脚本忽略标记丢弃的包。`timeMs` 按源 PTS 取当时正在显示的帧及前后各一帧。首尾只取存在的邻帧，末帧结束时刻不在片内，时长未知时只接受到末帧起点。[动作首帧检查](#动作首帧与长镜头)在零偏移时取起音处或之后开始的第一帧。若起音落在一帧中途，两者相差一帧。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
 
 **连续区间**　取起始帧到 `endFrame - 1`，不填 `crop` 就只取全图。上例连续取第 105 至 127 帧，另存 23 张侧脸和 9 张脚部局部。重叠部分保留两份局部，全图只存一次。
 
@@ -377,7 +377,11 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
 - `manifest.json` 的 `ranges[].pointSamples` 统计单点请求（含时码邻帧）覆盖的不同帧数。区间补齐其余帧。`frames[].crops` 记裁框、路径和哈希。局部图在 `crop-序号/`，按全图帧号排列。
 - 镜内帧换成正片帧要加上镜头起点。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#第一次复查漏掉了什么)第 39 镜从全片第 14099 帧开始，镜内 307 至 342 帧对应 `startFrame: 14406`、`endFrame: 14442`。
 
-`timeMs` 取起音时正在显示的帧。[动作首帧检查](#动作首帧与长镜头)未设偏移时取起音处或之后开始的第一帧。起音在一帧中途时，两者相差一帧。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
+**色块跳变** 固定裁框覆盖可疑边缘和周围背景。仅单点且至少两帧时可设 `crop.deltaThreshold`，取 0–254 的整数。相邻帧任一 RGB 通道绝对差大于阈值，该像素计一次。`ranges[].delta.pairs` 记 `fromFrame`、`toFrame` 和 `changedPixels`，`peak` 给出首个最大值所在帧对。计数含主体、运镜、字幕、飘雪和压缩的影响，只用于定位。
+
+先看峰值前后，再看旧版异常位置和整次回摆。两版时序相同就对齐同框同帧，否则按动作重新定位。隔离补景变化时，另在编码前锁定机位、关闭粒子，排除两帧运动物体覆盖的区域。
+
+[第 58-B 节手边的雪地](../../../../docs/productions/chapter070/section58-B/retrospective.md#手边的雪地)取 `[1978,1997)`，左上角 `(750,30)`，裁框 `486×684`，阈值 20。第 1979 至 1980 帧的变化像素从 15,780 降至 1,134，新峰值在第 1990 至 1991 帧。
 
 输入须为每个视频包对应一帧、各帧 PTS 唯一的成片。脚本合并同帧用途，一次解码并核源时间戳与输出数量。清单绑定成片、请求和 PNG 的 SHA-256。画面按[成片终检](quality-checklist.md#成片终检)实看。
 

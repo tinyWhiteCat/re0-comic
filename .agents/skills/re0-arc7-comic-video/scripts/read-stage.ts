@@ -131,6 +131,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   continuity: ['production-lessons.md', '跨镜道具与场景连续性'],
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
+  hands: ['production-lessons.md', '有固定支点的持物动作'],
   motion: ['production-pipeline.md', '单镜运镜试渲'],
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   titles: ['production-pipeline.md', '片头片尾图层核对'],
@@ -179,17 +180,22 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
 
 export function section(text: string, heading: string, includeSubsections = true) {
   const lines = text.split('\n');
-  let prefix = '## ';
-  let start = lines.indexOf('## ' + heading);
-  if (start < 0) {
-    start = lines.indexOf('# ' + heading);
-    prefix = '# ';
+  let start = -1, end = lines.length, depth = 0, fenced = false;
+  for (const [i, line] of lines.entries()) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (fenced) continue;
+    const match = /^(#{1,6}) (.+)$/.exec(line);
+    if (!match) continue;
+    const level = match[1]!.length;
+    if (match[2] === heading) {
+      if (start !== -1) throw Error(`Duplicate section: ${heading}`);
+      start = i;
+      depth = level;
+    } else if (start !== -1 && end === lines.length && (!includeSubsections || level <= depth)) {
+      end = i;
+    }
   }
-  if (start < 0) throw Error(`Missing section: ${heading}`);
-  if (lines.lastIndexOf(prefix + heading) !== start) throw Error(`Duplicate section: ${heading}`);
-  let end = start + 1;
-  while (end < lines.length && !lines[end]!.startsWith(prefix) &&
-    (includeSubsections || !lines[end]!.startsWith('#' + prefix))) end++;
+  if (start === -1) throw Error(`Missing section: ${heading}`);
   return lines.slice(start, end).join('\n').trim();
 }
 
@@ -253,6 +259,8 @@ async function buildSelection(
 ) {
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
+  // The full action lesson already includes the hands subsection.
+  if (selectedRisks.has('action')) selectedRisks.delete('hands');
 
   const afterStages = [...new Set(options.after)];
   const seenDefaults = new Set<string>();
@@ -424,7 +432,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
       `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
-      `Explicit risks and delivery channel steps are retained.\n` +
+      `Explicit risks and delivery channel steps are retained. --risk action includes --risk hands.\n` +
       `--stats lists selected sections, skipped items and UTF-8 byte counts without printing the guidance.`,
     );
   } else {

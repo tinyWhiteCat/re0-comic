@@ -59,6 +59,7 @@ test('checks the four release files and prints the check scope without exposing 
   assert.deepEqual(report.files, files.map(name => ({ name, ...digest(path.join(f.dir, name)) })));
   assert.equal(report.passed, true);
   assert.ok(report.manualReview.some((item: string) => item.includes('tags')));
+  assert.ok(report.manualReview.some((item: string) => /旁白.*配乐.*音效.*许可/.test(item)));
 });
 
 test('rejects a covers-only ZIP even when its SHA-256 matches', async () => {

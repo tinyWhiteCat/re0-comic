@@ -16,25 +16,59 @@ const rangeRequest = z.strictObject({
   crop: z.strictObject({
     width: z.int().positive(), height: z.int().positive(),
     points: z.array(z.tuple([index, index, index])).min(1),
+    deltaThreshold: index.max(254).optional(),
   }).optional(),
 });
 // Older point reports may carry shot IDs and other metadata. Never silently
 // discard a second selector or a crop that would require a range.
 const absent = z.never().optional();
-const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent });
+const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent, deltaThreshold: absent });
 const frameRequests = z.object({ frames: z.array(z.union([
   pointRequest.extend({ frame: index, timeMs: absent }),
   pointRequest.extend({ timeMs: index, frame: absent }),
   rangeRequest,
 ])).min(1) });
 
-type Crop = { directory: string; x: number; y: number; width: number; height: number };
+type PixelChange = { fromFrame: number; toFrame: number; changedPixels: number };
+type ReviewRange = {
+  startFrame: number; endFrame: number; purpose: string; directory?: string; pointSamples: number;
+  delta?: { threshold: number; pairs: PixelChange[]; peak: PixelChange };
+};
+type Crop = {
+  directory: string; x: number; y: number; width: number; height: number;
+  compare?: (frame: number, data: Buffer) => void;
+};
+
+// One independent previous crop per active range. The manifest keeps counts only.
+function compareAdjacent(range: ReviewRange, threshold: number) {
+  let previous: Buffer | undefined;
+  return (frame: number, data: Buffer) => {
+    if (previous) {
+      let changedPixels = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.abs(data[i] - previous[i]) > threshold ||
+            Math.abs(data[i + 1] - previous[i + 1]) > threshold ||
+            Math.abs(data[i + 2] - previous[i + 2]) > threshold) changedPixels++;
+      }
+      const pair = { fromFrame: frame - 1, toFrame: frame, changedPixels };
+      if (!range.delta) range.delta = { threshold, pairs: [], peak: pair };
+      range.delta.pairs.push(pair);
+      if (changedPixels > range.delta.peak.changedPixels) range.delta.peak = pair;
+    }
+    previous = frame + 1 < range.endFrame ? data : undefined;
+  };
+}
 
 // One point is a fixed window. Interpolate only its position, never the pixels.
-function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>, directory: string,
+function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>, range: ReviewRange,
   crops: Map<number, Crop[]>) {
-  if (!crop) return;
-  const { points, width, height } = crop;
+  const { directory } = range;
+  if (!crop || !directory) return;
+  const { points, width, height, deltaThreshold } = crop;
+  if (deltaThreshold !== undefined && (points.length !== 1 || endFrame - startFrame < 2)) {
+    throw Error(`${directory} 的 deltaThreshold 仅适用于至少两帧的单点固定裁框。`);
+  }
+  const compare = deltaThreshold === undefined ? undefined : compareAdjacent(range, deltaThreshold);
   if (points[0][0] !== startFrame || (points.length > 1 && points.at(-1)![0] !== endFrame - 1) ||
       points.some(([frame], i) => i > 0 && frame <= points[i - 1][0])) {
     throw Error(`${directory} 的裁框须从区间首帧开始。移动裁框的帧号须严格递增，止于区间最后一帧。`);
@@ -46,20 +80,21 @@ function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>,
     const [b, u, v] = points[i + 1] ?? points[i];
     const t = b === a ? 0 : (frame - a) / (b - a);
     const list = crops.get(frame) ?? [];
-    list.push({ directory, x: Math.round(x + t * (u - x)), y: Math.round(y + t * (v - y)), width, height });
+    list.push({ directory, x: Math.round(x + t * (u - x)), y: Math.round(y + t * (v - y)), width, height, compare });
     crops.set(frame, list);
   }
 }
 
-async function writeCrops(staged: string, name: string, windows: Crop[]) {
+async function writeCrops(staged: string, name: string, frame: number, windows: Crop[]) {
   const image = PNG.sync.read(await readFile(path.join(staged, name)));
   const records = [];
-  for (const { directory, x, y, width, height } of windows) {
+  for (const { directory, x, y, width, height, compare } of windows) {
     if (x + width > image.width || y + height > image.height) {
       throw Error(`${directory}/${name} 裁框超出画面 ${image.width}×${image.height}。`);
     }
     const target = new PNG({ width, height });
     PNG.bitblt(image, target, x, y, width, height, 0, 0);
+    compare?.(frame, target.data);
     const file = `${directory}/${name}`;
     const bytes = PNG.sync.write(target);
     await writeFile(path.join(staged, file), bytes);
@@ -76,6 +111,8 @@ const usage = `用法
 会提取该时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。
 连续区间示例 {"startFrame":10,"endFrame":14,"purpose":"侧脸","crop":{"width":120,"height":96,"points":[[10,60,32],[13,92,12]]}}。
 含首帧，不含 endFrame。crop 可省略。points 依次填 [帧号,左,上]，单点固定，多点从首帧到末帧线性插值。
+至少两帧的单点固定裁框可设 crop.deltaThreshold（整数 0–254）。相邻帧任一 RGB 通道绝对差大于阈值的像素只计一次。
+ranges[].delta 记录逐对计数和首个峰值帧对。变化包含主体运动、运镜与压缩影响，只用于定位复看。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
 生成编号 PNG、局部图（如指定）、manifest.json 和 decoder.log。清单核对帧号与哈希，画面仍需实看。`;
 
@@ -154,7 +191,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
   const parsed = frameRequests.safeParse(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。裁框格式见 --help。');
+  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.deltaThreshold 可选 0–254 的整数。裁框格式见 --help。');
   const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
     sha256(video), readSourceTimestamps(video),
   ]);
@@ -164,7 +201,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
     purposes.add(purpose);
     groups.set(frame, purposes);
   }
-  const ranges: Array<{ startFrame: number; endFrame: number; purpose: string; directory?: string; pointSamples: number }> = [];
+  const ranges: ReviewRange[] = [];
   const crops = new Map<number, Crop[]>();
   for (const request of parsed.data.frames) {
     if (request.startFrame !== undefined) {
@@ -173,8 +210,9 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
         throw Error(`「${purpose}」的区间 [${startFrame}, ${endFrame}) 为空或越界，视频共 ${sourcePts.length} 帧。`);
       }
       const directory = request.crop ? `crop-${ranges.length + 1}` : undefined;
-      if (directory) planCrops(request, directory, crops);
-      ranges.push({ startFrame, endFrame, purpose, directory, pointSamples: 0 });
+      const range = { startFrame, endFrame, purpose, directory, pointSamples: 0 };
+      if (directory) planCrops(request, range, crops);
+      ranges.push(range);
       continue;
     }
     if (request.frame !== undefined) {
@@ -247,7 +285,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
       await rename(sampledImage, target);
       const windows = crops.get(frame);
       frames.push({ frame, pts: expected, purposes: Array.from(purposes), file, sha256: await sha256(target),
-        ...(windows && { crops: await writeCrops(staged, file, windows) }) });
+        ...(windows && { crops: await writeCrops(staged, file, frame, windows) }) });
     }
     if (await sha256(video) !== sourceHash || !(await readFile(requests)).equals(requestBytes)) {
       throw Error('成片或帧请求在抽取期间发生变化。');
@@ -284,6 +322,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     extractReviewFrames(args[0], args[1], args[2]).then(manifest => {
       for (const r of manifest.ranges ?? []) {
         console.log(`${r.purpose}　单点请求覆盖 ${r.pointSamples}/${r.endFrame - r.startFrame} 帧，已连续取齐${r.directory ? '，局部图见 ' + r.directory : ''}。`);
+        if (r.delta) {
+          const { fromFrame, toFrame, changedPixels } = r.delta.peak;
+          console.log(`${r.directory} 变化像素峰值在第 ${fromFrame} 至 ${toFrame} 帧，${changedPixels} 个像素超过阈值 ${r.delta.threshold}。仅供定位，结果包含主体运动、运镜与压缩影响。`);
+        }
       }
       console.log(`已核对并提取 ${manifest.frames.length} 帧，清单位于 ${path.resolve(args[2], 'manifest.json')}。`);
     }).catch((error: Error & { stderr?: string }) => {

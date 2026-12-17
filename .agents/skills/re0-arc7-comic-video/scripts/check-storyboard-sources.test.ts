@@ -60,6 +60,29 @@ test('tracks preserve offscreen positions across subshots and flag the next visi
   assert.ok(drift.issues.every(i => i.message.includes('reason')));
 });
 
+test('optional comparison follows the same visible grip through a close-up, cutaway and change of hold', async () => {
+  const { board, check } = await fixture();
+  const track = { key: '右手', from: '01', to: '02', compareVisible: true };
+  Object.assign(board, { visualDesign: { continuityTracks: [track] } });
+  const grip = '揪住衣领';
+  Object.assign(board.shots[0], { sourceState: { 右手: grip }, additionalFrames: [
+    { id: '01B', sourceState: { 右手: { value: grip } } },
+    { id: '01C', sourceState: { 右手: { value: grip, hiddenBy: '切到伤者' } } },
+    { id: '01D', sourceState: { 右手: { value: grip, hiddenBy: '脸部特写' } } },
+  ] });
+  Object.assign(board.shots[1], { sourceState: { 右手: { value: '扼喉', reason: '说到时间时改握' } } });
+  const result = await check();
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.continuityReview?.map(x => [x.from, x.to]), [
+    ['01', '01B'], ['01D', '02'], ['01B', '02'],
+  ]);
+  assert.match(result.continuityReview![0].reason, /接点与遮挡/);
+  track.compareVisible = false;
+  assert.deepEqual((await check()).continuityReview, result.continuityReview!.slice(1));
+  Object.assign(track, { compareVisible: 'true' });
+  assert.equal((await check()).valid, false);
+});
+
 test('a declared continuity interval cannot skip a subshot or silently use the wrong boundaries', async () => {
   const { board, check } = await fixture();
   const interval = { key: '路伊', from: '01', to: '02' };
@@ -132,6 +155,42 @@ test('unchanged outgoing text is flagged when the next shot replaces art under t
   });
   assert.equal(transitionReview[1].to, null);
 });
+test('a settings revision surfaces reused bytes even after renumbering, without certifying missing or stale art', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  const art = 'approved.png';
+  await writeFile(path.join(root, art), 'close-up');
+  await writeFile(path.join(root, 'renamed.png'), 'close-up');
+  await writeFile(path.join(root, 'new.png'), 'new art');
+  const hash = textHash('close-up');
+  await writeFile(prior, JSON.stringify({ shots: [
+    { id: '00', art, additionalFrames: [{ id: '00B', image: art }] },
+    { id: '01', art: 'lost.png', artSha256: hash },
+    { id: '02', art: 'new.png', artSha256: hash },
+  ] }));
+  const first = { id: '01B', image: 'renamed.png', imageSha256: hash };
+  Object.assign(board.shots[0], { art: 'new.png', additionalFrames: [first] });
+  Object.assign(board.shots[1], { art: 'missing.png', artSha256: hash });
+  const compare = async () => { await check(); return checkStoryboardSources(file, root, prior); };
+  const baseline = await compare();
+  assert.equal('reusedArtReview' in baseline, false);
+  Object.assign(board, { visualDesign: { settingsRevision: 'current' } });
+  const result = await compare();
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.transitionReview, baseline.transitionReview);
+  assert.deepEqual(result.reusedArtReview, {
+    previousRevision: null, currentRevision: 'current',
+    matches: [{ id: '01B', previousIds: ['00', '00B'], sha256: hash }],
+    unverified: { previous: ['01', '02'], current: ['02'] },
+  });
+  first.imageSha256 = textHash('stale record');
+  const stale = await compare();
+  assert.deepEqual(stale.reusedArtReview!.matches, []);
+  assert.deepEqual(stale.reusedArtReview!.unverified.current, ['01B', '02']);
+  await writeFile(prior, JSON.stringify(board));
+  assert.equal('reusedArtReview' in await compare(), false);
+});
+
 test('compare changed neighbors by ID through inserts, removals and reordering', async () => {
   const { root, board, file, check } = await fixture(), previous = path.join(root, 'prior.json');
   const [a, b] = board.shots;
