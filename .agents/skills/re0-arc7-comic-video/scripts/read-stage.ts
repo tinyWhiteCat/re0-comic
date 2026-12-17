@@ -67,19 +67,19 @@ export const routes: Record<string, Route> = {
     defaults: ['配乐音效', '人声处理'],
     docs: [
       ['execution.md', ['声音时间线']],
-      ['quality-checklist.md', ['音效选材与混音']],
+      ['quality-checklist.md', ['音效选材与混音', '分轨与成片听审']],
       ['delivery-and-publishing.md', ['短样交付']],
     ],
     style: { rows: ['已确认音色'], sections: ['场景配乐'] },
   },
   render: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
-    docs: [['quality-checklist.md', ['渲染前核对', '音效选材与混音', '成片终检']]],
+    docs: [['quality-checklist.md', ['渲染前核对', '成片终检', '分轨与成片听审']]],
   },
   review: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
     docs: [
-      ['quality-checklist.md', ['成片终检', '音效选材与混音', '交片前连看']],
+      ['quality-checklist.md', ['成片终检', '分轨与成片听审', '交片前连看']],
       ['execution.md', ['证据复用与交接']],
     ],
   },
@@ -124,6 +124,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   highlight: ['execution.md', '角色高光'],
   space: ['confirmed-cases.md', '家具背后与观察视线'],
   props: ['confirmed-cases.md', '刀、鞭与佩戴状态'],
+  references: ['source-fidelity.md', '核对出图参考'],
   body: ['confirmed-cases.md', '身体受限与整体比例'],
   fall: ['confirmed-cases.md', '高处扑击与动作方向'],
   bandage: ['subaru-left-hand-bandage.md', '昴左手三指伤的统一画法'],
@@ -135,6 +136,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   titles: ['production-pipeline.md', '片头片尾图层核对'],
   effects: ['production-lessons.md', '局部动效短样'],
   frames: ['production-pipeline.md', '成片抽帧'],
+  locked: ['production-pipeline.md', '固定机位的局部动作'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
   illustration: ['production-lessons.md', '宣传海报与分镜插画'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],

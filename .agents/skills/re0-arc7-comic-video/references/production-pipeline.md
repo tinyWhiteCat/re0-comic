@@ -25,6 +25,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。选择冰糖时加 `--check-body` 核全组默认参数、禁 `style` 与正文禁重复片头。 [片头检查](#片头读法与缓存检查) |
 | 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
+| 技能的 `scripts/check-image-references.ts` | 按文件内容核对[候选任务的参考图](source-fidelity.md#核对出图参考)。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间抽取 PNG，可随主体逐帧裁出局部，核源时间戳。用法见[成片抽帧](#成片抽帧)。 |
@@ -34,6 +35,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts` | 按同一时窗比对[混音和成片的整轨偏移](#小范围修复与验证)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
+| 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分别检查背景和动作部位。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
 | `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
@@ -301,6 +303,32 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
 - `startFrame` 从 0 起。`transforms` 每帧填一组 `[等比缩放, 水平平移, 垂直平移]`，按原图到输出画面的方向计算，包含裁切、推拉、边界限制和回弹。若原图左上裁掉 `left, top` 个像素再放大 `s` 倍，填 `[s, -left*s, -top*s]`。旋转、非等比变形或不同景深层各自移动时，改用分层对照。
 - `regions` 在原图分别框出接触部位和邻近稳定地标。矩形为 `[左, 上, 右, 下]`，不含右边和下边。选有辨识度的纹理，避开字幕、遮挡和变光。工具每隔两个源像素取样，在预计位置横纵各 ±3 个输出像素内寻找亮度最接近的整数偏移。
 - 先看 `all` 里触发前后的 `dx, dy` 和原位平均亮度绝对误差 `mae`。肢体和地标一起偏，先核相机参数。只有肢体偏，查支点和遮罩。偏移为零但误差突变，放大看轮廓、换底和投影。结果碰到搜索边界、光源或景深改变时，回看连续帧或关掉光效再比。`stats` 只汇总最大值，是否通过须看画面。
+
+## 固定机位的局部动作
+
+仅用于机位、光线稳定的区间。静止区选靠近动作边缘的屋脊或窗框等纹理，动作区选脸颊或眼睑。避开字幕、闪光、烟雾和无关遮挡。有意推拉或平移时，若有到位原图和逐帧等比缩放、平移参数，用[落稳后的局部比对](#落稳后的局部比对)查支点。其他情况另渲固定机位短样。
+
+下面是[第 58-A 节点头](../../../../docs/productions/chapter070/section58-A/retrospective.md#点头时的背景)的 1920 × 1080 单镜示例。存为 `regions.json`，在仓库根目录运行。输入换成整片时，给镜内起点加上该镜全片起始帧。
+
+```json
+{
+  "startFrame": 166,
+  "frameCount": 62,
+  "still": {
+    "street": {"rect": [40, 60, 400, 630], "maxMae": 1.5},
+    "roof": {"rect": [468, 36, 218, 150], "maxMae": 1.5}
+  },
+  "motion": {"cheek": {"rect": [892, 170, 386, 504], "minMae": 8}}
+}
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-locked-shot.ts 片段.mp4 regions.json
+```
+
+- 视频从零计帧，至少两帧。矩形按未旋转的原尺寸填 `[左, 上, 宽, 高]`，与 `check-contact.ts` 的右下角坐标有区别。`still`、`motion` 各至少一处。
+- 每帧与起始帧逐像素比较，按区域求平均绝对灰度差（0–255）。`peakMae` 是区间峰值，`peakFrame` 是首次达到峰值的比较帧。静止区峰值不超过 `maxMae`，动作区峰值不低于 `minMae`。阈值按同机位静止段的编码波动与目标动作幅度选，示例数字仅适用于该样本。
+- 按峰值帧回看连续局部，排除光影变化。动作区变化过小，查是否误用了定格帧。背景异常查[点头与遮罩](production-lessons.md#同机位的人物反应)，动作自然度仍要原速判断。
 
 ## 无字停顿
 

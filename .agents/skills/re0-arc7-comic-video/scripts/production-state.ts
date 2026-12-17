@@ -124,7 +124,9 @@ const main = async () => {
       const frozen = step.frozen;
       if (!frozen) return [...reasons, 'not-frozen'];
       if (JSON.stringify(step.command) !== JSON.stringify(frozen.command)) reasons.push('changed-command');
-      for (const [kind, files] of [['inputs', step.inputs], ['outputs', step.outputs]] as const) {
+      for (const kind of ['inputs', 'outputs'] as const) {
+        // Older states can list a path more than once, but snapshots are keyed by path.
+        const files = new Set(step[kind]);
         if (JSON.stringify([...files].sort()) !== JSON.stringify(Object.keys(frozen[kind]).sort())) reasons.push(`changed-${kind}-configuration`);
         for (const file of files) {
           try { if (await hash(file) !== frozen[kind][file]) reasons.push(`changed:${file}`); }
@@ -158,6 +160,8 @@ const main = async () => {
     console.log(JSON.stringify({ stage, commandCompleted: true, frozen: false, next: 'Review outputs, then freeze with evidence' })); return;
   }
   if (command !== 'freeze' || rest.length !== 1) throw Error('Expected freeze STATE STAGE EVIDENCE');
+  step.inputs = [...new Set(step.inputs)];
+  step.outputs = [...new Set(step.outputs)];
   const evidenceFile = rest[0]!;
   if ([...step.inputs, ...step.outputs].some(f => local(f) === local(evidenceFile))) throw Error('Evidence must be separate from stage assets');
   const evidence = JSON.parse(await readFile(local(evidenceFile), 'utf8'));

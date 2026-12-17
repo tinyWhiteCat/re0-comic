@@ -72,6 +72,23 @@ test('sound and final review include listening checks without pulling them into 
   assert.match(visuals.text, /箭尖、剑轴、手指与接触点/);
   assert.doesNotMatch(visuals.text, /^## 音效选材与混音/m);
 });
+test('export checks keep the listening handoff without reloading sound selection or mixing', async () => {
+  const sound = await buildContext('sound');
+  assert.match(sound.text, /混音阶段听分轨.*终检.*最终 AAC/);
+  for (const stage of ['render', 'review']) {
+    const full = await buildContext(stage);
+    assert.match(full.text, /^## 分轨与成片听审$/m, stage);
+    assert.doesNotMatch(full.text, /^## 音效选材与混音$|--list-reuse/m, stage);
+    const resumed = await buildContext(stage, { after: ['sound'] });
+    assert.doesNotMatch(resumed.text, /^## 分轨与成片听审$/m, stage);
+    assert.match(resumed.text, /最终 AAC 复听混音选段/, stage);
+    if (stage === 'render') assert.match(resumed.text, /--sound-plan.*foleyChecks.*unboundFoley/);
+  }
+  const resumed = await buildContext('sound', { after: ['render'] });
+  assert.match(resumed.text, /--list-reuse/);
+  assert.doesNotMatch(resumed.text, /^## 分轨与成片听审$/m);
+});
+
 test('render and final review check the input sequence and the encoded hold', async () => {
   const render = await buildContext('render');
   assert.match(render.text, /编码器实际读取的帧、顺序和版本.*当前清单/);
@@ -534,7 +551,7 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
     pronunciation: ['有限语音返修', /调整口播标点时核实际停顿/],
     sound: ['环境声与关键动作的瞬态', /同一时间窗对照最终混音和各单独声部/],
     outro: ['片尾放置与抽查', /右下角淡入/],
-    covers: ['封面悬念与整套题字', /按用户指定的模型制作题字，未指定时默认用 ImageGen/],
+    covers: ['封面悬念与整套题字', /题字沿用本任务指定的服务商或模型。两者都未指定时默认用 ImageGen/],
   } as const;
   for (const [topic, [heading, check]] of Object.entries(cases)) {
     const result = await buildLesson(topic);
@@ -625,7 +642,7 @@ test('repair routes keep still artwork, timeline edits and package-only tasks se
 test('art roles read only the cover requirements while writers and package reviewers get the copy format', async () => {
   for (const role of ['cover', 'cover-review']) {
     const { text } = await buildRole(role);
-    assert.match(text, /按用户指定的模型制作题字，未指定时默认用 ImageGen/);
+    assert.match(text, /题字沿用本任务指定的服务商或模型。两者都未指定时默认用 ImageGen/);
     assert.doesNotMatch(text, /遮住简介|候选标题/);
     assert.match(text, /1280×960.*1280×720/);
     assert.match(text, /右上角.*节号/);
@@ -723,6 +740,52 @@ test('57-A checks reach the people drawing, timing and reviewing the scene after
   assert.match((await buildRole('release')).text, /新构图首帧、口播和字幕起点/);
 });
 
+test('58-A checks who is speaking and what the reference files cover before recording', async () => {
+  assert.match((await buildContext('plan')).text, /本轮原话.*型号和适用范围/);
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /代词.*反驳.*点头/);
+  assert.match(board.text, /同角度.*视线落点/);
+  assert.match(board.text, /check-image-references\.ts.*P02/);
+  assert.doesNotMatch(board.text, /--require /);
+  const props = await buildRole('hands-props', { risks: ['props', 'references'] });
+  assert.match(props.text, /掌心或手背.*拇指根/);
+  assert.match(props.text, /P02.*原著|P02.*只出场一把/);
+  assert.match(props.text, /--candidate 29 --candidate 30/);
+  assert.match(props.text, /referenceImages.*refs/);
+  assert.match((await buildRole('dialogue')).text, /原主张.*决定/);
+  assert.match((await buildContext('voice', { after: ['storyboard'] })).text, /连读问答.*商用授权/);
+});
+
+test('58-A routes fixed-camera measurements separately from animation and optical effects', async () => {
+  const visuals = await buildContext('visuals', { after: ['plan', 'storyboard', 'alignment'] });
+  assert.match(visuals.text, /扑空.*距离最近/);
+  assert.match(visuals.text, /check-locked-shot\.ts/);
+  assert.doesNotMatch(visuals.text, /maxMae|peakFrame/);
+  const motion = await buildRole('motion', { risks: ['action', 'effects'] });
+  assert.match(motion.text, /不拉伸图片模拟动作/);
+  assert.match(motion.text, /蹬离.*收膝.*缓冲/);
+  assert.match(motion.text, /黑潮与黑手.*掌腕/);
+  assert.match(motion.text, /藤蔓.*分枝|藤蔓.*尖梢/);
+  assert.match(motion.text, /篝火.*木柴.*火星/);
+  const render = await buildContext('render', { after: ['visuals', 'sound'] });
+  assert.match(render.text, /渲染代码或遮罩.*另起进程/);
+  const review = await buildContext('review', { after: ['render'], risks: ['locked', 'frames', 'locked'] });
+  assert.equal(review.sections.filter(s => s.topic === '固定机位的局部动作').length, 1);
+  assert.match(review.text, /背景是否跟动.*脸部/);
+  assert.match(review.text, /maxMae.*minMae/);
+  assert.match(review.text, /peakMae.*peakFrame/);
+  assert.match(review.text, /extract-review-frames\.ts/);
+});
+
+test('58-A keeps listening, cover and final manuscript checks at their own stages', async () => {
+  const sound = await buildContext('sound', { after: ['voice'] });
+  assert.match(sound.text, /持续沙声.*环境轨.*频谱.*最终 AAC/);
+  assert.match((await buildLesson('sound')).text, /频段和阈值随样本定/);
+  assert.match((await buildContext('covers')).text, /瞳色、发色/);
+  assert.match((await buildRole('cover-review')).text, /小字暗衬.*主标题/);
+  assert.match((await buildContext('package', { after: ['covers'] })).text, /补录和局部重绘.*最终字幕与采用画格/);
+});
+
 test('57-B keeps the shared action and the change of places readable across planning and drawing', async () => {
   const plan = await buildContext('plan', { risks: ['highlight', 'continuity'] });
   assert.match(plan.text, /同一拍.*两人各自做了什么.*对手/);
@@ -803,6 +866,16 @@ test('57-A hearing checks distinguish steady ambience, repeated layers and an im
   assert.match((await buildRole('sound')).text, /--layers.*--aliases.*--ambience.*主撞击/);
   assert.match((await buildLesson('sound')).text, /木屐触墙.*梁断瓦落.*巨臂反折/);
   assert.match((await buildContext('review', { after: ['render'] })).text, /对白空隙.*片尾.*重复刮擦/);
+});
+
+test('a single-file handoff and a resend of a specific ZIP keep their original scope', async () => {
+  const single = await buildRole('release', { repair: true });
+  assert.match(single.text, /单发只核授权范围.*跳过整包检查/);
+  assert.match(single.text, /单项交付保留旧包指针/);
+  const gmail = await buildContext('delivery', { channel: 'gmail', repair: true, after: ['package'] });
+  assert.match(gmail.text, /校验失败.*指定版重传.*核实原件/);
+  assert.match(gmail.text, /超限.*指定原件重传.*保留原包.*获准更新.*另存新版/);
+  assert.doesNotMatch(gmail.text, /^## 打包$/m);
 });
 
 test('56-A keeps the full materials handoff and the explicit single-item exception through Gmail attachment checks', async () => {
@@ -993,6 +1066,9 @@ test('repair guidance is skipped only when read, with fresh role and voice const
     await buildRole('sound', { repair: true }), await buildLesson('pronunciation')]) {
     assert.equal(result.text.match(/每组最多两次额外合成/g)?.length, 1);
     assert.match(result.text, /到上限停止自动付费重试.*voice --repair/);
+    assert.equal(result.text.match(/改写不重置次数/g)?.length, 1);
+    assert.equal(result.text.match(/实质改词/g)?.length, 1);
+    assert.match(result.text, /实质改词先重审/);
     assert.doesNotMatch(result.text, /上述上限/);
   }
   const channel = cli('delivery', '--channel', 'gmail', '--after', 'delivery,repair');

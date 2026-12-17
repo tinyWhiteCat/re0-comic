@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { checkImageReferences } from './check-image-references.js';
+
+test('reference matching is by file content for each selected job, independent of path or prompt', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 're0-refs-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const base = path.join(dir, 'jobs'), blade = path.join(dir, 'blade.png'), pose = path.join(dir, 'pose.png');
+  await mkdir(base);
+  await writeFile(blade, 'curved');
+  await writeFile(pose, 'pose');
+  await writeFile(path.join(base, 'blade.png'), 'triangle');
+  await writeFile(path.join(base, 'renamed.png'), 'curved');
+  const jobs = [
+    { candidate: 29, referenceImages: ['../pose.png', 'blade.png'], prompt: blade },
+    { candidate: '29b', refs: ['renamed.png', '../pose.png'] },
+    { candidate: 30, refs: ['renamed.png'] },
+  ];
+  const result = checkImageReferences(jobs, [blade, pose], [], base);
+  assert.equal(result.passed, false);
+  assert.deepEqual(result.checks.map(c => c.missing), [[blade], [], [pose]]);
+  assert.equal(checkImageReferences({ refs: ['renamed.png'] }, [blade], [], base).passed, true);
+  assert.throws(() => checkImageReferences({ refs: ['missing.png'] }, [blade], [], base), /missing.png/);
+  await writeFile(path.join(dir, 'jobs.json'), JSON.stringify(jobs));
+  const script = fileURLToPath(new URL('./check-image-references.ts', import.meta.url));
+  const cli = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), script, 'jobs.json',
+    '--base', 'jobs', '--candidate', '29', '--candidate', '29b', '--require', 'blade.png', '--require', 'pose.png'],
+    { cwd: dir, encoding: 'utf8' });
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.deepEqual(JSON.parse(cli.stdout).checks.map((c: { missing: string[] }) => c.missing), [['blade.png'], []]);
+});
+
+test('empty, unknown or ambiguous selections cannot pass', () => {
+  const file = fileURLToPath(import.meta.url);
+  assert.throws(() => checkImageReferences([], [file]), /清单为空/);
+  assert.throws(() => checkImageReferences({}, []), /--require/);
+  assert.throws(() => checkImageReferences({ prompt: file }, [file]), /referenceImages/);
+  assert.throws(() => checkImageReferences({ refs: [file], referenceImages: [] }, [file]), /只用其中一个/);
+  assert.throws(() => checkImageReferences({ refs: [file] }, [file], ['29']), /找不到候选/);
+  assert.throws(() => checkImageReferences([{ candidate: 29 }, { candidate: '29' }], [file]), /编号重复/);
+});

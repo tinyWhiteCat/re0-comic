@@ -56,8 +56,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --s
 只获单项授权就只交该项，未获外发授权只在本地准备。视频、预览和视频下载链接在聊天交付，不放进素材邮件。
 
 1. **查回执** 核 Gmail 发件账户、已授权收件人和附件范围，只补问缺失的授权或地址。明确要求发给本人时可用 `to: "me"`，发后核实际账户。同一收件人、授权范围和 ZIP 哈希已有接受回执就复用，用户明确要求重寄时除外。单项按附件哈希匹配。结果不明先按第 4 步查证。
-2. **核待发附件** 发完整包时，从本期采用记录取 ZIP 哈希，旧版重寄取该版记录，对实际附件运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili --expected-sha256 "<采用包哈希>" "<待发附件.zip>"`。缺记录或校验失败时回到[打包](#打包)。缺署名核验时，打开 ZIP 内的发布文案，用最终混音清单核必要署名。双图 ZIP 和旧封面回执不能代替完整包及其回执。[第 56-A 节](../../../../docs/productions/chapter070/section56-A/retrospective.md#完整发布素材)
-3. **发件** 整期素材只附已验 ZIP，正文用包内 B 站标题、简介、必要署名和可复制 tags。只发指定文件时简述内容。仅封面时写清节号和比例，只附约定文件。工具支持 `attachment_files` 时填已验绝对路径。计入编码开销后超限，可无损优化或重导，复查彩图像素与细节，按原范围重新核验并登记哈希。仍超限则记录阻塞。
+2. **核待发附件** 发完整包时，从本期采用记录取 ZIP 哈希，旧版重寄取该版记录，对实际附件运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --strict-bilibili --expected-sha256 "<采用包哈希>" "<待发附件.zip>"`。缺记录或校验失败时，指定版重传先找回并核实原件。制作或更新整包才回到[打包](#打包)。缺署名核验时，打开 ZIP 内的发布文案，用最终混音清单核必要署名。双图 ZIP 和旧封面回执不能代替完整包及其回执。[第 56-A 节](../../../../docs/productions/chapter070/section56-A/retrospective.md#完整发布素材)
+3. **发件** 整期素材只附已验 ZIP，正文用包内 B 站标题、简介、必要署名和可复制 tags。只发指定文件时简述内容。仅封面时写清节号和比例，只附约定文件。工具支持 `attachment_files` 时填已验绝对路径。计入编码开销后超限，指定原件重传时保留原包并说明限制。获准更新时可无损优化或重导，另存新版，复核彩图、验包和哈希。
 4. **核实结果** 查已发送邮件的时间、收件地址、主题、正文及附件数量、名称和字节数。同节多次发送按本次 ZIP 文件名逐包匹配。发给本人可查收件箱。能取回附件时比对字节数和 SHA-256。接口超时或报错也先查原件，结果不明记待核，确认未发出后再按原授权重试。私有回执留发送时间、消息和线程 ID、地址、授权范围及附件证据。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) · [第 47 节](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)
 
 ## 完成交付

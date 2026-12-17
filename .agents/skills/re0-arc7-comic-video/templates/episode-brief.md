@@ -12,6 +12,7 @@
 
 ## 任务与版本
 
+- **外部模型** 引用本节用户指定的型号、用途与适用范围。按实际任务记请求和返回型号、接口、输出及本地制作部分，复用时注明来源版本。
 - **原著与设定** 原著和当期设定路径、剧情阶段。缺项记名称、依据、镜号及候选图。采用后补[设定条目与待提交路径](../references/source-fidelity.md#新设定入库)。
 - **标题与口播** 原著标题、展示节名、实际片头口播、封面主标题及 B 站发布标题的版本和依据。遮字记原文和占位。节名口播另记授权、独立语义组与录音。
 - **[分工](../references/agent-work.md#任务交接)** 每项一行，记负责人、镜号或时间窗、输入路径与版本、独占候选目录或只读范围、接收者。连续动作附前后段实际首尾图、状态和触发词。
@@ -23,7 +24,7 @@
 | 分镜 | [逐镜记录](../references/source-fidelity.md)、交审稿及[角色高光](../references/execution.md#角色高光)对应的原文行号和镜号。动作、运镜及估时见 `frameDescription`。 |
 | 场景 | [共用参考](../references/execution.md#场景设计)与母图版本、适用阶段和镜号，草图负责人和采用结果。[逐镜状态](../references/source-fidelity.md#逐镜状态检查)含走位、持物、支点及连续变化的前后对照。 |
 | 演出 | [风格参考](../references/style-reference.md)的借鉴点与差异，分镜未收录的构图、特殊效果或用户改编依据。 |
-| 试样 | [风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、命中镜号、试做和实看记录。按需附同组无字原画、[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)、承重与旧伤、接触与水深、分格顺序、效果轨迹与落点。 |
+| 试样 | [风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、命中镜号、试做和实看记录。局部动作注明动区与静区，追击注明最近一帧和是否应接触。按需附同组无字原画、[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)、承重与旧伤、接触与水深、分格顺序、效果轨迹与落点。 |
 | 声线 | 合成前引用选声记录，含服务商、模型、音色名与 `voice` ID、用户选择及范围。试听附同条件单轨、混音与交付记录。 |
 | 片头口播 | [片头核验](../references/production-pipeline.md#片头读法与缓存检查)含 `policySha256`、实际 TTS 输入、预检与缓存标识、原音和成片开场的听辨或转写证据及绑定哈希。 |
 | 首尾画面 | [图层清单](../references/production-pipeline.md#片头片尾图层核对)分列片头和片尾实看的项目原图、保留与重做的图层、合成预览。 |

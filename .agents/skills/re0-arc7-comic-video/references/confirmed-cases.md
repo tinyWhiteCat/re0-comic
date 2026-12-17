@@ -26,6 +26,8 @@
 
 ## 刀、鞭与佩戴状态
 
+[第 58-A 节](../../../../docs/productions/chapter070/section58-A/retrospective.md#人物道具与城址)第 29、30 镜的[双蛮刀 P02](../../../../data/source-webp/chapter07/settings/props/02-medium-twin-blades.md)只出场一把。按 `--risk references` 核两镜的设定图，再追左手、银色外弧、斜槽和刀尖与黑手间的空隙。台词提到的青龙刀是阿尔的。第 23 镜垂手持弓时，拉远看肩、腕、弓把、弓弦、箭杆和白羽能否各自辨清。
+
 同一把剑狼短刀后续统一引用[P01设定](../../../../data/source-webp/chapter07/settings/props/01-sword-wolf-dagger.md)和多视图；第9节反馈要求刀伤入点按肩峰/衣缝固定，刀轴、缩短及柄尾面随身体转动，包扎不换形或换肩。该反馈与设定授权不代表第9节分镜已获批准，详见[第九节返修](section09-storyboard-lessons.md)。
 
 - 适用：人物携带、收起或使用道具，尤其远景细节容易退化成其他物体时。

@@ -45,6 +45,39 @@ test('approval, unresolved issues, stage identity and exact evidence hashes are 
   assert.equal(f.freeze('voice', { stage: 'alignment' }).status, 1);
   assert.equal(f.freeze('voice').status, 0);
 });
+test('freeze deduplicates asset paths and check accepts legacy duplicates without hiding changes', () => {
+  const f = fixture();
+  const readState = () => JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  const state = readState();
+  const step = state.stages.storyboard;
+  writeFileSync(path.join(f.dir, 'design.json'), '{}');
+  step.inputs = ['storyboard.in', 'design.json', 'storyboard.in'];
+  step.outputs.push('storyboard.out');
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  assert.equal(f.freeze('storyboard').status, 0);
+  assert.equal(f.run('check', 'storyboard').status, 0);
+  const saved = readState();
+  assert.deepEqual(saved.stages.storyboard.inputs, ['storyboard.in', 'design.json']);
+  assert.deepEqual(saved.stages.storyboard.outputs, ['storyboard.out']);
+  saved.stages.storyboard.inputs = ['storyboard.in', 'storyboard.in'];
+  writeFileSync(f.stateFile, JSON.stringify(saved));
+  const removed = f.run('check', 'storyboard');
+  assert.equal(removed.status, 2);
+  assert.deepEqual(JSON.parse(removed.stdout).stages[0].reasons, ['changed-inputs-configuration']);
+
+  // Older states kept duplicate entries next to a snapshot keyed by path.
+  Object.assign(saved.stages.storyboard, step);
+  const legacy = JSON.stringify(saved);
+  writeFileSync(f.stateFile, legacy);
+  assert.equal(f.run('check', 'storyboard').status, 0);
+  assert.equal(readFileSync(f.stateFile, 'utf8'), legacy);
+  assert.equal(f.freeze('voice').status, 0);
+  writeFileSync(path.join(f.dir, 'storyboard.in'), 'updated');
+  const changed = f.run('check', 'storyboard');
+  assert.equal(changed.status, 2);
+  assert.deepEqual(JSON.parse(changed.stdout).stages[0].reasons, ['changed:storyboard.in']);
+  assert.equal(f.run('check', 'voice').status, 2);
+});
 test('voice edits invalidate downstream even after refreeze; independent covers remain valid', () => {
   const f = fixture(); f.throughRender(); assert.equal(f.freeze('covers').status, 0);
   writeFileSync(path.join(f.dir, 'voice.out'), 'new audio');
