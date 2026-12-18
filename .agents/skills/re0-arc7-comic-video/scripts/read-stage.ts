@@ -131,7 +131,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   continuity: ['production-lessons.md', '跨镜道具与场景连续性'],
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
-  hands: ['production-lessons.md', '有固定支点的持物动作'],
+  hands: ['production-lessons.md', '手势与持物画法'],
   motion: ['production-pipeline.md', '单镜运镜试渲'],
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   titles: ['production-pipeline.md', '片头片尾图层核对'],

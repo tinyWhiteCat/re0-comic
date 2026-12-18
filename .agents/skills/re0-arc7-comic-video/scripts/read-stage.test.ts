@@ -26,8 +26,17 @@ function assertDistinctInstructions(context: Awaited<ReturnType<typeof buildCont
   // Compare actual excerpts, including table cells. Ignore Markdown decoration and fenced examples.
   const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   const seen = new Set<string>();
+  const labels = new Set<string>();
   for (const line of prose.split('\n')) {
-    if (/^(#|摘自 )/.test(line)) continue;
+    if (/^(#|摘自 )/.test(line)) {
+      labels.clear();
+      continue;
+    }
+    const label = /^(?:-|\d+\.)\s+\*\*([^*]+)\*\*/.exec(line)?.[1];
+    if (label) {
+      assert.ok(!labels.has(label), context.stage + ' 同一小节重复检查项 ' + label);
+      labels.add(label);
+    }
     const body = line.replace(/^\|[^|]+\|/, '').replace(/^\s*(?:-|\d+\.)\s+/, '').replace(/^\*\*[^*]+\*\*\s*/, '');
     for (const sentence of body.split(/[。！？；]/)) {
       const instruction = sentence.replace(/[^\p{L}\p{N}]/gu, '');
@@ -62,6 +71,13 @@ test('the duplicate check catches the same instruction in tables and prose with 
   const text = '| 选声 | 按[动作表](plan.md)核对每次关键接触的起声 |\n- **复听** 按动作表，核对每次关键接触的起声。';
   assert.throws(() => assertDistinctInstructions({ ...context, text }), /重复指令/);
 });
+test('checklist labels cannot repeat within a section even when the instructions are reworded', async () => {
+  const context = await buildContext('voice');
+  const text = '- **限流续录** 留下已完成的段落。\n- **限流续录** 只补缺段。';
+  assert.throws(() => assertDistinctInstructions({ ...context, text }), /重复检查项 限流续录/);
+  assertDistinctInstructions({ ...context, text: text.replace('\n', '\n### 返修\n') });
+});
+
 test('audition instructions are available before asking for voice or sound feedback', async () => {
   for (const stage of ['voice', 'sound', 'delivery']) {
     const r = await buildContext(stage);
@@ -280,7 +296,7 @@ test('the action lesson combines character poses with effects and keeps both ris
   const combined = await buildLesson('action');
   const selected = await buildContext('visuals', { risks: ['action', 'effects'] });
   assert.deepEqual(combined.sections, selected.sections.filter(item => item.file === 'production-lessons.md'));
-  assert.match(combined.text, /有固定支点的持物动作/);
+  assert.match(combined.text, /^### 手势与持物画法$/m);
   assert.match(combined.text, /同机位的人物反应/);
   assert.match(combined.text, /落脚与连续接触/);
   assert.match(combined.text, /位移和转角.*短残影.*清晰本体/);
@@ -765,7 +781,8 @@ test('57-A checks reach the people drawing, timing and reviewing the scene after
   assert.match((await buildContext('alignment')).text, /同框两人.*分行.*无声/);
   assert.match((await buildRole('timing')).text, /无声.*heldCuts/);
   const visuals = await buildContext('visuals', { after: ['alignment', 'storyboard'] });
-  assert.match(visuals.text, /heldCuts.*首次换图.*两拍之间/);
+  assert.match(visuals.text, /heldCuts.*首次换图/);
+  assert.match(visuals.text, /人物反应.*同框两拍之间/);
   assert.match((await buildRole('motion')).text, /同框.*触点、支点.*碎片/);
   const render = await buildContext('render', { after: ['visuals', 'sound'] });
   assert.match(render.text, /cutConflicts.*heldCuts.*未登记的换图/);
@@ -777,7 +794,7 @@ test('57-A checks reach the people drawing, timing and reviewing the scene after
 test('58-A checks who is speaking and what the reference files cover before recording', async () => {
   assert.match((await buildContext('plan')).text, /本轮原话.*型号和适用范围/);
   const board = await buildContext('storyboard', { after: ['plan'] });
-  assert.match(board.text, /代词.*反驳.*点头/);
+  assert.match(board.text, /代词指谁[\s\S]*对话.*反驳.*点头/);
   assert.match(board.text, /同角度.*视线落点/);
   assert.match(board.text, /check-image-references\.ts.*P02/);
   assert.doesNotMatch(board.text, /--require /);
@@ -841,7 +858,9 @@ test('57-B separates the spoken cue from the visible action and the reported pla
   const visuals = await buildContext('visuals', { after: ['alignment'], repair: true, risks: ['action', 'effects'] });
   assert.match(visuals.text, /反馈时间与实际动作区间/);
   assert.match(visuals.text, /剧情中的起因.*旁白追述.*离画/);
-  assert.match((await buildRole('cut-review')).text, /反馈时码.*回看起势.*旋转.*离画/);
+  assert.match((await buildRole('cut-review')).text, /入画.*旋转.*离画/);
+  const repair = await buildRole('cut-review', { repair: true });
+  assert.equal(repair.text.match(/反馈时码.*回看起势/g)?.length, 1);
   assert.match(visuals.text, /白气早于张口.*底图.*复用处/);
   assert.match(visuals.text, /逐层展开.*第一层、中间态和完全展开/);
   assert.match(visuals.text, /碰撞前后.*旋转.*第二条路线/);
@@ -904,6 +923,47 @@ test('58-B ties replay beats and reused art to planning, revision and the contin
   assert.match((await buildRole('continuity')).text, /前节对应镜号.*reusedArtReview/);
 });
 
+test('59-B keeps the bargain, change of address and previous prop close-up at their handoffs', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /双方原话.*前节.*各自答应.*两个称呼/);
+  assert.match(plan.text, /此前采用的清晰特写.*当前状态.*同一状态共用参考/);
+  assert.match(plan.text, /第 59-B 节龙牙.*第 58-B 节.*本色与血迹/);
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /谁猜.*改称呼.*原著时点/);
+  assert.match(board.text, /对话.*谈条件.*对方要什么/);
+  assert.match((await buildRole('dialogue')).text, /双方各自的要求和答复.*原著时点.*两个称呼/);
+  assert.match((await buildRole('continuity')).text, /此前采用的清晰特写.*本色.*挂法/);
+});
+
+test('59-B includes resting poses and the full gesture in short and incremental reviews', async () => {
+  for (const risk of ['hands', 'action']) {
+    const hands = await buildRole('hands-props', { risks: [risk] });
+    assert.match(hands.text, /拍肩.*悬空.*第 59-B 节.*起手前的垂袖.*背身.*肩胸.*掌背和拇指.*收势/);
+  }
+  const visual = await buildContext('visuals', { after: ['plan', 'storyboard', 'alignment'] });
+  assert.match(visual.text, /辫子和指缝.*原背景的人脸.*树枝/);
+  assert.match(visual.text, /起手前.*遮挡变化.*动作最大处.*收势.*被挡的手掌/);
+  assert.match(visual.text, /按原著.*听声.*认出身份.*前一句.*眼神和嘴形/);
+  assert.match(visual.text, /全图、前后台词.*连续局部.*固定背景/);
+  assert.match((await buildRole('motion')).text, /肩胸朝向.*收力/);
+  const review = await buildContext('review', { after: ['visuals+repair', 'render'], risks: ['frames'] });
+  assert.match(review.text, /手势检查.*全景.*表情/);
+  assert.match(review.text, /crop\.context.*before.*after.*不跨空档插值.*相邻帧差/);
+  const reviewer = await buildRole('cut-review', { repair: true });
+  assert.match(reviewer.text, /crop\.context/);
+  assert.match(reviewer.text, /反馈帧.*动作前后.*全身动作是否自然.*局部是否完整/);
+  assert.match(reviewer.text, /关运镜和光效.*背景地标/);
+});
+
+test('59-B distinguishes transcription errors and quiet sounds masked by narration', async () => {
+  const voice = await buildContext('voice');
+  assert.match(voice.text, /读音相近.*声调/);
+  assert.match(voice.text, /429.*保留同版成功段.*原线路续录缺段/);
+  assert.match((await buildContext('alignment', { after: ['voice'] })).text, /转写漏的音节只补词位/);
+  assert.match((await buildContext('sound')).text, /重响后的轻声.*单独调这一声/);
+  assert.match((await buildRole('sound')).text, /轻响和重响.*旁白复听/);
+});
+
 test('58-B checks occlusion by viewpoint and the return cut before a change of grip', async () => {
   const board = await buildContext('storyboard', { after: ['plan'] });
   assert.match(board.text, /compareVisible/);
@@ -933,7 +993,7 @@ test('58-B separates purposeful movement, layer trajectory and fixed-window chan
 test('58-B keeps terminology, noise and voice licensing checks available at their actual handoffs', async () => {
   assert.match((await buildContext('plan')).text, /术语.*前文.*云龙.*两种可能/);
   assert.match((await buildRole('dialogue')).text, /首听.*术语.*角色的猜测/);
-  assert.match((await buildContext('sound', { after: ['voice'] })).text, /重击尾音.*环境声和拟音.*单听配乐.*同段 AAC/);
+  assert.match((await buildContext('sound', { after: ['voice'] })).text, /重击尾音.*环境声和拟音.*单听配乐[\s\S]*分轨与成片听审[\s\S]*复听同一时窗.*最终 AAC/);
   assert.match((await buildContext('review', { after: ['render'] })).text, /尾段静音只说明该段/);
   assert.match((await buildContext('voice')).text, /实际合成渠道和套餐.*许可依据/);
   assert.match((await buildContext('package', { after: ['covers'] })).text, /旁白.*实际合成渠道和套餐.*许可范围.*待核.*商用授权/);
@@ -968,6 +1028,9 @@ test('a single-file handoff and a resend of a specific ZIP keep their original s
   assert.match(single.text, /单发只核授权范围.*跳过整包检查/);
   assert.match(single.text, /单项交付保留旧包指针/);
   const gmail = await buildContext('delivery', { channel: 'gmail', repair: true, after: ['package'] });
+  assert.match(gmail.text, /单发只核约定附件.*首次交付或换版取本轮已验清单.*旧版重寄取指定版记录/);
+  assert.match(gmail.text, /整包改动后.*重新验包/);
+  assert.match(gmail.text, /分镜送审只记待审和回执.*用户确认后更新采用版/);
   assert.match(gmail.text, /校验失败.*指定版重传.*核实原件/);
   assert.match(gmail.text, /超限.*指定原件重传.*保留原包.*获准更新.*另存新版/);
   assert.doesNotMatch(gmail.text, /^## 打包$/m);

@@ -11,11 +11,14 @@ const exec = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
 const index = z.int().nonnegative();
 const purpose = z.string().trim().min(1);
+const cropPoint = z.tuple([index, index, index]);
+const cropContext = z.strictObject({ before: cropPoint, after: cropPoint });
 const rangeRequest = z.strictObject({
   startFrame: index, endFrame: index, purpose,
   crop: z.strictObject({
     width: z.int().positive(), height: z.int().positive(),
-    points: z.array(z.tuple([index, index, index])).min(1),
+    points: z.array(cropPoint).min(1),
+    context: cropContext.optional(),
     deltaThreshold: index.max(254).optional(),
   }).optional(),
 });
@@ -32,6 +35,7 @@ const frameRequests = z.object({ frames: z.array(z.union([
 type PixelChange = { fromFrame: number; toFrame: number; changedPixels: number };
 type ReviewRange = {
   startFrame: number; endFrame: number; purpose: string; directory?: string; pointSamples: number;
+  context?: z.infer<typeof cropContext>;
   delta?: { threshold: number; pairs: PixelChange[]; peak: PixelChange };
 };
 type Crop = {
@@ -64,7 +68,7 @@ function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>,
   crops: Map<number, Crop[]>) {
   const { directory } = range;
   if (!crop || !directory) return;
-  const { points, width, height, deltaThreshold } = crop;
+  const { points, width, height, deltaThreshold, context } = crop;
   if (deltaThreshold !== undefined && (points.length !== 1 || endFrame - startFrame < 2)) {
     throw Error(`${directory} 的 deltaThreshold 仅适用于至少两帧的单点固定裁框。`);
   }
@@ -73,15 +77,28 @@ function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>,
       points.some(([frame], i) => i > 0 && frame <= points[i - 1][0])) {
     throw Error(`${directory} 的裁框须从区间首帧开始。移动裁框的帧号须严格递增，止于区间最后一帧。`);
   }
+  const queue = ([frame, x, y]: z.infer<typeof cropPoint>, compare?: Crop['compare']) => {
+    const list = crops.get(frame) ?? [];
+    list.push({ directory, x, y, width, height, compare });
+    crops.set(frame, list);
+  };
+  // The resting poses can be seconds away. Neither interpolate across the
+  // gaps nor include those non-adjacent crops in the motion comparison.
+  if (context) {
+    if (context.before[0] >= startFrame || context.after[0] < endFrame) {
+      throw Error(`${directory} 的 crop.context 须在连续区间两侧取帧，before 帧 < startFrame，after 帧 ≥ endFrame。`);
+    }
+    range.context = context;
+    queue(context.before);
+    queue(context.after);
+  }
   let i = 0;
   for (let frame = startFrame; frame < endFrame; frame++) {
     if (points[i + 1]?.[0] === frame) i++;
     const [a, x, y] = points[i];
     const [b, u, v] = points[i + 1] ?? points[i];
     const t = b === a ? 0 : (frame - a) / (b - a);
-    const list = crops.get(frame) ?? [];
-    list.push({ directory, x: Math.round(x + t * (u - x)), y: Math.round(y + t * (v - y)), width, height, compare });
-    crops.set(frame, list);
+    queue([frame, Math.round(x + t * (u - x)), Math.round(y + t * (v - y))], compare);
   }
 }
 
@@ -111,6 +128,8 @@ const usage = `用法
 会提取该时刻正在显示的帧和前后各一帧，首尾只取存在的邻帧。
 连续区间示例 {"startFrame":10,"endFrame":14,"purpose":"侧脸","crop":{"width":120,"height":96,"points":[[10,60,32],[13,92,12]]}}。
 含首帧，不含 endFrame。crop 可省略。points 依次填 [帧号,左,上]，单点固定，多点从首帧到末帧线性插值。
+可在 crop 内加 "context":{"before":[2,30,35],"after":[22,80,12]}，单独补取动作前后的全图和同尺寸局部。
+before 帧小于 startFrame，after 帧不小于 endFrame。两帧独立定位，不参与插值和相邻帧差统计。
 至少两帧的单点固定裁框可设 crop.deltaThreshold（整数 0–254）。相邻帧任一 RGB 通道绝对差大于阈值的像素只计一次。
 ranges[].delta 记录逐对计数和首个峰值帧对。变化包含主体运动、运镜与压缩影响，只用于定位复看。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
@@ -191,7 +210,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
   const parsed = frameRequests.safeParse(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.deltaThreshold 可选 0–254 的整数。裁框格式见 --help。');
+  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.context 需填 before 和 after 两个裁框点，crop.deltaThreshold 可选 0–254 的整数。裁框格式见 --help。');
   const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
     sha256(video), readSourceTimestamps(video),
   ]);
@@ -229,6 +248,10 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   // Count only distinct point samples, regardless of overlapping ranges or request order.
   const points = new Set(groups.keys());
   for (const range of ranges) {
+    if (range.context) {
+      add(range.context.before[0], range.purpose + '（动作前）');
+      add(range.context.after[0], range.purpose + '（动作后）');
+    }
     for (let n = range.startFrame; n < range.endFrame; n++) {
       if (points.has(n)) range.pointSamples++;
       add(n, range.purpose);
@@ -322,6 +345,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     extractReviewFrames(args[0], args[1], args[2]).then(manifest => {
       for (const r of manifest.ranges ?? []) {
         console.log(`${r.purpose}　单点请求覆盖 ${r.pointSamples}/${r.endFrame - r.startFrame} 帧，已连续取齐${r.directory ? '，局部图见 ' + r.directory : ''}。`);
+        if (r.context) console.log(`${r.directory} 另取第 ${r.context.before[0]} 和 ${r.context.after[0]} 帧，请对照全图与局部复核动作前后的姿势。`);
         if (r.delta) {
           const { fromFrame, toFrame, changedPixels } = r.delta.peak;
           console.log(`${r.directory} 变化像素峰值在第 ${fromFrame} 至 ${toFrame} 帧，${changedPixels} 个像素超过阈值 ${r.delta.threshold}。仅供定位，结果包含主体运动、运镜与压缩影响。`);

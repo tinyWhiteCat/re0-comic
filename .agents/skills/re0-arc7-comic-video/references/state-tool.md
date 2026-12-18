@@ -19,7 +19,11 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 ## 执行与证据
 
-用 `check <状态文件> <目标阶段>` 判断该阶段能否复用。若只报 `not-frozen`，说明本阶段尚未冻结，可按流程制作。若报 `dependency:阶段名`，先查该前置阶段。已登记的文件和证据仍匹配时可沿用，用户确认范围另查原记录。
+用 `check <状态文件> <目标阶段>` 判断能否复用。文件和证据仍匹配时可沿用，用户确认范围另查原记录。
+
+- 只报 `not-frozen` 表示本阶段尚未冻结，可按流程制作。
+- `dependency:阶段名` 表示前置阶段未通过检查，先处理该阶段。
+- `changed-dependency:阶段名` 表示前置阶段已通过检查，但与本阶段上次冻结时引用的版本不同。复核对本阶段的影响。
 
 `read-stage.ts delivery` 可查任何交付操作。状态工具中的 `delivery` 只用于整包，依赖 `package`，后者依赖 `review` 和 `covers`。分镜送审、单发视频或封面按[本轮范围](delivery-and-publishing.md#交付范围与取件)查指针和回执。
 

@@ -120,6 +120,36 @@ test('continuous ranges fill gaps once and keep independent moving and fixed cro
   }
 });
 
+test('resting poses keep their own crops and share full frames without stretching the action range', async context => {
+  const { video, requests, output } = await fixture(context);
+  const poses = { before: [1, 0, 0], after: [17, 144, 82] };
+  const fixed = { width: 16, height: 8, points: [[9, 60, 42]], context: poses, deltaThreshold: 15 };
+  await writeFile(requests, JSON.stringify({ frames: [
+    { startFrame: 9, endFrame: 12, purpose: '袖口', crop: fixed },
+    { frame: 1, purpose: '举手前的站姿' },
+    { startFrame: 11, endFrame: 13, purpose: '手腕', crop: {
+      width: 8, height: 8, points: [[11, 55, 10], [12, 67, 15]],
+      context: { before: [9, 42, 10], after: [17, 81, 20] },
+    } },
+  ] }));
+  const { frames, ranges, decoder } = await extractReviewFrames(video, requests, output);
+  assert.equal(decoder.passes, 1);
+  assert.deepEqual(frames.map(f => f.frame), [1, 9, 10, 11, 12, 17]);
+  assert.deepEqual(frames[0].purposes, ['举手前的站姿', '袖口（动作前）']);
+  assert.deepEqual(frames.at(-1)!.purposes, ['袖口（动作后）', '手腕（动作后）']);
+  assert.deepEqual(ranges?.[0].context, poses);
+  assert.deepEqual(ranges?.map(r => r.pointSamples), [0, 0]);
+  assert.deepEqual(ranges?.[0].delta?.pairs.map(p => [p.fromFrame, p.toFrame]), [[9, 10], [10, 11]]);
+  assert.deepEqual(frames.flatMap(f => f.crops?.map(c => [f.frame, c.x, c.y]) ?? []), [
+    [1, 0, 0], [9, 60, 42], [9, 42, 10], [10, 60, 42], [11, 60, 42],
+    [11, 55, 10], [12, 67, 15], [17, 144, 82], [17, 81, 20],
+  ]);
+  for (const crop of frames.at(-1)!.crops!) {
+    const bytes = await readFile(path.join(output, crop.file));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), crop.sha256);
+  }
+});
+
 test('fixed crop deltas count RGB changes once per pixel and retain the first peak of each range', async context => {
   const dir = await mkdtemp(path.join(tmpdir(), 're0-review-delta-'));
   context.after(() => rm(dir, { recursive: true, force: true }));
@@ -166,6 +196,11 @@ test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks canno
     { startFrame: -1 }, { endFrame: 4.1 }, { frame: 4 }, { timeMs: 5 }, { crop: { ...crop, width: 0 } },
     { endFrame: 4, crop: { ...crop, deltaThreshold: 0 } },
     { crop: { ...crop, points: [[3, 0, 0], [6, 2, 1]], deltaThreshold: 20 } },
+    ...[
+      { before: [1, 0, 0] }, { after: [8, 0, 0] },
+      { before: [3, 0, 0], after: [7, 0, 0] }, { before: [1, 0, 0], after: [6, 0, 0] },
+      { before: [1, 0, 0], after: [8, 153, 0] }, { before: [-1, 0, 0], after: [8, 0, 0] },
+    ].map(context => ({ crop: { ...crop, context } })),
     ...[-1, 0.5, 255, '8', null].map(deltaThreshold => ({ crop: { ...crop, deltaThreshold } })),
     ...[[], [[4, 0, 0]], [[3, 1, 1], [5, 4, 4]], [[3, 0, 0], [3, 1, 1], [6, 2, 2]],
       [[3, 1, 1], [6, 153, 0]]].map(points => ({ crop: { ...crop, points } })),
@@ -173,6 +208,10 @@ test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks canno
     await writeFile(requests, JSON.stringify({ frames: [{ ...range, ...item }] }));
     await assert.rejects(extractReviewFrames(video, requests, output), /帧请求|区间|裁框/);
   }
+  await writeFile(requests, JSON.stringify({ frames: [
+    { ...range, crop: { ...crop, context: { before: [2, 0, 0], after: [18, 0, 0] } } },
+  ] }));
+  await assert.rejects(extractReviewFrames(video, requests, output), /请求帧 18 越界/);
   assert.deepEqual((await readdir(directory)).sort(), [...before, path.basename(requests)].sort());
 });
 

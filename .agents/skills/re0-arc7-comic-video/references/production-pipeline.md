@@ -358,7 +358,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
   {"frame":0,"purpose":"片头首帧"},
   {"timeMs":5000,"purpose":"落脚词位"},
   {"startFrame":105,"endFrame":128,"purpose":"腾空至站稳的侧脸",
-   "crop":{"width":180,"height":144,"points":[[105,240,280],[115,350,160],[127,470,245]]}},
+   "crop":{"width":180,"height":144,"points":[[105,240,280],[115,350,160],[127,470,245]],
+           "context":{"before":[85,210,285],"after":[141,480,248]}}},
   {"startFrame":119,"endFrame":128,"purpose":"前脚和台阶",
    "crop":{"width":320,"height":178,"points":[[119,340,700]],"deltaThreshold":20}}
 ]}
@@ -371,11 +372,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
 
 脚本忽略标记丢弃的包。`timeMs` 按源 PTS 取当时正在显示的帧及前后各一帧。首尾只取存在的邻帧，末帧结束时刻不在片内，时长未知时只接受到末帧起点。[动作首帧检查](#动作首帧与长镜头)在零偏移时取起音处或之后开始的第一帧。若起音落在一帧中途，两者相差一帧。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)
 
-**连续区间**　取起始帧到 `endFrame - 1`，不填 `crop` 就只取全图。上例连续取第 105 至 127 帧，另存 23 张侧脸和 9 张脚部局部。重叠部分保留两份局部，全图只存一次。
+**连续区间**　取起始帧到 `endFrame - 1`，不填 `crop` 就只取全图。上例连续取第 105 至 127 帧，另存 23 张侧脸和 9 张脚部局部。侧脸还补取第 85、141 帧。重叠部分保留两份局部，全图只存一次。
 
 - 用合成记录或原尺寸样帧定框。`width`、`height` 为像素宽高，`points` 每项是整数 `[帧号,左,上]`。单点固定在区间首帧的位置。移动时从首帧标到末帧，帧号严格递增，中间逐帧线性插值取整。转向处补标，切机位另开区间。脚本只按给定坐标裁图，主体是否出框要看全图。
 - `manifest.json` 的 `ranges[].pointSamples` 统计单点请求（含时码邻帧）覆盖的不同帧数。区间补齐其余帧。`frames[].crops` 记裁框、路径和哈希。局部图在 `crop-序号/`，按全图帧号排列。
 - 镜内帧换成正片帧要加上镜头起点。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#第一次复查漏掉了什么)第 39 镜从全片第 14099 帧开始，镜内 307 至 342 帧对应 `startFrame: 14406`、`endFrame: 14442`。
+
+**动作前后**　连续区间外的两端姿势可用 `crop.context` 补取。`before`、`after` 各填一个 `[帧号,左,上]`，沿用裁框宽高。前者早于 `startFrame`，后者从 `endFrame` 起。只补两帧的全图与局部，不跨空档插值，不计入 `pointSamples` 或相邻帧差。只有一侧可见时另取单帧或短区间。
+
+[第 59-B 节的右袖](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)以第 42 镜起点 11155 加镜内帧号。屈肘时查连续帧，另看 11400（07:55 垂袖）和 11544（08:01 举稳）。按 `ranges[].context` 找同号全图和局部，并排看肩、肘、腕，带声复看整段。取齐帧数只说明抽样范围。
 
 **色块跳变** 固定裁框覆盖可疑边缘和周围背景。仅单点且至少两帧时可设 `crop.deltaThreshold`，取 0–254 的整数。相邻帧任一 RGB 通道绝对差大于阈值，该像素计一次。`ranges[].delta.pairs` 记 `fromFrame`、`toFrame` 和 `changedPixels`，`peak` 给出首个最大值所在帧对。计数含主体、运镜、字幕、飘雪和压缩的影响，只用于定位。
 
