@@ -35,6 +35,72 @@ test('compatible source/shot fields validate without claiming semantic correctne
   assert.equal(f.board.shots[0].sourceNotes, 'Existing notes retained');
 });
 
+test('reference edits trigger reused art review even when both boards omit the settings revision', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  const design = { characters: 'base.png', overrides: ['costume.png'], references: 'street.png' };
+  Object.assign(board, { visualDesign: design });
+  Object.assign(board.shots[0], { art: 'old.png' });
+  await writeFile(path.join(root, 'old.png'), 'same');
+  await writeFile(prior, JSON.stringify(board));
+  const compare = async () => { await check(); return checkStoryboardSources(file, root, prior); };
+  assert.equal((await compare()).reusedArtReview, undefined);
+  Object.assign(board, { visualDesign: { ...design, overrides: ['travel.png'], references: 'wood.png' } });
+  const result = await compare();
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.reusedArtReview?.changedReferences, ['overrides', 'references']);
+  assert.deepEqual(result.reusedArtReview?.matches.map(m => m.id), ['01']);
+  assert.deepEqual(result.reusedArtReview?.unverified.current, ['02']);
+  Object.assign(board, { visualDesign: { ...design, characters: 'new.png' } });
+  assert.deepEqual((await compare()).reusedArtReview?.changedReferences, ['characters']);
+});
+
+test('a prompt-only change surfaces the unchanged drawing and both neighboring transitions', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  const panel = { id: '01B', art: 'run.png', scenePrompt: '蓝衣棕靴' };
+  Object.assign(board.shots[0], { additionalFrames: [panel] });
+  await writeFile(path.join(root, panel.art), 'unchanged image');
+  await writeFile(prior, JSON.stringify(board));
+  panel.scenePrompt = '白布裹足';
+  await check();
+  const result = await checkStoryboardSources(file, root, prior);
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.transitionReview?.map(t => [t.from, t.to, t.reasons]), [
+    ['01', '01B', ['01B 绘图提示已改，仍沿用原画']],
+    ['01B', '02', ['01B 绘图提示已改，仍沿用原画']],
+  ]);
+});
+
+test('before subshots are checked in display order, including mixed before and after inserts', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  const lead = { id: '02A', position: 'before', sourceState: { city: '烟幕' }, cue: '等烟散开' };
+  Object.assign(board.shots[1], { sourceState: { city: '烟幕' }, additionalFrames: [
+    { id: '02C', position: 'after', sourceState: { city: '烟幕' } }, lead,
+    { id: '02D', sourceState: { city: '烟幕' } },
+    { id: '02B', position: 'before', sourceState: { city: '烟幕' } },
+  ] });
+  Object.assign(board, { visualDesign: { continuityTracks: [
+    { key: 'city', from: '02A', to: '02D', compareVisible: true },
+  ] } });
+  await writeFile(prior, JSON.stringify(board));
+  const result = await check();
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.continuityReview?.map(c => [c.from, c.to]), [
+    ['02A', '02B'], ['02B', '02'], ['02', '02C'], ['02C', '02D'],
+  ]);
+  assert.deepEqual((await checkStoryboardSources(file, root, prior)).transitionReview, []);
+  lead.position = 'after';
+  await check();
+  const edits = await checkStoryboardSources(file, root, prior);
+  assert.deepEqual(edits.transitionReview?.map(c => [c.from, c.previousTo, c.to]), [
+    ['01', '02A', '02B'], ['02C', '02D', '02A'], ['02A', '02B', '02D'],
+  ]);
+  lead.position = 'befroe';
+  await assert.rejects(check(), /position.*02/);
+});
+
 test('tracks preserve offscreen positions across subshots and flag the next visible comparison', async () => {
   const { board, check } = await fixture();
   const keys = ['昴', '屋面', '持管手'];

@@ -52,7 +52,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 }
 ```
 
-- `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、没有未解决项且文件哈希相符。默认发布包另做[验包](delivery-and-publishing.md#打包)。
+- `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、当前验收范围内没有未解决项且文件哈希相符。[后续用途限制](execution.md#变更影响)另记。默认发布包另做[验包](delivery-and-publishing.md#打包)。
 - `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
 - `voice` 要求 `parametersChecked` 和 `pronunciationChecked` 均为 `true`。仅做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时，按[配音验收](quality-checklist.md#配音)记录未解决项。
 

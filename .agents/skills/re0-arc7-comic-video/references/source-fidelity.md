@@ -4,35 +4,39 @@
 
 ## 本节只建立一次的资料
 
-分镜 JSON 的 `sourceMapping` 含三个数组。原文统一用 `文档id#锚点id` 引用。
+把本节和相关前文记入 `sourceMapping` 的三个数组。`sourceRefs` 用 `文档id#锚点id` 引用原文。
 
-- `documents` 登记本节和必要前文的 `id`、仓库相对路径 `file`、`sha256` 和 `anchors`。主文档须匹配 `source` 和 `sourceSha256`。每个锚点填 `id`、连续原文 `quote`，可附 `lineRange`（从 1 起，含末行）。
-- `events` 按原著顺序列关键事件的 `id`、`summary`、`sourceRefs` 和主镜号 `shotIds`。合并段落仍逐项标镜号，区分回忆与现实，保留原著留白。
-- `states` 按剧情阶段和适用区间填 `id`、`description`、`sourceRefs`。认知、身体状态或持有物变化时另立条目。区分事实与人物判断，辨明不知、遗忘、误认、推测和确知。
+- `documents` 每篇填 `id`、仓库相对路径 `file`、`sha256` 和 `anchors`。主文档须匹配 `source` 和 `sourceSha256`。锚点填 `id`、连续原文 `quote`，可附 `lineRange`（从 1 起，含末行）。人物回查最近一次换装和取放武器，地点回查建筑结构和历次受损。
+- `events` 按原著顺序填 `id`、`summary`、`sourceRefs` 和主镜号 `shotIds`。共用一镜的事件仍逐项标号，分清回忆与现实，保留原著留白。同一人连续发力，标出每次发力落在哪一拍、造成什么变化。[第 59-A 节第 12 镜](../../../../docs/productions/chapter070/section59-A/retrospective.md#尤尔娜迎击黑潮)第一踏劈开黑潮，第二踏掀街挡住反扑。
+- `states` 填 `id`、`description`、`sourceRefs`，写清适用区间。认知、身体状态或持物改变时另记。区分事实与人物判断，注明不知、遗忘、误认、推测或确知。
 
-锚点保留原词，按 `mustKeep` 核条件、因果、时序和指代。谈条件查双方原话，必要时追到前节，记谁先提、对方要什么、各自答应什么。两个称呼只用已揭晓的关系串联。回闪核当事人当时的所见所知。
+谈条件查双方原话，必要时追到前节，记谁先提、对方要什么、各自答应什么。两个称呼的关系只按原著已揭晓的部分交代。
 
-术语影响人物决定时，先用前文现象解释，后文只供核实。[第 28 节](../../../../docs/productions/chapter070/section28/retrospective.md#分镜返修)用「魔力过载」解释「魔力醉」，分开讲踩碎藏戒和稍后发作。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#云龙和撤兵)先讲云中白光，再讲普莉希拉对「云龙」的两种可能。
+术语影响决定时，先用前文所见解释。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#云龙和撤兵)先把「云龙」与云中白光联系起来，再讲普莉希拉猜测的两种可能。后文只供核实。
 
-地图按台词标出本段可证的地点、方位和用途。只作大小比较的地名留在解说里，补画的位置和地貌归入演出。
+地图只标本段可证的地点、方位和用途。用来比较大小的地名留在解说里，补画的地貌和位置归入演出。
+
+跨节道具回查此前采用的清晰特写。对照原文确认当前状态，同一状态共用参考。[第 59-B 节龙牙](../../../../docs/productions/chapter070/section59-B/retrospective.md#卡里昂的龙牙)参照第 58-B 节 01:10，分清本色与血迹、挂绳与配饰。
 
 ## 共享素材与逐镜状态
 
-在 `visualDesign` 或同等字段记参考图版本、用途、可见范围和镜号，设定版本填 `visualDesign.settingsRevision`。每镜用 `knowledge` 引状态，`visualRequirements` 写变化，`decisionReference` 引续场图或用户参考。
+在 `visualDesign` 或同等字段记图源用途、版本、可见范围和镜号。同路径换图或只改共用提示也要更新 `visualDesign.settingsRevision`。
 
-- **续场** 回忆按事件查前节采用图，核起势、命中和结果。直续并排看前节尾帧、本节首帧和动作完成帧，核抓点、支点、承重、站位、地标和主光。旁白从新信息讲起。下节补述仅用于核同一瞬间的姿势与受力。
-- **换位与受伤** 固定地标，核谁离开、谁占了原位。分记伤处、衣料破口、血迹和神情。原文只写伤痕时，破口宽度和表情记为演出，勿提前画出倒地后的状态。
-- **缺图** 画外细节查前节其他采用图、制作记录和原著。跨环境缺图时登记缺项，查采用指针或从对应的最终发布分镜提取内嵌图，记节号、版本、镜号和页码。留共用图、补画依据和演出说明。取得正式参考后，回查按补定内容或文字暂排的镜头。
-- **场景** 多人对话用俯视图标门窗、邻座和走位，先核正反打各一张。画残骸先查建筑原貌与损毁顺序，标保留结构、缺口和人物脚下的地标。分清人在废墟旁还是从远处看。
-- **造型** 实看用户原图，指定部位和状态以该图为准，其余依当期[设定集](../../../../data/source-webp/chapter07/settings/README.md)。用近景母图核脸、发式和衣装，再看侧身、背影和远景。发缝、辫道或束点难辨时取局部，记版本与镜号。统一造型时按镜序查全节出场图和复用图，分清固定特征和运动变化。
-- **换装与插画** 换装按前节图核脸与发式，按本节依据定新装。首次看清时交代变化，原因按原著揭示。尚未到场的角色可用定妆插画表现有依据的能力，缩小看是否清楚，标明切入和切回现场的接点。[第 46 节](../../../../docs/productions/chapter070/section46/retrospective.md#人物与剧情)
-- **道具与接触** 跨节回查此前采用的清晰特写。形制依设定，数量、归属、当前状态和揭示时点依原文。同一状态共用参考，初绘和返修都核实际传入的设定图。对照邻镜查比例和遮挡，按角色自身左右记握持、支撑与松开。[第 59-B 节龙牙](../../../../docs/productions/chapter070/section59-B/retrospective.md#卡里昂的龙牙)参照第 58-B 节 01:10，分清本色与血迹、挂绳与配饰。
+- **续场** 回忆按事件查前节采用图，核起势、命中和结果。同一条线并排看前节尾帧、本节首帧和动作完成帧，核抓点、支点、承重、站位、地标和主光。旁白讲新信息。下节补述只核同一瞬间的姿势和受力。
+- **换位与受伤** 固定地标，核谁离开、谁占原位。分记伤处、衣料破口、血迹和当下神情。原文只写伤痕时，破口宽度和表情属演出，别提前画倒地后的状态。
+- **缺图** 画外细节查前节其他采用图、制作记录和原著。跨环境缺图时登记缺项，查采用指针或从对应的最终发布分镜提取内嵌图，记节号、版本、镜号和页码。保留共用图、补画依据和演出说明。取得正式参考后，回查用补定内容或文字暂排的镜头。
+- **场景** 多人对话用俯视图标门窗、邻座和走位，核正反打各一张。画残骸先查建筑原貌与损毁顺序。沿街分清基座与跨街结构的材质，按脚下地标区分近处和远眺。
+- **造型** 实看用户原图，指定部位和状态以此为准，其余查[设定集](../../../../data/source-webp/chapter07/settings/README.md)。用近景母图核脸、发式，用当场衣装和鞋袜比对侧身、背影和远景。发缝、辫道或束点难辨时取局部，记版本和镜号。按序比对全节出场图（含复用图），分清固定特征与运动变化。
+- **换装与插画** 首次看清新装时交代变化，原因按原著时点揭示。尚未到场的角色可用定妆插画表现有依据的能力，缩小看是否清楚，标出切入和切回现场的接点。
+- **道具** 初绘和返修核实际传入的图。形制看设定，数量、归属与揭示时点看原文，比例与遮挡看邻镜。按人物自身左右记佩戴、握持、支撑和松手。
 
-留位、损毁或持物侧易错时，可启用[逐镜状态检查](#逐镜状态检查)（`continuityTracks`）。新配饰或阶段造型首次看清时记镜号与对照图，供[入库](#新设定入库)选用。
+留位、损毁或持物侧可用[逐镜状态检查](#逐镜状态检查)（`continuityTracks`）。新配饰或阶段造型首次看清时记镜号与对照图，供[入库](#新设定入库)选用。
 
 ## 核对出图参考
 
-逐项核对出图任务引用的图片。定妆图校人脸，道具图校形制，邻镜校站位。检查武器时从首次露出追到反打和局部返修。下例只选需要[双蛮刀 P02](../../../../data/source-webp/chapter07/settings/props/02-medium-twin-blades.md)参考的候选。
+核对实际出图请求。共用提示与当场穿着、武器或街景冲突时，先改源头，再查所有引用它的任务。主镜和发布稿编号不同时，用原图路径和哈希对齐。
+
+定妆图校脸，邻镜校站位。[米迪娅姆](../../../../docs/productions/chapter070/section59-A/retrospective.md#米迪娅姆的旅行衣和蛮刀)出门只取一把刀。[双蛮刀 P02](../../../../data/source-webp/chapter07/settings/props/02-medium-twin-blades.md)只校形制，从低持、回头到扛肩追同一把刀，反打和局部返修也要查。下例只检查指定候选。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jobs.json \
@@ -40,8 +44,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
   --require data/source-webp/chapter07/settings/props/sheets/02-medium-twin-blades.png
 ```
 
-- 输入可为一个任务对象或任务数组。候选编号取自 `candidate`，支持数字和字符串。参考图字段用 `referenceImages` 或 `refs`。任务中的相对路径按实际出图工作目录 `--base` 解释，默认当前目录。`--require` 相对当前目录，可重复。省略 `--candidate` 时逐项检查全部任务。
-- 逐任务按 SHA-256 核每张必需图。查 `missing`，补进出图请求后再跑。其他格式可从请求导出路径清单或直接核调用记录。结果只证明文件列入清单。另核回执与成图，握法、数量和形制查 `--risk props`。
+- 输入单个任务或任务数组。`candidate` 可为数字或字符串。路径数组在 `referenceImages`、`refs` 和 `referenced_image_paths` 中选一。任务路径相对 `--base`（默认当前目录）。`--require` 相对当前目录，可重复。不选 `--candidate` 则查全部任务。
+- 逐项按 SHA-256 查必需图，补齐 `missing` 后重跑。其他格式可导出路径或核调用记录。结果只证明文件列入清单。另核回执与成图，握法、数量和形制查 `--risk props`。
 
 ## 逐镜状态检查
 
@@ -80,17 +84,17 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 ## 每镜五项信息
 
-每个主镜填写 `shots[].sourceReview`，保留原台词和画面字段。下表五项均为必填数组，只有 `knowledge` 和 `forbiddenAdditions` 可为 `[]`。
+各主镜的 `shots[].sourceReview` 含以下五项必填数组，只有 `knowledge` 和 `forbiddenAdditions` 可为 `[]`。
 
 | 字段 | 内容 |
 | --- | --- |
 | `sourceRefs` | 原文锚点字符串，含所引前文。 |
-| `mustKeep` | 保留事件、因果和对白含义，非逐字对白用转述。误会跨镜时，记下哪句话引起误会、对方听成了什么。 |
-| `knowledge` | 本镜适用的 `states` ID，分记说话人和听者当时的判断。 |
+| `mustKeep` | 事件、条件、因果、时序、指代和对白含义。非原话用转述。跨镜误会记原话和对方听成的意思。 |
+| `knowledge` | 适用的 `states` ID，分记说话人和听者的判断。回忆按当时所见所知。 |
 | `visualRequirements` | 每项为对象，含 `description` 和 `basis`。原文明写（`explicit`）附非空 `sourceRefs` 数组。演出（`staging`）、用户要求（`user-direction`）和沿用采用图（`continuity`）用 `decisionReference` 字符串指向记录、反馈或参考图。演出须符合原著事实。 |
 | `forbiddenAdditions` | 本镜不得新增或提前的心理、结果、人物和道具。 |
 
-另填 `sourceReview.eventIds` 非空数组，与 `sourceMapping.events[].shotIds` 按主镜双向对应。子镜随主镜核原著，另查转场和已声明的状态变化。
+另填 `sourceReview.eventIds` 非空数组，与 `sourceMapping.events[].shotIds` 按主镜双向对应。子镜随主镜核原著。
 
 校对前标 `status: pending`，人工核对后改为 `reviewed`。将 `narration`、`frameDescription` 的 UTF-8 字符串 SHA-256 分别写入 `checkedNarrationSha256`、`checkedFrameDescriptionSha256`。改稿后复查更新。原图另验，用户批准另记。
 
@@ -107,20 +111,22 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 ## 两次检查，各有范围
 
-1. **生成前** 查关键事件有无遗漏，逐项核陈述、因果、人物知情与身体状态、引语、转述和演出依据。登记校对结果后运行[结构检查](#结构检查工具)。
-2. **生成后** 实看动作、空间、表情、人体和道具。只修绘制错误时查改动及邻镜。台词含义、剧情或画面方案有实质变化时重查相关镜及邻镜的原著依据，跨场景或全节顺序变化时扩大范围。
+1. **生成前** 从原文倒查遗漏，逐镜核[五项信息](#每镜五项信息)，再运行[结构检查](#结构检查工具)。
+2. **生成后** 按[分镜验收](quality-checklist.md#分镜)实看。局部修图查改动及邻镜。台词含义、剧情或画面方案变动时重核原著，跨场景或调序时扩大范围。
 
-原著有变时先核受影响的锚点、状态和镜头，再更新版本与证据。确认按原版本和范围沿用。
+原著有变，先查受影响的锚点、状态和镜头，再更新版本和证据。用户确认只适用于原版本和原范围。
 
 ## 结构检查工具
 
-出图前保存 [`sourceMapping`](#本节只建立一次的资料) 和 [`sourceReview`](#每镜五项信息)，从仓库根目录运行。
+在仓库根目录校验本版 [`sourceMapping`](#本节只建立一次的资料) 和 [`sourceReview`](#每镜五项信息)。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts data/productions/chapter070/sectionNN/storyboard.json
 ```
 
-- **本版校对** 核原文哈希、锚点、行号、事件与主镜的双向引用、状态、五项字段和 `reviewed` 文稿哈希。原文路径相对仓库根目录，可用 `--root ROOT` 另指定。[逐镜状态](#逐镜状态检查)中，持续抓握可设 `compareVisible: true`，无需上版。
-- **出图后比版** 同一节有上版时加 `--previous 上版.json`，含 `additionalFrames` 子镜。按 `transitionReview` 核原图、机位、文稿、`sourceState` 和两侧转场。`settingsRevision` 变更时按 `reusedArtReview` [复查沿用图](production-lessons.md#跨镜道具与场景连续性)。
+- **本版校对** 核哈希、锚点、行号、事件互引、状态与五项字段。`--root ROOT` 指定原文根目录。[逐镜状态](#逐镜状态检查)可设 `compareVisible: true` 查持续抓握，无需上版。
+- **镜序** `additionalFrames` 中 `position: "before"` 排在主镜前，`after` 或省略排在主镜后。同侧按数组顺序核 `sourceState` 和转场。
+- **出图后比版** 本版路径后加 `--previous 上版.json`，限同节。`visualDesign` 下 `settingsRevision`、`characters`、`overrides` 或 `references` 有变，按 `reusedArtReview` [复查沿用图](production-lessons.md#跨镜道具与场景连续性)。
+- **转场** 按 `transitionReview` 核两侧原画、机位、文稿和状态。`scenePrompt` 变而图未换时复看原图。
 
-报告随分镜 JSON 交接，原始依据留在本地。事件覆盖、语义、知情边界和画面另核。旧稿缺字段时，原批准仅在原范围内有效。
+`valid` 只反映已登记的结构检查。比版提示、语义和画面另核。改共用提示后复看所有受影响镜头。报告随稿交接，依据留本地。

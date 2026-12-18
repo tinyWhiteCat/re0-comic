@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { PNG } from 'pngjs';
-import { screenCameraCrops } from './screen-camera-crops.js';
+import { screenCameraCrops, screenStoryboardCrops } from './screen-camera-crops.js';
 
 async function fixture(context: TestContext) {
   const dir = await mkdtemp(path.join(tmpdir(), 'camera-crops-'));
@@ -25,6 +25,58 @@ async function fixture(context: TestContext) {
   const plan = (data: object) => save('visual/manifest.json', { timeline, scenes: [scene], ...data });
   return { dir, scene, timing, enhanced, plan, save };
 }
+
+test('storyboard screening counts the single panel and distinguishes a planned zoom from an estimate', async context => {
+  const { dir, save } = await fixture(context);
+  const art = 'panel.png';
+  const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 816, height: 459 })));
+  const before = { id: '54A', art, artSha256, maxZoom: 4 / 3, position: 'before' };
+  const shot = { id: '54', image: art, imageSha256: artSha256, native: [1672, 941], additionalFrames: [before] };
+  const file = path.join(dir, 'board.json');
+  const digest = await save('board.json', { shots: [shot] });
+  const result = await screenStoryboardCrops(file, '1920x1080', 1.25);
+  assert.equal(result.storyboardSHA256, digest);
+  assert.deepEqual(result.needsUpscale, ['54A', '54']);
+  assert.equal(result.visualReview, 'required');
+  const [first, second] = result.scenes;
+  assert.deepEqual(first.source, [816, 459]);
+  assert.deepEqual(first.nativeCrop, [612, 344]);
+  assert.deepEqual(first.target, [2560, 1440]);
+  assert.equal(first.zoomSource, 'maxZoom');
+  assert.equal(second.zoomSource, 'scenario');
+  assert.deepEqual(second.nativeCrop, [653, 367]);
+  const full = await screenStoryboardCrops(file, '816x459');
+  assert.deepEqual(full.needsUpscale, ['54A']);
+  assert.equal(full.scenes[1].zoomSource, 'fullFrame');
+  assert.deepEqual(full.scenes[1].nativeCrop, [816, 459]);
+});
+
+test('storyboard screening uses the limiting edge, even when the original is wider than the output', async context => {
+  const { dir, scene, save } = await fixture(context);
+  const file = path.join(dir, 'board.json');
+  await save('board.json', { shots: [{ id: '01', art: scene.source, artSha256: scene.sha256 }] });
+  const square = await screenStoryboardCrops(file, '120x120');
+  assert.deepEqual(square.scenes[0].nativeCrop, [90, 90]);
+  assert.deepEqual(square.needsUpscale, ['01']);
+  assert.deepEqual((await screenStoryboardCrops(file, '160x80')).scenes[0].nativeCrop, [160, 80]);
+});
+
+test('a stale, missing or ambiguous panel cannot silently pass as a full-size storyboard', async context => {
+  const { dir, scene, save, enhanced } = await fixture(context);
+  const file = path.join(dir, 'board.json');
+  const shot = { id: '01', art: scene.source, artSha256: scene.sha256 };
+  const check = async (changes: object, zoom?: number) => {
+    await save('board.json', { shots: [{ ...shot, ...changes }] });
+    return screenStoryboardCrops(file, '160x90', zoom);
+  };
+  await assert.rejects(check({ artSha256: enhanced }), /SHA-256/);
+  await assert.rejects(check({ artSha256: undefined }), /01.*SHA-256/);
+  await assert.rejects(check({ additionalFrames: [{ id: '02' }] }), /02.*单幅原图/);
+  await assert.rejects(check({ additionalFrames: [shot] }), /Duplicate shot/);
+  await assert.rejects(check({ maxZoom: 0.8 }), /01.*maxZoom/);
+  await assert.rejects(check({}, NaN));
+  await assert.rejects(check({}, Infinity));
+});
 
 test('ranks the tightest displayed crop and measures native and enhanced inputs separately', async context => {
   const { dir, scene, enhanced, plan } = await fixture(context);

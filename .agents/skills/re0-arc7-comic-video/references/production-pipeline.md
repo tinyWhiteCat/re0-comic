@@ -30,7 +30,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
 | 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间抽取 PNG，可随主体逐帧裁出局部，核源时间戳。用法见[成片抽帧](#成片抽帧)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
-| 技能的 `scripts/screen-camera-crops.ts` | 按时间线与关键帧筛出[每镜最紧裁切](production-lessons.md#画面模糊与压缩块)，分别核算原图和增强图。 |
+| 技能的 `scripts/screen-camera-crops.ts` | `--storyboard` 按分镜单幅 PNG 与推近倍数估算[最紧裁切](production-lessons.md#画面模糊与压缩块)。正式相机模式按时间线和关键帧分别核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts` | 按同一时窗比对[混音和成片的整轨偏移](#小范围修复与验证)。 |
@@ -167,7 +167,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 ## 动作首帧与长镜头
 
-从共用动作表导出检查用 JSON 数组。动作检查用带帧界和字首的时间线，长镜检查只需帧率和画面段帧界。[音轨检查窗](#小范围修复与验证)按秒，[短语检查](#短语连读)还需字尾。仅当字段齐全且时间原点相同才共用文件。下文时间为全片绝对秒，帧号从 0 起，区间含首帧、不含结束帧。
+按镜号和事件编号合并冻结的动作计划与本版实测值，再导出检查用 JSON 数组。保留原计划和冻结文件。动作检查用带帧界和字首的时间线，长镜检查只需帧率和画面段帧界。[音轨检查窗](#小范围修复与验证)按秒，[短语检查](#短语连读)还需字尾。仅当字段齐全且时间原点相同才共用文件。下文时间为全片绝对秒，帧号从 0 起，区间含首帧、不含结束帧。
 
 1. 时间线含 `fps` 和 `shots`。每镜记录字符串 `id` 和整数帧号 `startFrame`、`endFrame`。需要对词的镜头另有逐字 `words`，如 `[{"char":"捂","t":361.883},{"char":"着","t":362.06}]`。也可直接读 `chars[{char,start}]`，每段只给一套字级时码。每项动作写配音段 `id`、触发词 `token` 和可见结果 `result`，再从下面三种定位方法中选一种。
 2. 若整张原画一出现就能看见结果，用 `art` 标图号。画面清单的 `parts` 每镜含 `id`、`startFrame`、`frames` 和 `cuts`。每次切入记全片绝对秒 `at` 和图号 `art`，首项对应段首帧。整段只用一幅时可用 `originals: [[图号, 哈希]]`。默认找本镜中该图第一次入画的帧。只有明确从回忆等画面切回时才指定 `returnFrom`。

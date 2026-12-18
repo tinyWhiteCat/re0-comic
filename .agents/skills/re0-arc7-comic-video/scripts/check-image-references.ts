@@ -10,6 +10,7 @@ const job = z.object({
   candidate: z.union([label, z.number()]).optional(),
   refs: z.unknown().optional(),
   referenceImages: z.unknown().optional(),
+  referenced_image_paths: z.unknown().optional(),
 });
 const paths = z.array(label);
 
@@ -38,11 +39,12 @@ export function checkImageReferences(input: unknown, required: string[], candida
     return digest;
   }
   const expected = required.map(file => ({ file, sha256: hash(path.resolve(file)) }));
-  const checks = tasks.flatMap(({ candidate, refs, referenceImages }, index) => {
+  const checks = tasks.flatMap(({ candidate, refs, referenceImages, referenced_image_paths }, index) => {
     if (selected.size && (candidate === undefined || !selected.has(String(candidate)))) return [];
-    const files = paths.safeParse(refs ?? referenceImages);
-    if (!files.success || (refs !== undefined && referenceImages !== undefined)) {
-      throw Error(`任务 ${index + 1} 须在 refs 或 referenceImages 中提供一组文件路径，只用其中一个字段。`);
+    const sources = [refs, referenceImages, referenced_image_paths].filter(value => value !== undefined);
+    const files = paths.safeParse(sources[0]);
+    if (sources.length !== 1 || !files.success) {
+      throw Error(`任务 ${index + 1} 须在 refs、referenceImages 或 referenced_image_paths 中提供一组文件路径，只用其中一个字段。`);
     }
     const actual = files.data.map(file => ({ file, sha256: hash(path.resolve(base, file)) }));
     const present = new Set(actual.map(item => item.sha256));
@@ -62,7 +64,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       base: { type: 'string' }, help: { type: 'boolean' },
     } });
     const usage = '用法 npx tsx check-image-references.ts 请求.json --require 设定图 [--candidate 编号] [--base 目录]';
-    if (values.help) console.log(usage + '\n--require 和 --candidate 可重复。不选编号时逐项检查全部任务。--require 相对当前目录，任务的参考图路径相对 --base，默认当前目录。');
+    if (values.help) console.log(usage + '\n每个任务用 refs、referenceImages 或 referenced_image_paths 中的一个路径数组。\n--require 和 --candidate 可重复。不选编号时逐项检查全部任务。--require 相对当前目录，任务的参考图路径相对 --base，默认当前目录。');
     else {
       if (positionals.length !== 1) throw Error(usage);
       const result = checkImageReferences(JSON.parse(readFileSync(positionals[0], 'utf8')), values.require ?? [], values.candidate, values.base);

@@ -8,13 +8,19 @@ export const textHash = (text: string) => createHash('sha256').update(text, 'utf
 type ObjectValue = Record<string, any>;
 
 // Event references belong to the main shots. The cuts follow the actual page order.
-function transitionFrames(board: ObjectValue, version: 'previous' | 'current'): ObjectValue[] {
+export function storyboardFrames(board: ObjectValue, version: 'previous' | 'current' = 'current'): ObjectValue[] {
   if (!Array.isArray(board?.shots) || !board.shots.length) throw Error(`${version} storyboard requires shots`);
   const ids = new Set<string>();
   return board.shots.flatMap((shot: ObjectValue) => {
     const extra = shot?.additionalFrames ?? [];
     if (!Array.isArray(extra)) throw Error(`Invalid additionalFrames in ${version} shot ${shot.id}`);
-    return [shot, ...extra].map((frame: ObjectValue) => {
+    const before: ObjectValue[] = [], after: ObjectValue[] = [];
+    for (const item of extra) {
+      if (item?.position === 'before') before.push(item);
+      else if (item?.position == null || item.position === 'after') after.push(item);
+      else throw Error(`Invalid additionalFrames position in ${version} shot ${shot.id}: ${item.position}`);
+    }
+    return [...before, shot, ...after].map((frame: ObjectValue) => {
       if (typeof frame?.id !== 'string' || !frame.id.trim()) throw Error(`${version} storyboard requires nonempty shot IDs`);
       if (ids.has(frame.id)) throw Error(`Duplicate shot ID in ${version} storyboard: ${frame.id}`);
       ids.add(frame.id);
@@ -44,7 +50,7 @@ function checkContinuity(board: ObjectValue, fail: (scope: string, message: stri
     fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值。');
     return review;
   }
-  const frames = transitionFrames(board, 'current');
+  const frames = storyboardFrames(board);
   const indices = new Map(frames.map((f, i) => [f.id, i]));
   for (const { key, from, to, compareVisible } of plan.data) {
     const start = indices.get(from), end = indices.get(to);
@@ -85,7 +91,7 @@ function checkContinuity(board: ObjectValue, fail: (scope: string, message: stri
 async function compareTransitions(file: string, board: ObjectValue, previousFile: string) {
   const prior = JSON.parse(await readFile(previousFile, 'utf8'));
   if (prior?.episode && board.episode && prior.episode !== board.episode) throw Error('Cannot compare different episodes');
-  const before = transitionFrames(prior, 'previous'), shots = transitionFrames(board, 'current');
+  const before = storyboardFrames(prior, 'previous'), shots = storyboardFrames(board);
   const indices = new Map(before.map((s, i) => [s.id, i]));
   const digests = new Map<string, string | undefined>();
   async function digest(json: string, shot: ObjectValue) {
@@ -106,7 +112,11 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
   // prior artwork independently of the ID-based edit and cut comparison.
   const previousRevision = prior.visualDesign?.settingsRevision ?? null;
   const currentRevision = board.visualDesign?.settingsRevision ?? null;
-  const settingsChanged = !isDeepStrictEqual(previousRevision, currentRevision);
+  // Legacy boards sometimes swap the reference list without recording a revision.
+  const changedReferences = ['characters', 'overrides', 'references'].filter(
+    key => !isDeepStrictEqual(prior.visualDesign?.[key], board.visualDesign?.[key]),
+  );
+  const settingsChanged = !isDeepStrictEqual(previousRevision, currentRevision) || changedReferences.length > 0;
   const priorArt = new Map<string, string[]>();
   const matches: Array<{ id: string; previousIds: string[]; sha256: string }> = [];
   const unverified: { previous: string[]; current: string[] } = { previous: [], current: [] };
@@ -139,6 +149,9 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
     const a = priorImage.hash, b = current.hash;
     if (a === undefined || b === undefined) reasons.push(`${shot.id} 原画未能比对`);
     else if (a !== b) reasons.push(`${shot.id} 原画变化`);
+    else if (a && priorImage.verified && current.verified && !isDeepStrictEqual(shot.scenePrompt, old.scenePrompt)) {
+      reasons.push(`${shot.id} 绘图提示已改，仍沿用原画`);
+    }
     if (shot.narration !== old.narration) reasons.push(`${shot.id} 旁白变化`);
     if (shot.frameDescription !== old.frameDescription || !isDeepStrictEqual(shot.camera, old.camera)) reasons.push(`${shot.id} 动作或运镜说明变化`);
     if (!isDeepStrictEqual(shot.sourceState, old.sourceState)) reasons.push(`${shot.id} 场景或人物状态记录变化`);
@@ -158,7 +171,10 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
   });
   return {
     transitionReview,
-    ...(settingsChanged && { reusedArtReview: { previousRevision, currentRevision, matches, unverified } }),
+    ...(settingsChanged && { reusedArtReview: {
+      previousRevision, currentRevision, matches, unverified,
+      ...(changedReferences.length > 0 && { changedReferences }),
+    } }),
   };
 }
 
@@ -258,8 +274,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
---previous 指向同一节的上版 JSON。按主镜和 additionalFrames 子镜的顺序，对照旁白、动作、机位、sourceState、相邻镜号和转场。
-visualDesign.settingsRevision 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
+--previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。
+按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
+visualDesign 的 settingsRevision、characters、overrides 或 references 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
 按两份 JSON 各自目录读取 art 或 image 原图计算 SHA-256。无法取图时使用 artSha256 或 imageSha256，缺少摘要时提示人工复核。
 transitionReview 列出需复看两侧画面的接点和新旧转场原文。to 为空表示片尾。提醒不影响 valid。`);
     else {

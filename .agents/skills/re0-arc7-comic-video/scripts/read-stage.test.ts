@@ -118,6 +118,19 @@ test('export checks keep the listening handoff without reloading sound selection
   assert.doesNotMatch(resumed.text, /^## 分轨与成片听审$/m);
 });
 
+test('later stages preserve frozen plans and reuse only verified playback coverage', async () => {
+  const alignment = await buildContext('alignment', { after: ['voice'] });
+  assert.match(alignment.text, /实测.*另存.*勿回写冻结文件/);
+  const sound = await buildContext('sound', { after: ['alignment'] });
+  assert.match(sound.text, /事件编号.*新证据另存.*冻结报告只读/);
+  const render = await buildContext('render', { after: ['alignment', 'sound'] });
+  assert.match(render.text, /最终 AAC.*另存.*成片听审记录/);
+  assert.match(render.text, /-show_frames.*时间戳.*ebur128=peak=true.*真峰/);
+  const review = await buildContext('review', { after: ['sound', 'render'] });
+  assert.match(review.text, /MP4 哈希.*同版只补未核项.*换版.*复验/);
+  assert.doesNotMatch(review.text, /^## (?:成片终检|分轨与成片听审)$/m);
+});
+
 test('render and final review check the input sequence and the encoded hold', async () => {
   const render = await buildContext('render');
   assert.match(render.text, /编码器实际读取的帧、顺序和版本.*当前清单/);
@@ -875,6 +888,55 @@ test('57-B distinguishes Foley binding coverage from audition coverage in stage 
   assert.match(sound.text, /实听、沿用和待听.*单声道.*立体声/);
   assert.match((await buildRole('sound')).text, /unboundFoley.*事件编号/);
   assert.match((await buildContext('render', { after: ['sound'] })).text, /foleyChecks.*unboundFoley.*漏绑/);
+});
+
+test('59-A checks the current outfit, architecture, repeated beats and single-panel resolution before review', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /最近一次换装.*武器.*建筑结构.*受损/);
+  assert.match(plan.text, /最大推近倍数.*单幅像素/);
+  assert.match(plan.text, /同一人连续发力.*每次发力落在哪一拍/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /按原文数清每次发力/);
+  assert.match(boards.text, /共用提示.*受影响镜头/);
+  assert.match(boards.text, /position.*before.*主镜前.*after/);
+  assert.match(boards.text, /screen-camera-crops\.ts --storyboard.*单幅 PNG.*PDF/);
+  const detail = await buildRole('boards', { risks: ['references', 'highlight', 'image-quality'] });
+  assert.match(detail.text, /共用提示.*改源头/);
+  assert.match(detail.text, /referenced_image_paths/);
+  assert.match(detail.text, /同一次动作换机位重放/);
+  assert.match(detail.text, /maxZoom.*--zoom.*nativeCrop.*needsUpscale/);
+  assert.match((await buildRole('continuity')).text, /鞋袜和武器数量.*共用提示/);
+});
+
+test('59-A separates action geometry from optical effects and follows both through final review', async () => {
+  const base = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(base.text, /门框和铰链.*眼眶/);
+  assert.match(base.text, /近浪和远烟.*遮住手脸/);
+  assert.match(base.text, /星点.*可见.*底图残光/);
+  const action = await buildRole('motion', { risks: ['action'] });
+  assert.match(action.text, /门扇数量.*门框.*铰链.*把手/);
+  assert.match(action.text, /面具.*瞳孔.*全幅/);
+  const fx = await buildContext('visuals', { after: ['visuals'], risks: ['effects'] });
+  assert.match(fx.text, /街面.*断口.*土层.*屋檐/);
+  assert.match(fx.text, /黑潮与黑手.*浪头.*远烟.*掌腕/);
+  assert.match(fx.text, /星光.*星点.*亮度/);
+  assert.match(fx.text, /侧脸和背影.*发梢/);
+  const review = await buildContext('review', { after: ['render'] });
+  assert.match(review.text, /换姿.*瞳孔.*眼火.*门轴/);
+  assert.match(review.text, /接触前一帧.*遮住手脸/);
+});
+
+test('59-A keeps actual audio, publication rights and mail-variant checks at the correct stages', async () => {
+  assert.match((await buildContext('voice')).text, /识别副本.*回听原音.*补录/);
+  assert.match((await buildContext('sound', { after: ['voice'] })).text, /局部增益.*剧情要求静默.*恢复/);
+  assert.match((await buildContext('covers')).text, /256 px.*分隔线.*手指/);
+  const pack = await buildContext('package', { after: ['covers'] });
+  assert.match(pack.text, /heldCuts.*firstChangeFrame.*跨镜字幕/);
+  assert.match(pack.text, /扉页.*约定.*公开投稿和商用/);
+  const mail = await buildContext('delivery', { channel: 'gmail', after: ['package'] });
+  assert.match(mail.text, /邮件版.*目录跳转/);
+  assert.match(mail.text, /接口超时或报错.*已发送.*收件箱.*SHA-256/);
+  assert.doesNotMatch((await buildContext('delivery', { channel: 'wormhole' })).text, /邮件版.*目录跳转/);
 });
 
 test('standalone illustration guidance stays separate from Bilibili cover production', async () => {

@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { storyboardFrames } from './check-storyboard-sources.js';
 
 const id = z.string().trim().min(1);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -47,10 +49,47 @@ function cropRatio(keys: z.infer<typeof key>[], u: number) {
   return (1 - p) / z0 + p / z1;
 }
 
-export async function screenCameraCrops(dir: string, size: string) {
+function outputSize(size: string): Size {
   const match = /^(\d+)x(\d+)$/.exec(size);
   if (!match) throw Error('请按宽x高填写输出尺寸，例如 1920x1080。');
-  const width = count.parse(Number(match[1])), height = count.parse(Number(match[2]));
+  return [count.parse(Number(match[1])), count.parse(Number(match[2]))];
+}
+
+// Before voice alignment there is no camera clock. Measure the cropped, single-frame
+// originals, not the contact sheet, a PDF preview or an upscaled export.
+export async function screenStoryboardCrops(file: string, size: string, zoom?: number) {
+  const [width, height] = outputSize(size);
+  const bytes = await readFile(file);
+  const frames = storyboardFrames(JSON.parse(bytes.toString()));
+  const magnification = z.number().min(1).max(Number.MAX_SAFE_INTEGER / Math.max(width, height));
+  const panel = z.object({ id, art: id, artSha256: hash, maxZoom: magnification.optional() });
+  const fallback = zoom === undefined ? 1 : magnification.parse(zoom);
+  const scenes = [];
+  for (const shot of frames) {
+    const input = panel.safeParse(shot);
+    if (!input.success) throw Error(`第 ${shot.id} 镜请核对单幅原图、SHA-256 与预计最大推近倍数 maxZoom。`);
+    const { art, artSha256, maxZoom = fallback } = input.data;
+    const source = await pngSize(path.dirname(file), art, artSha256);
+    // Fit by cover, then zoom. A portrait source and a wide source have different limiting axes.
+    const nativeScale = Math.max(width / source[0], height / source[1]) * maxZoom;
+    scenes.push({
+      id: input.data.id, source, maxZoom,
+      zoomSource: input.data.maxZoom !== undefined ? 'maxZoom' : zoom === undefined ? 'fullFrame' : 'scenario',
+      nativeCrop: [Math.round(width / nativeScale), Math.round(height / nativeScale)],
+      nativeScale, target: [Math.ceil(width * maxZoom), Math.ceil(height * maxZoom)],
+    });
+  }
+  scenes.sort((a, b) => b.nativeScale - a.nativeScale);
+  return {
+    storyboardSHA256: sha256(bytes), width, height, scenes,
+    needsUpscale: scenes.filter(s => s.nativeScale > 1).map(s => s.id),
+    visualReview: 'required',
+    scope: '按单幅原图等比铺满估算。fullFrame 只算满幅，scenario 用指定倍数试算。成片按实际采样框另核。',
+  };
+}
+
+export async function screenCameraCrops(dir: string, size: string) {
+  const [width, height] = outputSize(size);
   const [visualBytes, timeBytes] = await Promise.all(
     ['visual/manifest.json', 'timeline.json'].map(name => readFile(path.join(dir, name))),
   );
@@ -119,18 +158,23 @@ export async function screenCameraCrops(dir: string, size: string) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const usage = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视频版本目录 1920x1080';
-  if (args.length === 1 && args[0] === '--help') console.log(usage);
-  else if (args.length !== 2) {
-    console.error(usage);
-    process.exitCode = 1;
-  } else {
-    try {
-      console.log(JSON.stringify(await screenCameraCrops(args[0], args[1]), null, 2));
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
+  const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts';
+  const usage = `${command} 视频版本目录 1920x1080\n${command} --storyboard 分镜.json 1920x1080 [--zoom 1.25]\n分镜逐幅核原始 PNG 和哈希。每幅的 maxZoom 优先，未填用 --zoom 试算，两者都缺时只算满幅。`;
+  try {
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+      storyboard: { type: 'boolean' }, zoom: { type: 'string' }, help: { type: 'boolean' },
+    } });
+    if (values.help) console.log(usage);
+    else {
+      if (positionals.length !== 2 || (!values.storyboard && values.zoom !== undefined)) throw Error(usage);
+      const [input, size] = positionals;
+      const report = values.storyboard
+        ? await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom))
+        : await screenCameraCrops(input, size);
+      console.log(JSON.stringify(report, null, 2));
     }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
   }
 }

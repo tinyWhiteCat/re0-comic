@@ -44,14 +44,14 @@
 - **双人镜** 沿视线横移或推拉，表情接台词，到位留一拍。人物或背架贴近画边时减小幅度。[画面与动效](quality-checklist.md#画面与动效)
 - **篝火** 第 14 节沿原画笔触微调火形和亮度，先处理火塘反光与向火的衣缘，再让窗门日光沿原方向缓变。实拍元素须匹配边缘、颗粒、色温和光源位置。
 - **片头题字** 动笔前看第 50 节的[透明题字](../../../../docs/productions/chapter070/section50/intro/intro-title.png)、[成片六帧](../../../../docs/productions/chapter070/section50/intro/opening-preview.jpg)和[片尾双语原图](#片尾放置与抽查)。画节名时跟随本期片尾的笔画粗细、收笔走势和淡入淡出节奏。保留冷白裂纹、淡紫细描边和荆枝。仅给印刷体换色或给手写字加扫光，容易丢掉笔意。
-- **首镜排版** 长节名试排单行和分行，叠上 `RE 0`、节号和首句双语字幕。按明暗找留白，题字避开脸、手和动作。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)突出品牌、弱化节名的旧排法仅供参考。
+- **首镜排版** 长节名试排单行和分行，叠上 `RE 0`、节号和首句双语字幕。按明暗找留白，题字避开脸、手和动作。[第 45 节](../../../../docs/productions/chapter070/section45/retrospective.md#片头字幕与动作声)把「魂婚」放在门板暗部。
 - **小屏复看** [第 52 节](../../../../docs/productions/chapter070/section52/retrospective.md#片头题字与片尾呼应)把品牌、篇名与节号收成一行，避免星线混进屋瓦反光。[第 53 节](../../../../docs/productions/chapter070/section53/retrospective.md#分镜台词与发布图)按片尾笔势重画节名，叠首句字幕看完整显影和退净两处。
 
 ## 片尾放置与抽查
 
 透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右侧和底部留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
-- **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的 `outro-review-v1` 仅批准当时的透明字标和布局。1080p 画面中，字标框左上角在 (1000,770)，尺寸 820×274，淡入 0.9 秒。记录见 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
+- **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的字标位置、大小和淡入时长仅在该节获批。复做该版时查 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
 - **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时查 `data/productions/chapter070/section01/keyframes-v5/video/continuity/delivery/outro-re0.png` 或其他采用备份并核哈希，按当期时间线与已交付 MP4 核布局和淡入。
 
 ## 封面与标题：人物冲突与悬念

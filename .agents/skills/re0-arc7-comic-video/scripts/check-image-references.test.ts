@@ -35,6 +35,20 @@ test('reference matching is by file content for each selected job, independent o
   assert.deepEqual(JSON.parse(cli.stdout).checks.map((c: { missing: string[] }) => c.missing), [['blade.png'], []]);
 });
 
+test('raw image generation requests keep their own reference paths and reject competing fields', () => {
+  const file = fileURLToPath(import.meta.url);
+  const request = { prompt: '街景', referenced_image_paths: [path.basename(file)], transparent_background: false };
+  const result = checkImageReferences(request, [file], [], path.dirname(file));
+  assert.equal(result.passed, true);
+  assert.deepEqual(result.checks[0]?.actual.map(item => item.file), request.referenced_image_paths);
+  const missing = checkImageReferences({ prompt: file, referenced_image_paths: [] }, [file]);
+  assert.deepEqual(missing.checks[0]?.missing, [file]);
+  for (const extra of [{ refs: [file] }, { referenceImages: [] }, { refs: null, referenceImages: [file] }]) {
+    assert.throws(() => checkImageReferences({ ...request, ...extra }, [file]), /只用其中一个/);
+  }
+  assert.throws(() => checkImageReferences({ referenced_image_paths: file }, [file]), /referenced_image_paths/);
+});
+
 test('empty, unknown or ambiguous selections cannot pass', () => {
   const file = fileURLToPath(import.meta.url);
   assert.throws(() => checkImageReferences([], [file]), /清单为空/);
