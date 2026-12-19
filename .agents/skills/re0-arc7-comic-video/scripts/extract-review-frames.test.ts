@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
-import { extractReviewFrames, frameAtTime } from './extract-review-frames.js';
+import { extractReviewFrames, frameAtTime, screenCadence } from './extract-review-frames.js';
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL('./extract-review-frames.ts', import.meta.url));
@@ -186,6 +186,74 @@ test('fixed crop deltas count RGB changes once per pixel and retain the first pe
   ]);
 });
 
+test('fixed landmarks separate half-rate movement from full-rate motion, static areas and a single cut', async context => {
+  const dir = await mkdtemp(path.join(tmpdir(), 're0-cadence-'));
+  context.after(() => rm(dir, { recursive: true, force: true }));
+  const video = path.join(dir, 'pan.mkv'), request = path.join(dir, 'request.json');
+  // Four adjacent crops of the same ramp. A moving object outside a crop
+  // must not mask the repeated background in it.
+  const raw = Buffer.alloc(18 * 32 * 8 * 4);
+  for (let frame = 0; frame < 18; frame++) {
+    for (let pixel = 0; pixel < 32 * 8; pixel++) {
+      const x = pixel % 32;
+      const dx = [frame - frame % 2, frame, 0, frame < 9 ? 0 : 10][Math.floor(x / 8)];
+      const value = (dx + x % 8) * 5;
+      raw.set([value, value, value, 255], (frame * 32 * 8 + pixel) * 4);
+    }
+  }
+  await writeFile(path.join(dir, 'pan.rgba'), raw);
+  await exec('ffmpeg', [
+    '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '32x8', '-r', '24', '-i', path.join(dir, 'pan.rgba'),
+    '-c:v', 'ffv1', '-pix_fmt', 'bgra', '-threads', '1', video,
+  ]);
+  const range = (x: number, startFrame = 1) => ({
+    startFrame, endFrame: 18, purpose: '地标', crop: { width: 8, height: 8, points: [[startFrame, x, 0]], cadence: true },
+  });
+  const combined = range(0, 0);
+  await writeFile(request, JSON.stringify({ frames: [
+    range(0), range(8), range(16), range(24), { ...combined, crop: { ...combined.crop, deltaThreshold: 4 } },
+  ] }));
+  const result = await extractReviewFrames(video, request, path.join(dir, 'report'));
+  const ranges = result.ranges!;
+  assert.equal(result.decoder.passes, 1);
+  assert.deepEqual(ranges.map(r => r.cadence?.status),
+    ['alternating', 'no-pattern', 'low-change', 'low-change', 'alternating']);
+  const first = ranges[0].cadence!;
+  assert.equal(first.evenMedianMae, 0);
+  assert.equal(first.oddMedianMae, 10);
+  assert.equal(first.alternatingGroups, 8);
+  assert.equal(first.groups, 8);
+  assert.deepEqual(first.pairs[0], { fromFrame: 1, toFrame: 2, mae: 10 });
+  assert.equal(ranges[0].delta, undefined);
+  assert.equal(ranges[1].cadence!.evenMedianMae, 5);
+  assert.equal(ranges[4].cadence!.pairs.length, 17);
+  assert.equal(ranges[4].cadence!.groups, 8);
+  assert.equal(ranges[4].delta!.peak.changedPixels, 64);
+});
+
+test('cadence tolerates small residual changes and distinguishes recurring alternation from isolated spikes', () => {
+  const pts = Array.from({ length: 9 }, (_, frame) => Math.round(1000 * frame / 24));
+  const pairs = (values: number[]) => values.map((mae, fromFrame) => ({ fromFrame, toFrame: fromFrame + 1, mae }));
+  const trace = pairs([1.4, 0.6, 1.3, 0.52, 1.28, 0.32, 1.1, 0.82]);
+  const result = screenCadence(trace, pts);
+  assert.equal(result.status, 'alternating');
+  assert.equal(result.alternatingGroups, 3);
+  assert.equal(screenCadence(pairs([1, 1, 8, 0, 0.8, 0.9, 1, 1]), pts).status, 'no-pattern');
+  assert.equal(screenCadence(pairs([0, 0.1, 0, 0.2, 0, 0.1, 0, 0.2]), pts).status, 'low-change');
+  assert.throws(() => screenCadence(trace.slice(1), pts), /八对/);
+  assert.throws(() => screenCadence(trace, pts.slice(1)), /PTS/);
+  assert.throws(() => screenCadence([...trace.slice(0, 7), trace[0]], pts), /连续帧对/);
+});
+
+test('cadence warns about irregular presentation intervals instead of classifying motion', async context => {
+  const { video, requests, output } = await fixture(context);
+  await writeFile(requests, JSON.stringify({ frames: [{
+    startFrame: 9, endFrame: 18, purpose: '帧间隔', crop: { width: 40, height: 20, points: [[9, 0, 0]], cadence: true },
+  }] }));
+  const result = await extractReviewFrames(video, requests, output);
+  assert.equal(result.ranges![0].cadence!.status, 'irregular-pts');
+});
+
 test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks cannot publish partial output', async context => {
   const { directory, video, requests, output } = await fixture(context);
   const before = await readdir(directory);
@@ -201,6 +269,8 @@ test('bad intervals and incomplete, ambiguous or out-of-bounds crop tracks canno
       { before: [3, 0, 0], after: [7, 0, 0] }, { before: [1, 0, 0], after: [6, 0, 0] },
       { before: [1, 0, 0], after: [8, 153, 0] }, { before: [-1, 0, 0], after: [8, 0, 0] },
     ].map(context => ({ crop: { ...crop, context } })),
+    { crop: { ...crop, cadence: true } }, { crop: { ...crop, cadence: 'true' } },
+    { endFrame: 12, crop: { ...crop, points: [[3, 0, 0], [11, 2, 1]], cadence: true } },
     ...[-1, 0.5, 255, '8', null].map(deltaThreshold => ({ crop: { ...crop, deltaThreshold } })),
     ...[[], [[4, 0, 0]], [[3, 1, 1], [5, 4, 4]], [[3, 0, 0], [3, 1, 1], [6, 2, 2]],
       [[3, 1, 1], [6, 153, 0]]].map(points => ({ crop: { ...crop, points } })),

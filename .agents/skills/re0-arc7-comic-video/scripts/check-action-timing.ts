@@ -22,7 +22,7 @@ const timeline = z.object({
   visualShots: z.array(span).nonempty().optional(),
 });
 const foley = z.array(z.strictObject({
-  id: text, offsetMs: z.number().default(0), basis: text.optional(),
+  id: text, offsetMs: z.number().default(0), basis: text.optional(), stopBeforeVisualId: text.optional(),
 }).refine(f => f.offsetMs === 0 || f.basis, '拟音有意提前或延后时请写明 basis。')).nonempty();
 const beat = z.strictObject({ frame, label: text });
 const actions = z.array(z.strictObject({
@@ -48,6 +48,7 @@ const visuals = z.object({
 type Action = z.infer<typeof actions>[number];
 type Shot = z.infer<typeof timeline>['shots'][number];
 type Part = z.infer<typeof visuals>['parts'][number];
+type FoleyStop = { visualId: string; cutFrame: number; last: number; deltaMs: number; matched: boolean };
 
 // Time is in absolute seconds. Discard only floating point noise at an exact frame boundary.
 const displayFrame = (seconds: number, fps: number) => Math.ceil(seconds * fps - 1e-7) || 0;
@@ -129,9 +130,10 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
   const frames: { frame: number; purpose: string }[] = [];
   const foleyChecks = new Map<string, {
     id: string; label: string; contactFrame: number; first: number; offsetMs: number; deltaMs: number; matched: boolean;
+    stop?: FoleyStop;
   }>();
   const checkFoley = (refs: Action['foley'], contactFrame: number, label: string) => {
-    for (const { id, offsetMs } of refs ?? []) {
+    for (const { id, offsetMs, stopBeforeVisualId } of refs ?? []) {
       if (!sound) throw Error('动作已绑定拟音，请提供 --sound-plan。');
       if (foleyChecks.has(id)) throw Error('拟音事件重复绑定 ' + id);
       const event = sound.effects.get(id);
@@ -140,8 +142,24 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
       const expected = contactFrame / fps + offsetMs / 1000;
       if (expected < 0 || expected >= audioEnd || event.first >= audioEnd) throw Error(id + ' 计划或实测起声越出全片。');
       const delta = event.first - expected;
+      let stop: FoleyStop | undefined;
+      if (stopBeforeVisualId !== undefined) {
+        const cutFrame = visualShots?.find(s => s.id === stopBeforeVisualId)?.startFrame;
+        if (cutFrame === undefined) throw Error(id + ' 在 visualShots 找不到收声切点 ' + stopBeforeVisualId);
+        const cutTime = cutFrame / fps;
+        if (cutTime <= expected) throw Error(id + ' 收声切点须晚于计划起声。');
+        const { last } = event;
+        if (typeof last !== 'number' || !Number.isFinite(last)) throw Error(id + ' 须提供实测最后有效样本时间 last，不能用排程 end 代替。');
+        if (last < event.first || last >= audioEnd) throw Error(id + ' 的 last 早于实测起声或越出全片。');
+        // The last active sample is inclusive. Compare before rounding, without the onset tolerance.
+        stop = { visualId: stopBeforeVisualId, cutFrame, last,
+          deltaMs: Number(((last - cutTime) * 1000).toFixed(3)) || 0, matched: last < cutTime };
+        frames.push({ frame: cutFrame - 1, purpose: id + ' · 收声切点前一帧' },
+          { frame: cutFrame, purpose: id + ' · 收声切点首帧' });
+      }
       foleyChecks.set(id, { id, label, contactFrame, first: event.first, offsetMs,
-        deltaMs: Number((delta * 1000).toFixed(3)) || 0, matched: Math.abs(delta * fps) <= 0.5 + 1e-7 });
+        deltaMs: Number((delta * 1000).toFixed(3)) || 0, ...(stop && { stop }),
+        matched: Math.abs(delta * fps) <= 0.5 + 1e-7 && (!stop || stop.matched) });
     }
   };
   const checks = actions.parse(plan).map(a => {
@@ -254,7 +272,9 @@ followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围
 动作及后续落点可分别加 foley:[{"id":"F1"}]。--sound-plan 读取 fps 和 events 中 track 为 effects 的实测 first（全片秒）。
 unboundFoley 列出未绑定的拟音，缺实测起声时 first 为 null。未绑定项不影响 timingMatched 和退出码。
 脚本只查绑定范围和时序。即使清单为空，也要另记逐项听审情况。
-相对画面有意错开的声音在绑定内写 offsetMs 和 basis。偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
+相对画面有意错开的声音在绑定内写 offsetMs 和 basis。起声偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
+切镜时须收声的拟音可写 foley:[{"id":"F12-2","stopBeforeVisualId":"13"}]。该事件实测最后有效样本 last（全片秒）须早于 visualShots 中指定画面段的首帧。
+foleyChecks[].stop 给出切点帧号和收声差值 deltaMs（负数为早）。收声不套用起声容差。未指定收声切点的拟音只核起声。
 --layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
 段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
 仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在配音段内，只有 visualId 的实测首帧可跨段。

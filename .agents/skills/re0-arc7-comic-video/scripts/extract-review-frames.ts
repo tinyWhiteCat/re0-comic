@@ -20,12 +20,13 @@ const rangeRequest = z.strictObject({
     points: z.array(cropPoint).min(1),
     context: cropContext.optional(),
     deltaThreshold: index.max(254).optional(),
+    cadence: z.boolean().optional(),
   }).optional(),
 });
 // Older point reports may carry shot IDs and other metadata. Never silently
 // discard a second selector or a crop that would require a range.
 const absent = z.never().optional();
-const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent, deltaThreshold: absent });
+const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent, deltaThreshold: absent, cadence: absent });
 const frameRequests = z.object({ frames: z.array(z.union([
   pointRequest.extend({ frame: index, timeMs: absent }),
   pointRequest.extend({ timeMs: index, frame: absent }),
@@ -33,31 +34,75 @@ const frameRequests = z.object({ frames: z.array(z.union([
 ])).min(1) });
 
 type PixelChange = { fromFrame: number; toFrame: number; changedPixels: number };
+type FrameChange = { fromFrame: number; toFrame: number; mae: number };
 type ReviewRange = {
   startFrame: number; endFrame: number; purpose: string; directory?: string; pointSamples: number;
   context?: z.infer<typeof cropContext>;
   delta?: { threshold: number; pairs: PixelChange[]; peak: PixelChange };
+  cadence?: ReturnType<typeof screenCadence>;
 };
 type Crop = {
   directory: string; x: number; y: number; width: number; height: number;
   compare?: (frame: number, data: Buffer) => void;
 };
 
-// One independent previous crop per active range. The manifest keeps counts only.
-function compareAdjacent(range: ReviewRange, threshold: number) {
+// Compare the two phases of a moving shot. This screens for repeated holds,
+// not camera speed. One large change at a cut is insufficient evidence.
+export function screenCadence(pairs: readonly FrameChange[], pts: readonly number[]) {
+  if (pairs.length < 8) throw Error('隔帧筛查至少需要八对相邻帧。');
+  function median(parity: number) {
+    const sorted = pairs.filter(p => p.fromFrame % 2 === parity).map(p => p.mae).sort((a, b) => a - b);
+    const m = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+  }
+  const evenMedianMae = median(0), oddMedianMae = median(1);
+  const lowParity = evenMedianMae <= oddMedianMae ? 0 : 1;
+  const groups = Math.floor(pairs.length / 2);
+  const noiseFloor = 0.5; // RGB levels. Ignore tiny codec fluctuations in flat areas.
+  let alternatingGroups = 0, minStep = Infinity, maxStep = 0;
+  for (const [i, pair] of pairs.entries()) {
+    const step = pts[pair.toFrame] - pts[pair.fromFrame];
+    if (pair.fromFrame !== pairs[0].fromFrame + i || pair.toFrame !== pair.fromFrame + 1 ||
+        !Number.isSafeInteger(step) || step <= 0 || !Number.isFinite(pair.mae) || pair.mae < 0 || pair.mae > 255) {
+      throw Error('隔帧筛查须提供连续帧对、有效源 PTS 和 0–255 的 RGB 平均绝对差。');
+    }
+    minStep = Math.min(minStep, step);
+    maxStep = Math.max(maxStep, step);
+    if (i % 2 === 0) continue;
+    const [low, high] = pair.fromFrame % 2 === lowParity ? [pair, pairs[i - 1]] : [pairs[i - 1], pair];
+    // Held camera poses can still differ because of grain or compression.
+    if (high.mae >= noiseFloor && low.mae * 2 <= high.mae) alternatingGroups++;
+  }
+  // Allow up to one tick of rounding (e.g. 41/42 ms at 24 fps) but not a doubled interval.
+  const status = maxStep - minStep > Math.min(1, minStep * 0.1) ? 'irregular-pts'
+    : Math.max(evenMedianMae, oddMedianMae) < noiseFloor ? 'low-change'
+    : alternatingGroups >= groups * 0.75 ? 'alternating' : 'no-pattern';
+  return { status, evenMedianMae, oddMedianMae, groups, alternatingGroups, pairs };
+}
+
+// Both measurements share one previous crop per active fixed window.
+function compareAdjacent(range: ReviewRange, threshold: number | undefined, cadence: boolean, pts: number[]) {
   let previous: Buffer | undefined;
+  const changes: FrameChange[] = [];
   return (frame: number, data: Buffer) => {
     if (previous) {
-      let changedPixels = 0;
+      let changedPixels = 0, absoluteDifference = 0;
       for (let i = 0; i < data.length; i += 4) {
-        if (Math.abs(data[i] - previous[i]) > threshold ||
-            Math.abs(data[i + 1] - previous[i + 1]) > threshold ||
-            Math.abs(data[i + 2] - previous[i + 2]) > threshold) changedPixels++;
+        const r = Math.abs(data[i] - previous[i]), g = Math.abs(data[i + 1] - previous[i + 1]);
+        const b = Math.abs(data[i + 2] - previous[i + 2]);
+        if (threshold !== undefined && Math.max(r, g, b) > threshold) changedPixels++;
+        if (cadence) absoluteDifference += r + g + b;
       }
-      const pair = { fromFrame: frame - 1, toFrame: frame, changedPixels };
-      if (!range.delta) range.delta = { threshold, pairs: [], peak: pair };
-      range.delta.pairs.push(pair);
-      if (changedPixels > range.delta.peak.changedPixels) range.delta.peak = pair;
+      if (threshold !== undefined) {
+        const pair = { fromFrame: frame - 1, toFrame: frame, changedPixels };
+        if (!range.delta) range.delta = { threshold, pairs: [], peak: pair };
+        range.delta.pairs.push(pair);
+        if (changedPixels > range.delta.peak.changedPixels) range.delta.peak = pair;
+      }
+      if (cadence) {
+        changes.push({ fromFrame: frame - 1, toFrame: frame, mae: absoluteDifference / (data.length / 4 * 3) });
+        if (frame + 1 === range.endFrame) range.cadence = screenCadence(changes, pts);
+      }
     }
     previous = frame + 1 < range.endFrame ? data : undefined;
   };
@@ -65,14 +110,17 @@ function compareAdjacent(range: ReviewRange, threshold: number) {
 
 // One point is a fixed window. Interpolate only its position, never the pixels.
 function planCrops({ startFrame, endFrame, crop }: z.infer<typeof rangeRequest>, range: ReviewRange,
-  crops: Map<number, Crop[]>) {
+  crops: Map<number, Crop[]>, pts: number[]) {
   const { directory } = range;
   if (!crop || !directory) return;
-  const { points, width, height, deltaThreshold, context } = crop;
+  const { points, width, height, deltaThreshold, context, cadence = false } = crop;
   if (deltaThreshold !== undefined && (points.length !== 1 || endFrame - startFrame < 2)) {
     throw Error(`${directory} 的 deltaThreshold 仅适用于至少两帧的单点固定裁框。`);
   }
-  const compare = deltaThreshold === undefined ? undefined : compareAdjacent(range, deltaThreshold);
+  if (cadence && (points.length !== 1 || endFrame - startFrame < 9)) {
+    throw Error(`${directory} 的 cadence 需要至少九帧的单点固定裁框。`);
+  }
+  const compare = cadence || deltaThreshold !== undefined ? compareAdjacent(range, deltaThreshold, cadence, pts) : undefined;
   if (points[0][0] !== startFrame || (points.length > 1 && points.at(-1)![0] !== endFrame - 1) ||
       points.some(([frame], i) => i > 0 && frame <= points[i - 1][0])) {
     throw Error(`${directory} 的裁框须从区间首帧开始。移动裁框的帧号须严格递增，止于区间最后一帧。`);
@@ -132,6 +180,8 @@ const usage = `用法
 before 帧小于 startFrame，after 帧不小于 endFrame。两帧独立定位，不参与插值和相邻帧差统计。
 至少两帧的单点固定裁框可设 crop.deltaThreshold（整数 0–254）。相邻帧任一 RGB 通道绝对差大于阈值的像素只计一次。
 ranges[].delta 记录逐对计数和首个峰值帧对。变化包含主体运动、运镜与压缩影响，只用于定位复看。
+连续运镜时可在至少九帧的固定地标裁框设 crop.cadence=true。ranges[].cadence 按帧对起始帧奇偶比较 RGB 平均绝对差。
+alternating 提示隔帧停跳疑点，low-change 或 irregular-pts 表示变化不足或帧间隔不均。no-pattern 仅表示未见该规律。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
 生成编号 PNG、局部图（如指定）、manifest.json 和 decoder.log。清单核对帧号与哈希，画面仍需实看。`;
 
@@ -210,7 +260,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
   const parsed = frameRequests.safeParse(JSON.parse(requestBytes.toString('utf8')));
-  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.context 需填 before 和 after 两个裁框点，crop.deltaThreshold 可选 0–254 的整数。裁框格式见 --help。');
+  if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.context 需填 before 和 after 两个裁框点，crop.deltaThreshold 可选 0–254 的整数，crop.cadence 可选布尔值。裁框格式见 --help。');
   const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
     sha256(video), readSourceTimestamps(video),
   ]);
@@ -230,7 +280,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
       }
       const directory = request.crop ? `crop-${ranges.length + 1}` : undefined;
       const range = { startFrame, endFrame, purpose, directory, pointSamples: 0 };
-      if (directory) planCrops(request, range, crops);
+      if (directory) planCrops(request, range, crops, sourcePts);
       ranges.push(range);
       continue;
     }
@@ -349,6 +399,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         if (r.delta) {
           const { fromFrame, toFrame, changedPixels } = r.delta.peak;
           console.log(`${r.directory} 变化像素峰值在第 ${fromFrame} 至 ${toFrame} 帧，${changedPixels} 个像素超过阈值 ${r.delta.threshold}。仅供定位，结果包含主体运动、运镜与压缩影响。`);
+        }
+        if (r.cadence) {
+          const { status, evenMedianMae, oddMedianMae, alternatingGroups, groups } = r.cadence;
+          console.log(`${r.directory} 隔帧变化筛查 ${status}，偶、奇帧起算的 RGB 平均绝对差中位数为 ${evenMedianMae.toFixed(3)}、${oddMedianMae.toFixed(3)}，交替 ${alternatingGroups}/${groups} 组。请对照相机轨迹原速复看。`);
         }
       }
       console.log(`已核对并提取 ${manifest.frames.length} 帧，清单位于 ${path.resolve(args[2], 'manifest.json')}。`);

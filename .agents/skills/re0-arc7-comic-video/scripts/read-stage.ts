@@ -141,6 +141,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
   illustration: ['production-lessons.md', '宣传海报与分镜插画'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
+  transfer: ['delivery-and-publishing.md', '取件失败时'],
 };
 
 function riskLesson(...keys: string[]): Route {
@@ -248,10 +249,6 @@ export async function buildRole(role: string, options: { risks?: string[]; repai
   );
 }
 
-async function buildRisk(topics: string[]) {
-  return buildSelection([...new Set(topics)].join(', '), { defaults: [], docs: [] }, { risks: topics, mode: 'risk' });
-}
-
 async function buildSelection(
   stage: string,
   route: Route,
@@ -345,7 +342,8 @@ async function buildSelection(
     }
   }
   const heading = { stage: '当前阶段', lesson: '制作心得', role: '制作分工', risk: '风险说明' }[options.mode ?? 'stage'];
-  const selection = options.channel ? `${stage} / ${options.channel}` : stage;
+  const scope = options.mode === 'risk' ? [...selectedRisks].join(', ') : stage;
+  const selection = options.channel ? `${scope} / ${options.channel}` : scope;
   const skipNotice = skipped.size
     ? `已跳过前序阶段（${afterStages.join(', ')}）的基础规格行或章节，共 ${skipped.size} 项。明细见 --stats。\n\n`
     : '';
@@ -354,7 +352,7 @@ async function buildSelection(
     || '本次没有新增规则。按已读要求检查当前版本，阅读记录不代表验收通过。';
   const text = `# ${heading}：${selection}\n\n按本轮范围核原著、原画和批准记录。命令在仓库根目录运行。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
   return {
-    stage,
+    stage: scope,
     ...(options.channel ? { channel: options.channel } : {}),
     bytes: Buffer.byteLength(text),
     text,
@@ -378,7 +376,9 @@ function parseReadFlags(args: string[], stageOptions: boolean) {
     if (a === '--risk' && args[0] && !args[0].startsWith('--')) {
       selectedRisks.push(args.shift()!);
     } else if (stageOptions && a === '--after' && args[0] && !args[0].startsWith('--')) {
-      for (const item of args.shift()!.split(',').map(s => s.trim()).filter(Boolean)) after.push(item);
+      const stages = args.shift()!.split(',').map(s => s.trim());
+      if (stages.includes('')) return { error: 'Empty stage in --after', selectedRisks, after, channel, repair, stats };
+      after.push(...stages);
     } else if (stageOptions && a === '--channel' && channel === undefined && args[0] && !args[0].startsWith('--')) {
       channel = args.shift();
     } else if (a === '--repair') {
@@ -394,8 +394,10 @@ function parseReadFlags(args: string[], stageOptions: boolean) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), stage = args.shift();
-  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean, key: 'stage' | 'role' | 'risk' = 'stage') => {
+  const show = (result: Awaited<ReturnType<typeof buildSelection>>, stats: boolean, key: 'stage' | 'lesson' | 'role' | 'risk' = 'stage') => {
     const payload: Record<string, unknown> = { [key]: result.stage, bytes: result.bytes, sections: result.sections };
+    // Older consumers read the lesson name from the stage field.
+    if (key === 'lesson') payload.stage = result.stage;
     if (result.channel) payload.channel = result.channel;
     if (result.skipped.length) payload.skipped = result.skipped;
     console.log(stats ? JSON.stringify(payload, null, 2) : result.text);
@@ -404,7 +406,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (stage === '--lesson') {
     const [topic, flag, ...extra] = args;
     if (!topic || (flag && flag !== '--stats') || extra.length) fail(Error('Use --lesson TOPIC [--stats]'));
-    else buildLesson(topic).then(result => show(result, flag === '--stats')).catch(fail);
+    else buildLesson(topic).then(result => show(result, flag === '--stats', 'lesson')).catch(fail);
   } else if (stage === '--role') {
     const role = args.shift();
     if (!role || role.startsWith('--')) {
@@ -417,11 +419,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else if (stage === '--risk') {
     const parsed = parseReadFlags([stage, ...args], false);
     if (parsed.error || parsed.repair) fail(Error('Use --risk TOPIC [--risk TOPIC]... [--stats]'));
-    else buildRisk(parsed.selectedRisks).then(result => show(result, parsed.stats, 'risk')).catch(fail);
+    else buildSelection('', { defaults: [], docs: [] }, { risks: parsed.selectedRisks, mode: 'risk' })
+      .then(result => show(result, parsed.stats, 'risk')).catch(fail);
   } else if (!stage || stage === '--help') {
     console.log(
       `Usage: read-stage.ts STAGE [--after PREV[,PREV...]] [--risk TOPIC]... [--repair] [--stats]\n` +
-      `       read-stage.ts delivery --channel wormhole|gmail [--after PREV[,PREV...]] [--stats]\n` +
+      `       read-stage.ts delivery --channel wormhole|gmail [--after PREV[,PREV...]] [--risk TOPIC]... [--repair] [--stats]\n` +
       `       read-stage.ts --risk TOPIC [--risk TOPIC]... [--stats]\n` +
       `       read-stage.ts --lesson TOPIC [--stats]\n` +
       `       read-stage.ts --role ROLE [--risk TOPIC]... [--repair] [--stats]\n` +

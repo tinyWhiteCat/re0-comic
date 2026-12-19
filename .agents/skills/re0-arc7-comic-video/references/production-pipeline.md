@@ -27,8 +27,8 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-image-references.ts` | 按文件内容核对[候选任务的参考图](source-fidelity.md#核对出图参考)。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
-| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现和拟音起声](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
-| 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间抽取 PNG，可随主体逐帧裁出局部，核源时间戳。用法见[成片抽帧](#成片抽帧)。 |
+| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现、拟音起声与指定收声切点](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
+| 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间[抽取 PNG](#成片抽帧)，可随主体裁局部、核源时间戳、用固定裁框筛查[隔帧停跳](#平移时的隔帧停跳)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
 | 技能的 `scripts/screen-camera-crops.ts` | `--storyboard` 按分镜单幅 PNG 与推近倍数估算[最紧裁切](production-lessons.md#画面模糊与压缩块)。正式相机模式按时间线和关键帧分别核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
@@ -165,6 +165,22 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 慢推、纵摇或回移出现停跳时，按源 PTS 对齐试渲与成片，沿固定地标追踪位移和方向，核两版的取样方法及动画进出点。[第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
 
+### 平移时的隔帧停跳
+
+连续运镜每个输出帧都要取当帧机位。角色可有意保留同一姿势，背景仍随相机移动。先核 PTS，再查相机时间步长、坐标取整、重复取帧和缓存键。[第 60 节](../../../../docs/productions/chapter070/section60/retrospective.md#平移时的停跳)初版每秒输出 24 帧，47 镜的机位每秒只更新 12 次。
+
+在同一镜连续移动期间，用固定裁框对准有纹理的远景，避开字幕、人物动作、闪光和停稳段。上面 96 帧的样片可取第 24 至 56 帧（零起，末帧包含在内）。按[成片抽帧](#成片抽帧)运行 `extract-review-frames.ts`，传入样片、下列请求文件和新输出目录。改查全片时，区间两端和 `points` 中的帧号都加上镜头起点。
+
+```json
+{"frames":[{"startFrame":24,"endFrame":57,"purpose":"运镜中的静态轮廓",
+  "crop":{"width":544,"height":288,"points":[[24,320,224]],"cadence":true}}]}
+```
+
+`crop.cadence` 只用于至少九帧的单点固定裁框，可与 `deltaThreshold` 同用。`ranges[].cadence.pairs` 记录相邻帧 RGB 各通道的平均绝对差（0–255），按 `fromFrame` 奇偶分组算中位数。两对一组，末尾落单的一对只计入中位数。
+
+- `irregular-pts` 表示帧间隔波动超出舍入余量，先核时间线。`low-change` 表示两组中位数都小于 0.5，换地标或另选运动段。
+- 在至少四分之三的组中，同一奇偶位置的差值不超过另一对的一半，且较大值至少为 0.5，标为 `alternating`。其余记 `no-pattern`。此筛查只提示隔帧交替，不测像素位移，也不判断整片流畅度。对照实测相机轨迹，按相同取景原速复看前后版本。
+
 ## 动作首帧与长镜头
 
 按镜号和事件编号合并冻结的动作计划与本版实测值，再导出检查用 JSON 数组。保留原计划和冻结文件。动作检查用带帧界和字首的时间线，长镜检查只需帧率和画面段帧界。[音轨检查窗](#小范围修复与验证)按秒，[短语检查](#短语连读)还需字尾。仅当字段齐全且时间原点相同才共用文件。下文时间为全片绝对秒，帧号从 0 起，区间含首帧、不含结束帧。
@@ -210,7 +226,11 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 
 **同词多次落点** `followThrough` 只填同一触发词下首现后的实测落点，帧号严格递增，可跨段。脚本补抽落点前后帧和相邻落点中点。触墙、瓦崩和巨臂反折各有触发词，分行绑定拟音。局部或跨段检查填全片 `frames`。缺省时依次取画面清单总帧数、音效表全长 `duration`（秒）、最后一段结束帧。
 
-**逐声对时** 混音后将关键起声的事件编号绑到相应动作帧，记录分轨起声的测量方法。`first` 填实测有效起声，不能用排程、文件起点或峰值代填。有意错开时在该声的绑定里另填 `offsetMs` 和 `basis`，如提前 120 毫秒的气流声用 `-120`。同一口气跨镜只绑一次起声，另有远景声层才单列。
+**逐声对时** 混音后将关键起声的事件编号绑到相应动作帧，记录分轨起声的测量方法。`first` 填实测有效起声的全片秒数，不能用排程、文件起点或峰值代填。有意错开时在该声的绑定里另填 `offsetMs` 和 `basis`，如提前 120 毫秒的气流声用 `-120`。同一口气跨镜只绑一次起声，另有远景声层才单列。
+
+**随切镜收声** 只给需要在指定画面段前退净的声层加约束。动作或 `followThrough` 的绑定可写 `"foley":[{"id":"F12-2","stopBeforeVisualId":"13"}]`。在 `--sound-plan` 对应事件中填 `last`，即分轨最后一个有效样本的全片秒数，注明测量阈值。排程 `end` 和混音总电平都无法证明这条声层何时结束。
+
+切点取时间线 `visualShots` 中指定画面段的 `startFrame / fps`。`last` 必须严格早于切点，起声的半帧容差不适用于收声。`foleyChecks[].stop.deltaMs` 为末样本相对切点的毫秒差，负值表示提前。缺镜号或缺实测值属于输入错误。`frames` 附切点两侧帧。[第 60 节](../../../../docs/productions/chapter070/section60/retrospective.md#火焰爆炸和耳鸣)只查爆炸耳鸣到第 13 镜的边界，坑底风声可跨镜。复听成片 AAC，确认无残响、突断或误消音。
 
 以下用[第 56-A 节三次显形](../../../../docs/productions/chapter070/section56-A/retrospective.md#瞬移时的跑姿和阶前落脚)演示。仅摘取相关词位、切点和拟音，保留全片帧号。
 
@@ -261,9 +281,9 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json
 npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检查.json
 ```
 
-动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。`foleyChecks[].deltaMs` 为有效起声相对实测动作帧及预设偏移的毫秒差。画面相差至少一帧或拟音偏差超过半帧时保留报告并返回 2，输入错误返回 1。
+动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。`foleyChecks[].deltaMs` 为有效起声相对实测动作帧及预设偏移的毫秒差。画面相差至少一帧、拟音起声偏差超过半帧、指定收声不符或切点冲突时保留报告并返回 2，输入错误返回 1。
 
-`heldCuts` 标出段首沿用上一段末图的相邻段。`startFrame` 是段首，`firstChangeFrame` 是首次换图帧。后者为 `null` 时整段同图，另查分层、变焦与裁切。`listed` 只表示同镜号有动作首帧落在换图帧。漏列的换图补抽前后帧，有时序要求的切点补入动作表。若 `cuts[].frame` 与 `at` 不符，以 `at` 计算，差异记入 `cutConflicts`，返回 2。
+`heldCuts` 标出段首沿用上一段末图的相邻段。`startFrame` 是段首，`firstChangeFrame` 是首次换图帧。后者为 `null` 时整段同图，另查分层、变焦与裁切。`listed` 只表示同镜号有动作首帧落在换图帧。漏列的换图补抽前后帧，有时序要求的切点补入动作表。若 `cuts[].frame` 与 `at` 不符，以 `at` 计算，差异记入 `cutConflicts`。
 
 `timingMatched` 只核已列动作、绑定的拟音及切点冲突。传入 `--sound-plan` 后，`unboundFoley` 按音效表顺序列出未绑定到动作或后续落点的 `effects` 事件。每项保留 `id` 和实测起声 `first`（全片秒），缺实测时为 `null`。局部抽查可用整片音效表，未绑定项不影响时序结果和退出码。
 
@@ -385,6 +405,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
 **色块跳变** 固定裁框覆盖可疑边缘和周围背景。仅单点且至少两帧时可设 `crop.deltaThreshold`，取 0–254 的整数。相邻帧任一 RGB 通道绝对差大于阈值，该像素计一次。`ranges[].delta.pairs` 记 `fromFrame`、`toFrame` 和 `changedPixels`，`peak` 给出首个最大值所在帧对。计数含主体、运镜、字幕、飘雪和压缩的影响，只用于定位。
 
 先看峰值前后，再看旧版异常位置和整次回摆。两版时序相同就对齐同框同帧，否则按动作重新定位。隔离补景变化时，另在编码前锁定机位、关闭粒子，排除两帧运动物体覆盖的区域。
+
+**平移卡顿** 对固定地标裁框加 `crop.cadence`，读 `ranges[].cadence`，核奇偶帧变化是否反复交替。选区与限制见[平移时的隔帧停跳](#平移时的隔帧停跳)。
 
 [第 58-B 节手边的雪地](../../../../docs/productions/chapter070/section58-B/retrospective.md#手边的雪地)取 `[1978,1997)`，左上角 `(750,30)`，裁框 `486×684`，阈值 20。第 1979 至 1980 帧的变化像素从 15,780 降至 1,134，新峰值在第 1990 至 1991 帧。
 

@@ -199,6 +199,46 @@ test('a partial action check lists unbound effects without changing the timing v
   ]);
 });
 
+test('60 checks the measured end of ringing at the visual cut independently of onset and other sounds', () => {
+  const clip = { fps: 24, frames: 4250, shots: [
+    { id: '12', startFrame: 3833, endFrame: 4010, words: [{ char: '炸', t: 3901 / 24 }] },
+  ], visualShots: [{ id: '13', startFrame: 4003, endFrame: 4250 }] };
+  const cut = 4003 / 24;
+  const beat = { id: '12', token: '炸', result: '冲击', firstFrame: 3901, basis: '爆心扩张',
+    foley: [{ id: 'blast' }], followThrough: [
+      { frame: 3913, label: '白光吞没画面', foley: [{ id: 'ring', stopBeforeVisualId: '13' }] },
+    ] };
+  const check = (last: number, first = 3913 / 24) => checkActionTiming(clip, [beat], undefined, sound(
+    { track: 'effects', id: 'blast', first: 3901 / 24, last: cut + 1 },
+    { track: 'effects', id: 'ring', first, last, end: cut }));
+  const spill = check(cut + 1 / 48_000);
+  assert.equal(spill.timingMatched, false);
+  assert.equal(spill.foleyChecks?.[0].matched, true);
+  assert.ok(!('stop' in spill.foleyChecks![0]));
+  assert.equal(spill.foleyChecks?.[1].matched, false);
+  assert.deepEqual(spill.foleyChecks?.[1].stop, { visualId: '13', cutFrame: 4003, last: cut + 1 / 48_000,
+    deltaMs: 0.021, matched: false });
+  assert.deepEqual(spill.frames.filter(f => f.purpose.includes('收声切点')).map(f => f.frame), [4002, 4003]);
+  assert.equal(check(cut).timingMatched, false);
+  assert.equal(check(cut - 1 / 48_000).timingMatched, true);
+  const lateOnset = check(cut - 0.01, 3914 / 24);
+  assert.equal(lateOnset.foleyChecks?.[1].stop?.matched, true);
+  assert.equal(lateOnset.timingMatched, false);
+});
+
+test('a requested cutoff needs a later visual cut and the timed event’s last active sample', () => {
+  const check = (last: unknown, cutFrame = 3740, id = '17B') => checkActionTiming({
+    ...pipeClip, visualShots: [{ id: '17B', startFrame: cutFrame, endFrame: 3843 }],
+  }, [{ ...draw, foley: [{ id: drawEvent.id, stopBeforeVisualId: id }] }], undefined,
+  sound({ ...drawEvent, end: 154, last }));
+  assert.equal(check(154).timingMatched, true);
+  assert.throws(() => check(154, 3740, '17'), /visualShots/);
+  assert.throws(() => check(154, 3695), /晚于计划起声/);
+  for (const last of [undefined, null, '154', NaN, Infinity, 153, pipeClip.frames / pipeClip.fps]) {
+    assert.throws(() => check(last), /last/);
+  }
+});
+
 test('56-A samples all three arrivals across narration boundaries and the intervening motion', () => {
   const clip = { fps: 24, frames: 2530, shots: [
     { id: '12', startFrame: 2410, endFrame: 2457, words: [{ char: '瞬', t: 2432 / 24 }] },

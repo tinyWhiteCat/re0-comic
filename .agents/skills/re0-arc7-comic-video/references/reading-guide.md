@@ -7,11 +7,11 @@
 | 任务 | 参数与范围 |
 | --- | --- |
 | 选阶段 | 见 [SKILL.md](../SKILL.md)。`--help` 列入口，`plan --stats` 只看篇幅和章节。 |
-| 续做 | `storyboard --after plan` 跳过同会话已读的策划说明。多阶段用逗号分隔。只看统计、岗位或专项不算读过阶段。新会话或规则更新后重读。 |
+| 续做 | `storyboard --after plan` 跳过同会话已读的策划说明。多阶段用逗号分隔。只看统计、岗位、专项或心得不算读过阶段。新会话或规则更新后重读。 |
 | 返修 | 阶段或岗位加 `--repair` 读[变更影响](execution.md#变更影响)和对应修法。读过 `visuals --repair` 就写 `--after visuals+repair`。写成 `visuals,repair` 只跳过基础说明和通用返修规则。 |
-| 岗位 | `--role hands-props --risk hands` 读交接、本岗和手势说明。岗位不接 `--after`。`sound` 岗兼管配音与混音，补录见[有限语音返修](execution.md#有限语音返修)。 |
+| 岗位 | `--role hands-props --risk hands` 读交接、本岗和手势说明。岗位不接 `--after`。`sound` 岗兼管配音与混音，已含读音和补录上限。裁接见[有限语音返修](execution.md#有限语音返修)。 |
 | 专项 | 阶段或岗位可加多个 `--risk`。`--after` 保留显式指定的专项。单独读一个或多个 `--risk` 或一个 `--lesson` 时，只能另加 `--stats`。 |
-| 单渠道 | `delivery --channel wormhole` 或 `delivery --channel gmail`。切换渠道时重新指定，保留该渠道操作和共用收尾。 |
+| 单渠道 | `delivery --channel wormhole` 或 `delivery --channel gmail`。`--after delivery` 只跳过共用规格与取件说明。换渠道时重新指定，核相应操作和回执。 |
 
 只改封面题字用 `covers --repair --risk cover`。只改片头或片尾题字且音轨和时序不变时，依次读取下面三段说明。
 
@@ -29,26 +29,26 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 
 | 问题 | 入口 |
 | --- | --- |
-| 高差、跨层视线、路线与指向 | `plan` 或 `storyboard` 加 `--risk scene`。 |
+| 高差、跨层视线、路线与指向 | `plan` 或 `storyboard` 加 `--risk scene`。场景岗读 `--role continuity --risk scene`。 |
 | 回忆、换位、衣装、道具或场景接不上 | `plan` 或 `storyboard` 加 `--risk continuity`，按事件或道具查此前采用图。 |
 | 设定变更后漏查沿用图或转场 | `storyboard --repair`，出图后用 [check-storyboard-sources.ts](source-fidelity.md#结构检查工具) 加 `--previous 上版.json`。 |
 | 角色高光、多次发力、多人协作 | `--risk highlight`。分段或合稿用 `storyboard --risk parallel`，多镜动效返修用 `visuals --repair --risk parallel`。 |
-| 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | `--risk` 分别选 `space`、`props`、`body`、`fall`、`bandage`。 |
+| 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 怀疑漏用设定图 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)。 |
-| 挥手别扭、抬手断袖、抓衣、换握、展臂、递物 | `--risk hands`。跨镜抓点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
+| 挥手别扭、抬手断袖、抓衣、换握、展臂、递物、遮眼 | `--risk hands`。跨镜抓点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
 | 肩扛、腾空、落脚、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 点头带动背景或脸部没动 | `--risk locked` 查[动静两区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
 | 快速换姿、边缘缺损或回摆跳色 | `review --risk frames` 查[连续抽帧](production-pipeline.md#成片抽帧)。 |
 | 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项。 |
-| 问答、旁白和切镜断档，叠化占去停顿 | `--risk seams`。渲染前查[无字停顿](production-pipeline.md#无字停顿)。 |
-| 断词、读音或片头连读 | `voice --repair`。只查补录用 `--lesson pronunciation`。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
+| 重复台词情绪不对、问答与切镜断档、叠化占去停顿 | 重复台词先核[每次回应的缘由](source-fidelity.md#本节只建立一次的资料)。切镜查 `--risk seams`。渲染前查[无字停顿](production-pipeline.md#无字停顿)。 |
+| 断词、读音或片头连读 | `voice --repair`。单独查读音和补录用 `--lesson pronunciation`。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
 | 画面提前、主体晚到、长镜停滞 | `alignment` 分列触发字，`visuals` 核 `heldCuts` 和[动作首帧](production-pipeline.md#动作首帧与长镜头)。 |
-| 运镜和清晰度 | `--lesson motion` 查运镜与表情，`--risk motion` 查单镜试渲。`--risk image-quality` 在分镜时核单幅像素，试渲时核实际采样框。 |
+| 运镜和清晰度 | `--lesson motion` 查运镜与表情，`--risk motion` 查试渲与[隔帧停跳](production-pipeline.md#平移时的隔帧停跳)。`--risk image-quality` 在分镜时核单幅像素，试渲时核实际采样框。 |
 | 首尾题字或字幕遮挡 | `visuals` 查[布局和原图](style-reference.md#运镜字幕与片头片尾)，`--risk titles` 核[实际图层](production-pipeline.md#片头片尾图层核对)。 |
-| 沙沙声、重击单薄或音轨偏移 | `sound` 查[分轨与复用](quality-checklist.md#音效选材与混音)。区分[单个起声](production-pipeline.md#动作首帧与长镜头)和[整轨偏移](production-pipeline.md#小范围修复与验证)。`--lesson sound` 查听审案例。 |
+| 耳鸣拖到下一镜、沙沙声、重击单薄或音轨偏移 | `sound` 查[分轨与复用](quality-checklist.md#音效选材与混音)。随切镜收声用 `stopBeforeVisualId`。区分[单个起声](production-pipeline.md#动作首帧与长镜头)和[整轨偏移](production-pipeline.md#小范围修复与验证)。`--lesson sound` 查听审案例。 |
 | 独立海报、分镜高清插画或改姿势 | `--risk illustration`。已选原图直接转封面只读 `covers`。 |
 | 封面与发布稿 | `covers --risk cover` 查题字和双比例缩图。`package` 核 ZIP 内四份定稿。 |
-| 送审、补交、附件超限或报错 | 按[交付范围](delivery-and-publishing.md#交付范围与取件)选渠道。分镜送审用 `delivery --channel wormhole` 取待审稿。 |
+| 送审、补交、附件超限或报错 | 按[交付范围](delivery-and-publishing.md#交付范围与取件)选渠道。分镜送审用 `delivery --channel wormhole` 取待审稿。上传或下载异常时单独读 `--risk transfer`。 |
 
 `continuity`、`image-quality`、`effects` 的同名 `--risk` 和 `--lesson` 读取同一章节，选一个即可。
 
