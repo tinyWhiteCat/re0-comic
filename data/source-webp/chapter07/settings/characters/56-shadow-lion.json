@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "collection": "chapter07-characters",
+  "id": "56-shadow-lion",
+  "title": "影狮子 · 基尔提拉乌",
+  "image": "sheets/56-shadow-lion.webp",
+  "notes": "56-shadow-lion.md",
+  "mediaType": "image/webp",
+  "width": 1536,
+  "height": 1024,
+  "bytes": 1508676,
+  "sha256": "15b844625850ab649ba98d920030653494900c00fee907e79866937d60c5a413",
+  "registeredOn": "2026-12-20",
+  "losslessFromPng": true,
+  "sourcePngSha256": "a6b6590f7bca52d78d5609f63631664e23f0bae402c1c155301b43a0c15972dc",
+  "source": {
+    "episode": "chapter070-section62",
+    "storyboardVersion": "v3",
+    "references": [
+      {
+        "shot": "51",
+        "projectFile": "data/productions/chapter070/section62/v3/work/redraw/51.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "3da82fac1ddab5ba1ccb109c9359e806bb0ccc307f8e7b590facc54009ebe428",
+        "use": "全身比例、前爪与后蹄、长尾"
+      },
+      {
+        "shot": "52",
+        "projectFile": "data/source-webp/chapter07/settings/episodes/section62/sheets/storyboard-v1-shot-52.png",
+        "width": 818,
+        "height": 460,
+        "sha256": "bbb36e685798a5d568fbf12d1281de03a80dfef49ea8f5b7b78fe528cb297ddd",
+        "use": "狮脸、扭角、眼睛与獠牙"
+      }
+    ]
+  },
+  "anatomy": {
+    "legs": 4,
+    "forefeet": "两只狮爪",
+    "hindfeet": "两只分趾鹿蹄",
+    "tail": "一条长尾，尾端有深色毛簇"
+  },
+  "references": [
+    "source/novel/chapter070/62.md#L433",
+    "source/novel/chapter070/63.md#L737",
+    "source/novel/chapter070/63.md#L741",
+    "source/novel/chapter070/64.md#L427",
+    "source/novel/chapter070/65.md#L571"
+  ]
+}

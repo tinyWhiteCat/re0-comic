@@ -5,6 +5,7 @@
 | 类别 | 入口 | 说明 |
 | --- | --- | --- |
 | 角色 | [角色设定图](characters/sheets/) | 正常、幼年、女装等变体按剧情选择。 |
+| 影狮子 · 基尔提拉乌 | [56 三视图与局部](characters/sheets/56-shadow-lion.webp) · [造型说明](characters/56-shadow-lion.md) · [资产清单](characters/56-shadow-lion.json) | 剑奴孤岛的剑斗兽。两只前脚为狮爪，两只后脚为分趾鹿蹄。狮脸红眼，一对扭角，两颗长獠牙，长尾末端有深色毛簇。 |
 | 昴 · 第18节旅行装 | [服装设定图](characters/sheets/subaru-guaral-section18.webp) | 米灰单层长袖、贴颈暗橙领巾、深棕裤和皮靴。 |
 | 雷姆 · 第33节古拉尔便服 | [服装三视图](characters/sheets/rem-guaral-section33.webp) · [设定说明](characters/rem-guaral-section33.md) | 象牙白窄蓝边长衣、灰蓝褶裙，左前腰挂单包，右手持弯柄木杖。 |
 | 少年阿尔 · 第40节客栈装 | [新版三视图](characters/sheets/17a-al-child-v2.webp) · [设定说明](episodes/section40/README.md#阿尔) | 灰褐粗布蒙住鼻口，露出额头和眉眼。左上臂残端露在短袖下，右手空着。铁盔另画。 |
@@ -59,6 +60,6 @@
 | 第59-B节末镜 | [村长先生](episodes/section59-B/sheets/storyboard-v2-shot-52.png) | 成片 V4 采用分镜 V2 第 54 页、第 52 镜的无字原图，833 × 467。弗洛普躺在帝都的病床上，睁着蓝眼睛，金发散在白枕上，暖光从画左照进来。他先叫「村长先生」，随即改口叫出皇帝的全名。第60节开场回到魔都，帝都病房再出场时可沿用这张图的光线和发辫位置。 |
 | 第60节末镜 | [岸边的陌生人](episodes/section60/sheets/storyboard-v3-shot-56.png) | 分镜 V3 第 56 镜，成片 V3 采用的无字原图，1536 × 864。幼年昴浑身湿透，颈侧有鹿角划痕。救他的人用另一只手遮住他的眼睛。接续岸边场景时留意湿发、衣领和伤痕，昴昏迷前没有看清对方的脸。 |
 | 第61节末镜 | [故事的转机](episodes/section61/sheets/storyboard-v2-shot-52.png) | 分镜 V2 第 55 页、第 52 镜无字原图，828 × 466。剑奴孤岛的治愈室里，幼年昴在画左，双手仍抓着塞西尔斯的肩膀。塞西尔斯在画右，笑着叫昴「巴斯」。坦萨在画外熟睡。第62节从这里接起，昴眨了几下眼，追问塞西尔斯刚才说的「不知道自己为何出现在这里」是什么意思。 |
-| 第62节末镜 | [斯帕鲁卡的考官](episodes/section62/sheets/storyboard-v1-shot-52.png) | 分镜 V1 送审稿第 53 页、第 52 镜无字原图，818 × 460。剑斗兽背对石拱门，迎面咆哮，前蹄扬起沙尘，尚未与昴等四人交手。第63节开场先倒叙试炼前的说明，回到角斗场时可对照狮脸、红眼、扭角、长獠牙和深褐色鬃毛。 |
+| 第62节末镜 | [斯帕鲁卡的考官](episodes/section62/sheets/storyboard-v1-shot-52.png) | 分镜 V1 第 53 页、第 52 镜无字原图，818 × 460，V3 沿用。剑斗兽背对石拱门，迎面咆哮，沙尘扬起，尚未与昴等四人交手。这个近景只露出前腿，后续全身镜头按[影狮子设定图](characters/56-shadow-lion.md)画前爪和后蹄。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝、古拉尔都市厅世界地图和冰发卡。第 57-B 节的玛德琳可在“角色原画”中搜索 25A。[本节设定取帧记录](episodes/section57-B/manifest.json)
