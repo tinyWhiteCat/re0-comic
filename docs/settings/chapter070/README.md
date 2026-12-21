@@ -20,6 +20,7 @@
 | [古拉尔宅邸起居厅](gurall-mansion.md) | [全景](../../../data/source-webp/chapter07/settings/episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](../../../data/source-webp/chapter07/settings/episodes/section54-B/manifest.json) | 第 54-B 节普莉希拉暂住的大宅，核对花窗、拱门和高座的位置 |
 | [红琉璃城](crimson-lapis-castle.md) | [外观设定图](../../../data/source-webp/chapter07/settings/scenes/crimson-lapis-castle/exterior.webp) · [资产清单](../../../data/source-webp/chapter07/settings/scenes/crimson-lapis-castle/manifest.json) | 核对朱红天守、石阶入口和深蓝琉璃材质 |
 | [红琉璃城天守阁会客厅](crimson-lapis-castle-audience-hall.md) | [空景](../../../data/source-webp/chapter07/settings/scenes/crimson-lapis-castle-audience-hall/rear-facing.webp) · [座次与机位](../../../data/source-webp/chapter07/settings/scenes/crimson-lapis-castle-audience-hall/floor-plan.svg) | 接续第 37 至 39 节的上座、两组席位、前后入口和窗边动线 |
+| [剑奴孤岛基奴海布角斗场（剑斗场）](ginunhive-arena.md) | [场地与机关](../../../data/source-webp/chapter07/settings/scenes/ginunhive-arena/floor-plan.svg) · [场景资产清单](../../../data/source-webp/chapter07/settings/scenes/ginunhive-arena/manifest.json) | 第 62 节起的斯帕鲁卡。按总督席、兽门和参赛者入口核对正反打，按中线和两把剑的位置安排走位。 |
 | [第18节《要塞都市古拉尔攻防战》](../../../data/source-webp/chapter07/settings/episodes/section18/README.md) | [设定资产与采用范围](../../../data/source-webp/chapter07/settings/episodes/section18/manifest.json) | 查阅本节的角色、兵器、法洛车、物件、场景及定稿用斧 |
 
 图像生成时实际查看对应参考图，并把所用设定版本记入单节制作记录。项目美术补充与原著事实分别登记，剧情解说以原著为据。制作中发现缺项时，按[新设定入库](../../../.agents/skills/re0-arc7-comic-video/references/source-fidelity.md#新设定入库)整理图片、说明和提交清单。

@@ -803,7 +803,7 @@ test('art roles read only the cover requirements while writers and package revie
   const sample = section((await buildContext('covers')).text, 'B站发布文案');
   assert.deepEqual(sample.match(/^B站.*$/gm), ['B站视频标题', 'B站简介', 'B站 tags']);
   assert.match(sample, /B站视频标题\nRe0帝国篇解说 第\d{2}节｜.+？【.+】/);
-  assert.match(sample, /B站简介\n[\s\S]+评论区[\s\S]+投币/);
+  assert.match(sample, /B站简介\n本期为 《Re:0》 原著第七章[\s\S]+？[\s\S]+评论区[\s\S]+投币/);
   assert.doesNotMatch((await buildContext('covers')).text, /对照最终成片核实/);
   const after = await buildContext('package', { after: ['covers'] });
   assert.doesNotMatch(after.text, /\| B站文案 \|/);

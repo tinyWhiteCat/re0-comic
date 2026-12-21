@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1800" height="1200" viewBox="0 0 1800 1200" role="img" aria-labelledby="title desc">
+<title id="title">剑奴孤岛基奴海布角斗场平面图与机关</title>
+<desc id="desc">总督特等席在北，正下方是兽门。昴等四人从南面朝兽门看，左大剑，右小剑。西南墙的拉杆使铁栅沿东西直径升起。方向和拉杆位置是本项目的分镜约定。</desc>
+<defs>
+  <radialGradient id="sand" cx=".52" cy=".52" r=".53">
+    <stop stop-color="#fff3d4"/><stop offset=".78" stop-color="#f8e2b3"/><stop offset="1" stop-color="#eec689"/>
+  </radialGradient>
+  <pattern id="grain" width="71" height="63" patternUnits="userSpaceOnUse">
+    <path stroke="#ae772e" opacity=".28" fill="none" stroke-linecap="round" d="M21 17h1m23 29h3m6-36h2M9 37h2m4 19h2m18-31h2"/>
+  </pattern>
+  <pattern id="stairs" width="12" height="7" patternUnits="userSpaceOnUse">
+    <rect width="12" height="7" fill="#f5e6d1"/><path d="M0 1h12" stroke="#b9986b"/>
+  </pattern>
+  <g id="aisle" stroke="#92704c" stroke-width="1.3">
+    <path d="M-7 -345H7L10 -426H-10Z" fill="url(#stairs)"/>
+  </g>
+  <g id="gladius" stroke="#293c45" stroke-width="2" stroke-linejoin="round">
+    <path d="M-6 -60H6V-12L0 0L-6 -12Z" fill="#fffdf5"/><path d="M0 -60H6V-12L0 0Z" fill="#819299"/>
+    <path d="M-3 -80H3V-60H-3Z" fill="#9e5b3b"/><path d="M-15 -61L-12 -65H12L15 -61V-58H-15Z" fill="#dba54e"/>
+    <circle cy="-81" r="4" fill="#dba54e"/>
+  </g>
+  <g id="gatebar">
+    <path d="M-3 0H3V60L0 67L-3 60Z" fill="#53606b" stroke="#202a31"/>
+    <circle r="1.4" cy="22" fill="#f1c57b"/><circle r="1.4" cy="46" fill="#f1c57b"/>
+  </g>
+  <clipPath id="gatearch"><path d="M-58 194V143A58 58 0 0 1 58 143V194Z"/></clipPath>
+  <style>
+    text{font-family:'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif;fill:#213943}
+    .title{font-family:'Noto Serif CJK SC','Songti SC',serif;font-weight:bold;font-size:51px}
+    .head{font-weight:bold;font-size:31px}
+    .small{font-size:21px;fill:#526161}
+    .label{font-size:25px;font-weight:bold}
+    .body{font-size:24px}
+    .red{fill:#953c29}
+    .blue{fill:#155961}
+    .halo{paint-order:stroke;stroke:#fff8e9;stroke-width:9px;stroke-linejoin:round}
+    .inv{fill:#fffbef}
+    .number{font:italic bold 32px Georgia,serif;fill:#ad5036}
+  </style>
+</defs>
+<rect width="1800" height="1200" fill="#fffaf0"/>
+<path stroke="#ac8554" stroke-width="2" d="M68 131H1732M68 1105H1732"/>
+<path stroke="#c7ac83" stroke-width="1.5" d="M1040 175V1062M1096 465H1732M1096 807H1732"/>
+<text x="68" y="91" class="title">剑奴孤岛 · 角斗场</text>
+<text x="570" y="87" class="label" fill="#5e625d">基奴海布　／　斯帕鲁卡</text>
+<text x="1730" y="87" text-anchor="end" class="label red">帝国篇　　第 62 — 64 节　　场景设定　01</text>
+<g transform="translate(540 618)" text-anchor="middle">
+  <circle r="450" fill="#e7c99d" stroke="#73513b" stroke-width="3"/>
+  <circle r="437" fill="none" stroke="#9e754d" stroke-width="20"/>
+  <circle r="437" fill="none" stroke="#ffedc6" stroke-width="16" stroke-dasharray="6 24.50"/>
+  <circle r="345" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="354" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="363" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="372" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="381" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="390" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="399" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="408" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="417" fill="none" stroke="#ac8358" stroke-width="1.5"/><circle r="426" fill="none" stroke="#ac8358" stroke-width="1.5"/>
+  <use xlink:href="#aisle" transform="rotate(0)"/><use xlink:href="#aisle" transform="rotate(22.5)"/><use xlink:href="#aisle" transform="rotate(45)"/><use xlink:href="#aisle" transform="rotate(67.5)"/><use xlink:href="#aisle" transform="rotate(90)"/><use xlink:href="#aisle" transform="rotate(112.5)"/><use xlink:href="#aisle" transform="rotate(135)"/><use xlink:href="#aisle" transform="rotate(157.5)"/><use xlink:href="#aisle" transform="rotate(180)"/><use xlink:href="#aisle" transform="rotate(202.5)"/><use xlink:href="#aisle" transform="rotate(225)"/><use xlink:href="#aisle" transform="rotate(247.5)"/><use xlink:href="#aisle" transform="rotate(270)"/><use xlink:href="#aisle" transform="rotate(292.5)"/><use xlink:href="#aisle" transform="rotate(315)"/><use xlink:href="#aisle" transform="rotate(337.5)"/>
+  <circle r="334" fill="url(#sand)" stroke="#7e573c" stroke-width="17"/>
+  <circle r="334" fill="none" stroke="#d8b279" stroke-width="9" stroke-dasharray="18 2"/>
+  <circle r="325" fill="url(#grain)"/>
+  <path d="M-325 0H325" stroke="#284654" stroke-width="5" stroke-dasharray="15 8"/>
+  <path d="M-326 -12V12M326 -12V12" stroke="#284654" stroke-width="8"/>
+  <text y="-22" class="label">中栅升起处</text>
+  <text y="-135" class="small" letter-spacing="5">干沙地</text>
+  <text x="233" y="-310" class="small halo" transform="rotate(36 233 -310)">阶梯看台</text>
+  <text x="-211" y="-260" class="small halo" transform="rotate(-39 -211 -260)">环形高墙</text>
+  <path d="M-102 -447H102V-340H-102Z" stroke="#6b4333" stroke-width="3" fill="#93402f"/>
+  <path d="M-93 -435H93M-93 -354H93" stroke="#dbac74" stroke-width="2"/>
+  <text y="-384" class="label inv">总督特等席</text>
+  <path d="M-57 -343H57V-325H-57Z" stroke="#634739" stroke-width="2" fill="#293c45"/>
+  <path d="M-48 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M-36 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M-24 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M-12 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M0 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M12 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M24 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M36 -342v16" stroke="#ddb583" stroke-width="4"/><path d="M48 -342v16" stroke="#ddb583" stroke-width="4"/>
+  <path d="M0 -316V-213" stroke="#983d2c" stroke-width="6"/>
+  <path d="M0 -199L-12 -222H12Z" fill="#983d2c"/>
+  <text x="24" y="-262" class="label red" text-anchor="start">兽门</text>
+  <path d="M-40 326H40V347H-40Z" fill="#234f59"/>
+  <path d="M-33 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M-22 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M-11 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M0 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M11 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M22 328v17" stroke="#e9d1a0" stroke-width="3"/><path d="M33 328v17" stroke="#e9d1a0" stroke-width="3"/>
+  <path d="M-94 359H94V417H-94Z" fill="#225860" stroke="#193846" stroke-width="2"/>
+  <text y="396" class="label inv">参赛者入口</text>
+  <path d="M0 202V115" stroke="#155961" stroke-width="6"/>
+  <path d="M0 99L-12 123H12Z" fill="#155961"/>
+  <g fill="#18626a" stroke="#fffaf0" stroke-width="3">
+    <circle cx="-52" cy="226" r="12"/><circle cx="-17" cy="209" r="12"/><circle cx="20" cy="227" r="12"/><circle cx="54" cy="238" r="9"/>
+  </g>
+  <text y="278" class="label blue">昴等四人</text>
+  <g transform="translate(-262 132)">
+    <ellipse rx="27" ry="5" fill="#986332" opacity=".5"/>
+    <path d="M-15 -83H15V-19L0 0L-15 -19Z" fill="#fffdf5" stroke="#293c45" stroke-width="3"/>
+    <path d="M1 -82H14V-19L1 -2Z" fill="#819299"/>
+    <path d="M-5 -111H5V-80H-5Z" fill="#935135" stroke="#293c45" stroke-width="3"/>
+    <path d="M-28 -83L-24 -90H24L28 -83V-78H-28Z" fill="#dba54e" stroke="#293c45" stroke-width="3"/>
+    <circle r="6" cy="-112" fill="#dba54e" stroke="#293c45" stroke-width="3"/>
+  </g>
+  <text x="-217" y="92" text-anchor="start" class="label">大剑</text>
+  <ellipse cx="262" cy="132" rx="18" ry="4" fill="#986332" opacity=".5"/>
+  <use xlink:href="#gladius" x="262" y="132"/>
+  <text x="224" y="92" text-anchor="end" class="label">小剑</text>
+  <g stroke="#903b27" stroke-width="3">
+    <path d="M-256 210L-302 243H-457" fill="none"/>
+    <circle cx="-256" cy="210" r="10" fill="#fff7e2"/><circle cx="-256" cy="210" r="3" fill="#903b27"/>
+  </g>
+  <text x="-454" y="230" text-anchor="start" class="halo label red">墙上拉杆</text>
+  <text x="-479" y="9" class="label">西</text><text x="479" y="9" class="label">东</text>
+</g>
+<g transform="translate(120 235)" text-anchor="middle">
+  <text y="-28" class="label">北</text>
+  <path d="M0 -14L16 41L0 31L-16 41Z" fill="#24414b"/><path d="M0 -8L12 35L0 27Z" fill="#ebbf7c"/>
+</g>
+<text x="1096" y="202" class="number">01</text><text x="1160" y="202" class="head">北墙上的总督席</text>
+<g transform="translate(1220 235)" stroke="#704e36" stroke-width="2.5" stroke-linejoin="round">
+  <path fill="#ebc18a" d="M-101 196V5H101V196Z"/>
+  <path fill="#34434a" d="M-80 51V34a14 14 0 0 1 28 0V51ZM-39 51V37Q-39 13 0 13T39 37V51ZM52 51V34a14 14 0 0 1 28 0V51Z"/>
+  <path d="M-80 66H80" stroke="#704e36" stroke-width="12"/>
+  <path d="M-80 66H80" stroke="#ffe1a8" stroke-width="12" stroke-dasharray="5 5"/>
+  <path fill="#ffe0ad" d="M-106 70H106V77H-106ZM-106 52H106V58H-106ZM-111 195V1H-91V195ZM91 195V1H111V195Z"/>
+  <path fill="#e4b779" d="M-115 0H-87V10H-115ZM87 0H115V10H87Z"/>
+  <path d="M-69 195V144A69 69 0 0 1 69 144V195" fill="#ffe0ad"/>
+  <path fill="#1d262c" d="M-58 194V143A58 58 0 0 1 58 143V194Z"/>
+  <g clip-path="url(#gatearch)">
+    <g transform="translate(0 71) scale(1 1.24)">
+      <path d="M-60 22H60M-60 46H60" stroke="#485057" stroke-width="6"/>
+      <use xlink:href="#gatebar" x="-52"/><use xlink:href="#gatebar" x="-39"/><use xlink:href="#gatebar" x="-26"/><use xlink:href="#gatebar" x="-13"/><use xlink:href="#gatebar" x="0"/><use xlink:href="#gatebar" x="13"/><use xlink:href="#gatebar" x="26"/><use xlink:href="#gatebar" x="39"/><use xlink:href="#gatebar" x="52"/>
+    </g>
+  </g>
+  <path d="M0 191V164" stroke-width="4" stroke="#f4ce91"/><path d="M-7 170L0 160L7 170" stroke-width="4" fill="none" stroke="#f4ce91"/>
+  <path d="M-121 196H121"/>
+</g>
+<g class="body">
+  <text x="1381" y="265">总督站在中拱石栏后，</text><text x="1381" y="303">脚下就是剑斗兽的通道。</text>
+  <text x="1381" y="371">尖齿铁闸向上提，</text><text x="1381" y="409">黑暗的门洞从底部露出。</text>
+</g>
+<text x="1096" y="527" class="number">02</text><text x="1160" y="527" class="head">沙地下的中栅</text>
+<g transform="translate(1100 581)" stroke="#694f3f" stroke-width="2" stroke-linejoin="round">
+  <path fill="#edd09e" d="M0 0H64V138H0Z"/>
+  <path d="M0 23H64M0 46H64M0 69H64M0 92H64M0 115H64M39 0V23M15 23V46M39 46V69M15 69V92M39 92V115M15 115V138" stroke="#b89665"/>
+  <rect x="58" y="23" width="11" height="36" rx="2" fill="#3b4b51"/>
+  <path d="M67 41L98 11" stroke-width="7" stroke="#37454c"/>
+  <circle cx="66" cy="41" r="6" fill="#dca857"/><circle cx="99" cy="10" r="8" fill="#a4482e"/>
+  <path d="M114 22Q134 49 100 78M101 65L98 80L112 78" stroke="#a4482e" stroke-width="4" fill="none"/>
+  <path d="M0 138H250V155H0" fill="#e0b372" stroke="none"/>
+  <path d="M0 138H250"/>
+  <path d="M116 124V94M106 105L116 92L126 105" stroke="#155961" stroke-width="4" fill="none"/>
+  <path d="M145 151V42" stroke-width="6" stroke="#32424a"/><path d="M160 151V42" stroke-width="6" stroke="#32424a"/><path d="M175 151V42" stroke-width="6" stroke="#32424a"/><path d="M190 151V42" stroke-width="6" stroke="#32424a"/><path d="M205 151V42" stroke-width="6" stroke="#32424a"/><path d="M220 151V42" stroke-width="6" stroke="#32424a"/><path d="M235 151V42" stroke-width="6" stroke="#32424a"/>
+  <path d="M139 46H241M139 125H241" stroke-width="12" stroke="#32424a"/>
+  <path d="M139 46H241M139 125H241" stroke-width="3" stroke="#ffd89e" stroke-dasharray="3 12" stroke-dashoffset="10"/>
+</g>
+<g class="body">
+  <text x="1381" y="586">小拉杆藏在西南侧石墙上，</text><text x="1381" y="624">比幼年昴的头顶还高。</text>
+  <text x="1381" y="687">往下一拉，铁栅沿直径升起，</text><text x="1381" y="725">把圆场隔成两个半圆。</text>
+</g>
+<text x="1096" y="872" class="number">03</text><text x="1160" y="872" class="head">两把剑的初始位置</text>
+<g class="label" text-anchor="middle">
+  <text x="1463" y="929" class="small">画面左侧</text><text x="1650" y="929" class="small">画面右侧</text>
+  <text x="1463" y="983" class="red">大剑</text><text x="1650" y="983" class="blue">小剑</text>
+  <text x="1463" y="1043" class="blue">小剑</text><text x="1650" y="1043" class="red">大剑</text>
+</g>
+<path stroke="#ceb28b" d="M1096 1004H1732M1363 949V1061M1559 949V1061"/>
+<text x="1099" y="983" class="body">从场内朝兽门看</text><text x="1099" y="1043" class="body">从总督席往下看</text>
+<text x="68" y="1162" class="small">方位按第 62 节分镜约定。南门、拉杆的具体位置和中栅朝向供后续分镜沿用。图中尺寸仅示意。</text>
+<text x="1729" y="1162" text-anchor="end" class="small">剑斗场　／　平面与机关</text>
+</svg>

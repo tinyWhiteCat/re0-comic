@@ -1,6 +1,6 @@
 # 56 影狮子 · 基尔提拉乌
 
-剑奴孤岛「斯帕鲁卡」的剑斗兽。全身比例沿用第 62 节分镜 V3 第 51 镜，正面咆哮参考[第 52 镜](../episodes/section62/sheets/storyboard-v1-shot-52.png)。第 62 节解说仍称它为「剑斗兽」。
+剑奴孤岛「斯帕鲁卡」的剑斗兽。全身比例沿用第 62 节分镜 V3 第 51 镜。正面咆哮的造型取自[第 52 镜原图](../episodes/section62/sheets/storyboard-v1-shot-52.png)，续场时参照[成片 V3 采用的高清图](../episodes/section62/sheets/storyboard-v3-shot-52.png)。第 62 节解说仍称它为「剑斗兽」。
 
 ![影狮子正面、侧面、背面与头部、前爪、后蹄特写](sheets/56-shadow-lion.webp)
 

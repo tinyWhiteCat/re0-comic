@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "id": "ginunhive-arena",
+  "version": "ginunhive-arena-v1",
+  "title": "剑奴孤岛基奴海布角斗场",
+  "aliases": [
+    "剑斗场"
+  ],
+  "status": "project-staging-reference",
+  "pathBase": "repository-root",
+  "specification": "docs/settings/chapter070/ginunhive-arena.md",
+  "adoption": {
+    "date": "2026-12-21",
+    "timezone": "Asia/Shanghai",
+    "scope": "依据第 62 节成片补绘的场景参考，供后续章节安排机位与走位。"
+  },
+  "sources": {
+    "referenceEpisode": "chapter070-section62",
+    "referenceVideoEdition": "video-v2",
+    "referenceShots": [
+      {
+        "shotId": "45",
+        "path": "data/productions/chapter070/section62/video-v2/art/45.png",
+        "bytes": 8708061,
+        "sha256": "dca21ce1daf288c37052467ce7b90c8877de87996df8f2314337fff4849404b7",
+        "width": 2560,
+        "height": 1440,
+        "purpose": "正反打空景以本镜为图像参考，沿用三拱特等席、石栏与下方的兽门。"
+      },
+      {
+        "shotId": "49",
+        "path": "data/productions/chapter070/section62/video-v2/art/49.png",
+        "bytes": 8448755,
+        "sha256": "6612fbff987545503a3acd3c70d6194563413d3bcfed9f9f127a9131cd38456e",
+        "width": 2560,
+        "height": 1440,
+        "purpose": "开闸近景参考本镜的铁闸、拱门和开启方向。"
+      }
+    ],
+    "imageReferences": [
+      {
+        "path": "data/productions/chapter070/section62/work/ginunhive-arena/frame-45.jpg",
+        "bytes": 709642,
+        "sha256": "bfb2f079c0c461f30b554f34a567428ced3136e7de0a836d6ece962f911b84d9",
+        "width": 2560,
+        "height": 1440,
+        "sourceShot": "45"
+      },
+      {
+        "path": "data/productions/chapter070/section62/work/ginunhive-arena/frame-49.jpg",
+        "bytes": 608280,
+        "sha256": "89bef83e93bcedcd5bd309472bb69f61dccfe8306e8058761cc446b5bbc6251a",
+        "width": 2560,
+        "height": 1440,
+        "sourceShot": "49"
+      },
+      {
+        "path": "data/productions/chapter070/section62/work/ginunhive-arena/north.png",
+        "bytes": 2551133,
+        "sha256": "e38b141aabff6185c6cf3cb728c9368c61ef8cceffa8aec9a0bd73f2178327ec",
+        "width": 1672,
+        "height": 941,
+        "sourceRole": "governor-facing"
+      },
+      {
+        "path": "data/productions/chapter070/section62/work/ginunhive-arena/south.png",
+        "bytes": 2723798,
+        "sha256": "c307c8e952ed1ed2cdf1bae7972b374664b989ea023b4b0b25e8def7e8f339eb",
+        "width": 1672,
+        "height": 941,
+        "sourceRole": "entrance-facing"
+      }
+    ],
+    "novel": [
+      {
+        "path": "source/novel/chapter070/62.md",
+        "bytes": 23304,
+        "sha256": "b94196856ac1b6932c33574a519239584c0f413efee5fdba66a83dd2f6693fc8",
+        "lineRanges": [
+          [
+            429,
+            431
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/63.md",
+        "bytes": 39507,
+        "sha256": "410c6cdd1242808200db028a48b52aab5f48d903c2df4fe73136a0c708502742",
+        "lineRanges": [
+          [
+            161,
+            163
+          ],
+          [
+            209,
+            235
+          ],
+          [
+            509,
+            509
+          ],
+          [
+            649,
+            649
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/64.md",
+        "bytes": 34241,
+        "sha256": "3b61b5a00c5c19430f4396d5b2e1df2ce9c6e39c53c0e64a12854a53cba4ae05",
+        "lineRanges": [
+          [
+            125,
+            141
+          ],
+          [
+            489,
+            527
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/66.md",
+        "bytes": 41164,
+        "sha256": "2b2814d2f1a0a7c81474e24a35f9bc1f0ab0dbfd6d68e435982aff3fac1710da",
+        "lineRanges": [
+          [
+            689,
+            713
+          ]
+        ]
+      },
+      {
+        "path": "source/novel/chapter070/69.md",
+        "bytes": 36564,
+        "sha256": "848a1617b9607662b88cec641091c21c06d07f05bd1cae3accaaeb3a10580b23",
+        "lineRanges": [
+          [
+            127,
+            139
+          ]
+        ]
+      }
+    ]
+  },
+  "assets": [
+    {
+      "role": "governor-facing",
+      "purpose": "从南侧看北面的总督席和闭合的兽门，核对高墙、阶梯看台和拱廊。",
+      "path": "data/source-webp/chapter07/settings/scenes/ginunhive-arena/governor-facing.webp",
+      "bytes": 1939056,
+      "sha256": "3eac3db532bceec4fc06301b98d60c464621078456335aff98bb6a418078d5e3",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "generationMethod": "imagegen",
+      "referenceImages": [
+        "bfb2f079c0c461f30b554f34a567428ced3136e7de0a836d6ece962f911b84d9"
+      ],
+      "inputSha256": "e38b141aabff6185c6cf3cb728c9368c61ef8cceffa8aec9a0bd73f2178327ec",
+      "losslessPixelsVerified": true
+    },
+    {
+      "role": "entrance-facing",
+      "purpose": "从总督席朝南看参赛者入口，核对小拱门、看台和沙地的相对位置。",
+      "path": "data/source-webp/chapter07/settings/scenes/ginunhive-arena/entrance-facing.webp",
+      "bytes": 2042842,
+      "sha256": "4f207d56dfe507e3f2d8df5400a27e51185ed0aea541695aa705f8523fc98763",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "generationMethod": "imagegen",
+      "referenceImages": [
+        "bfb2f079c0c461f30b554f34a567428ced3136e7de0a836d6ece962f911b84d9"
+      ],
+      "inputSha256": "c307c8e952ed1ed2cdf1bae7972b374664b989ea023b4b0b25e8def7e8f339eb",
+      "losslessPixelsVerified": true
+    },
+    {
+      "role": "beast-gate-open",
+      "purpose": "从沙地仰看已开启的兽门，核对拱顶下露出的尖齿、暗道和门槛处的光线。",
+      "path": "data/source-webp/chapter07/settings/scenes/ginunhive-arena/beast-gate-open.webp",
+      "bytes": 1902856,
+      "sha256": "9658bb4d16116c68d147451b42eed74009dd88b325b1d8e98b555a5b2d592019",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "generationMethod": "imagegen",
+      "referenceImages": [
+        "e38b141aabff6185c6cf3cb728c9368c61ef8cceffa8aec9a0bd73f2178327ec",
+        "89bef83e93bcedcd5bd309472bb69f61dccfe8306e8058761cc446b5bbc6251a"
+      ],
+      "inputSha256": "93d5a4ca5a42e895a2ef12ada2b5763fd16a9d05220cbed44da0cfcb978afc2d",
+      "losslessPixelsVerified": true
+    },
+    {
+      "role": "divider-raised",
+      "purpose": "从南侧高处俯看中栅升起的状态。中栅沿直径横贯沙地，两端抵住内墙。",
+      "path": "data/source-webp/chapter07/settings/scenes/ginunhive-arena/divider-raised.webp",
+      "bytes": 2453574,
+      "sha256": "dc6da4c982aa28b3ec92798c16a8960c69aaa77d31bb5c160d780215a62259b6",
+      "mediaType": "image/webp",
+      "width": 1672,
+      "height": 941,
+      "generationMethod": "imagegen",
+      "referenceImages": [
+        "e38b141aabff6185c6cf3cb728c9368c61ef8cceffa8aec9a0bd73f2178327ec",
+        "c307c8e952ed1ed2cdf1bae7972b374664b989ea023b4b0b25e8def7e8f339eb"
+      ],
+      "inputSha256": "719a36c4cfd35c821796d983fae40fee88f42273726554af0aef526f163052ea",
+      "losslessPixelsVerified": true
+    },
+    {
+      "role": "floor-plan",
+      "purpose": "核对出入口、中栅、拉杆和两把剑的位置。",
+      "path": "data/source-webp/chapter07/settings/scenes/ginunhive-arena/floor-plan.svg",
+      "bytes": 13112,
+      "sha256": "00d4ba4a04152ed663057abddd4ee7c06156b9ee887e11b066c7a050422d0d50",
+      "mediaType": "image/svg+xml",
+      "width": 1800,
+      "height": 1200
+    }
+  ]
+}

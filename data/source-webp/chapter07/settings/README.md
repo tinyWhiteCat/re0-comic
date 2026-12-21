@@ -22,6 +22,7 @@
 | 场景 · 古拉尔宅邸起居厅 | [布置与机位](../../../../docs/settings/chapter070/gurall-mansion.md) · [全景](episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](episodes/section54-B/manifest.json) | 第 54-B 节第 03 至 14 镜，核对花窗、拱门、高座和人物进出方向。 |
 | 场景 · 红琉璃城 | [外观设定图](scenes/crimson-lapis-castle/exterior.webp) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle.md) | 对照朱红层檐、石阶入口和基座的红蓝琉璃。 |
 | 场景 · 红琉璃城天守阁会客厅 | [空景](scenes/crimson-lapis-castle-audience-hall/rear-facing.webp) · [座次与机位](scenes/crimson-lapis-castle-audience-hall/floor-plan.svg) · [设定说明](../../../../docs/settings/chapter070/crimson-lapis-castle-audience-hall.md) | 从后入口朝上座，对照两组来客的位置、引路和递信动线。 |
+| 场景 · 剑奴孤岛基奴海布角斗场（剑斗场） | [总督席与兽门](scenes/ginunhive-arena/governor-facing.webp) · [开闸近景](scenes/ginunhive-arena/beast-gate-open.webp) · [参赛者入口](scenes/ginunhive-arena/entrance-facing.webp) · [中栅升起](scenes/ginunhive-arena/divider-raised.webp) · [平面图](scenes/ginunhive-arena/floor-plan.svg) · [设定说明](../../../../docs/settings/chapter070/ginunhive-arena.md) · [清单](scenes/ginunhive-arena/manifest.json) | 第 62 节起的斯帕鲁卡。面朝总督席，左边是大剑，右边是小剑。兽门在总督席下方，场中的铁栅由墙上拉杆控制。 |
 | 第18节整套设定 | [要塞都市古拉尔攻防战](episodes/section18/README.md) · [资产清单](episodes/section18/manifest.json) | 13 张人物、兵器、法洛车、物件和场景参考图，来源为分镜 V3。 |
 | 第25节末镜 | [结晶灯上的阿尔](episodes/section25/sheets/storyboard-v7-shot-35.png) | 成片采用的 V7 第 35 镜无字原图。续接时参考阿尔悬在都市厅外墙结晶灯支架下的位置，以及外墙、破损露台与夜空的关系。 |
 | 第30节末镜 | [阿尔抓住昴的肩](episodes/section30/sheets/storyboard-v3-shot-24.png) | 成片 V1 采用的分镜 V3 第 24 镜无字原图，1672 × 941。第31节续接石廊对话时，参考阿尔右手的抓肩位置和包扎的左上臂、昴回头时的视线和夏美装，以及石墙和暖灯。 |
@@ -60,7 +61,7 @@
 | 第59-B节末镜 | [村长先生](episodes/section59-B/sheets/storyboard-v2-shot-52.png) | 成片 V4 采用分镜 V2 第 54 页、第 52 镜的无字原图，833 × 467。弗洛普躺在帝都的病床上，睁着蓝眼睛，金发散在白枕上，暖光从画左照进来。他先叫「村长先生」，随即改口叫出皇帝的全名。第60节开场回到魔都，帝都病房再出场时可沿用这张图的光线和发辫位置。 |
 | 第60节末镜 | [岸边的陌生人](episodes/section60/sheets/storyboard-v3-shot-56.png) | 分镜 V3 第 56 镜，成片 V3 采用的无字原图，1536 × 864。幼年昴浑身湿透，颈侧有鹿角划痕。救他的人用另一只手遮住他的眼睛。接续岸边场景时留意湿发、衣领和伤痕，昴昏迷前没有看清对方的脸。 |
 | 第61节末镜 | [故事的转机](episodes/section61/sheets/storyboard-v3-shot-52.png) | 成片 V3 第 52 镜无字原画，1672 × 941。另存[分镜 V2 第 55 页原图](episodes/section61/sheets/storyboard-v2-shot-52.png)，828 × 466。剑奴孤岛的治愈室里，幼年昴在画左，双手仍抓着塞西尔斯的肩膀。塞西尔斯在画右，笑着叫昴「巴斯」。坦萨在画外熟睡。第62节从这里接起，昴眨了几下眼，追问塞西尔斯刚才说的「不知道自己为何出现在这里」是什么意思。 |
-| 第62节末镜 | [斯帕鲁卡的考官](episodes/section62/sheets/storyboard-v1-shot-52.png) | 分镜 V1 第 53 页、第 52 镜无字原图，818 × 460，V3 沿用。剑斗兽背对石拱门，迎面咆哮，沙尘扬起，尚未与昴等四人交手。这个近景只露出前腿，后续全身镜头按[影狮子设定图](characters/56-shadow-lion.md)画前爪和后蹄。 |
+| 第62节末镜 | [斯帕鲁卡的考官 · V3 高清图](episodes/section62/sheets/storyboard-v3-shot-52.png) · [V1 原图](episodes/section62/sheets/storyboard-v1-shot-52.png) · [角斗场布局](../../../../docs/settings/chapter070/ginunhive-arena.md) | 成片 V3 采用分镜 V3 第 53 页、第 52 镜的无字高清图，2560 × 1440，由 V1 原图（818 × 460）放大修复。第 63 节先回到试炼前的房间，再接角斗场。剑斗兽背对石拱门，迎面咆哮，扬起沙尘。昴等四人还没有拔剑，双方尚未交手。全身镜头按[影狮子设定图](characters/56-shadow-lion.md)画前爪和后蹄。 |
 | 第63节末镜 | [第三次挑战](episodes/section63/sheets/storyboard-v3-shot-60.png) | 分镜 V3 送审稿第 70 页、第 60 镜无字原图，1672 × 941。幼年昴背对镜头，赤脚弓步，右手握紧护手上方的剑柄，剑刃仍插在沙里。剑斗兽的前爪从画面左上方挥下。第64节先讲奥尔巴特的幼儿化之术，回到剑斗场时可对照昴的衣着、握剑姿势和他与剑斗兽的体型差距。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝、古拉尔都市厅世界地图和冰发卡。第 57-B 节的玛德琳可在“角色原画”中搜索 25A。[本节设定取帧记录](episodes/section57-B/manifest.json)
