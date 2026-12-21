@@ -66,10 +66,47 @@ test('a prompt-only change surfaces the unchanged drawing and both neighboring t
   await check();
   const result = await checkStoryboardSources(file, root, prior);
   assert.equal(result.valid, true);
+  assert.deepEqual(result.narrationReview, { previous: [], current: [] });
   assert.deepEqual(result.transitionReview?.map(t => [t.from, t.to, t.reasons]), [
     ['01', '01B', ['01B 绘图提示已改，仍沿用原画']],
     ['01B', '02', ['01B 绘图提示已改，仍沿用原画']],
   ]);
+});
+
+test('readback spans the setup and response across silent drawings without repeating overlapping lines', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  const setup = { id: '45', page: { voice: '光靠嘴可不行' } };
+  const reply = { id: '46', narration: '那怎么办？' };
+  Object.assign(board.shots[1], { additionalFrames: [
+    { id: '44', position: 'before', narration: '先听我的条件。' },
+    { ...setup, position: 'before' }, { id: '45B', position: 'before', narration: '  ' },
+    { ...reply, position: 'before' }, { id: '47', position: 'before', narration: '告辞！' },
+  ] });
+  await writeFile(prior, JSON.stringify(board));
+  setup.page.voice = '别靠嘴，还得说句够帅的台词！';
+  await check();
+  const result = await checkStoryboardSources(file, root, prior);
+  assert.equal(result.valid, true);
+  assert.equal(result.semanticReview, 'not-automated');
+  assert.deepEqual(result.narrationReview?.previous[0].map(line => line.narration),
+    ['先听我的条件。', '光靠嘴可不行', '那怎么办？']);
+  assert.deepEqual(result.narrationReview?.current, [[
+    { id: '44', narration: '先听我的条件。' }, { id: '45', narration: setup.page.voice }, reply,
+  ]]);
+});
+
+test('readback includes the newly joined lines after a deletion in either revision', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  await check();
+  Object.assign(board.shots[0], { additionalFrames: [{ id: '01A', narration: '补一句。' }] });
+  await writeFile(prior, JSON.stringify(board));
+  const deletion = await checkStoryboardSources(file, root, prior);
+  assert.deepEqual(deletion.narrationReview?.previous[0].map(item => item.id), ['01', '01A', '02']);
+  assert.deepEqual(deletion.narrationReview?.current[0].map(item => item.id), ['01', '02']);
+  const insert = await checkStoryboardSources(prior, root, file);
+  assert.deepEqual(insert.narrationReview?.current, deletion.narrationReview?.previous);
 });
 
 test('before subshots are checked in display order, including mixed before and after inserts', async () => {

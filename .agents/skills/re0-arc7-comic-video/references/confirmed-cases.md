@@ -26,6 +26,8 @@
 
 ## 刀、鞭与佩戴状态
 
+腰刀从人物自己的佩戴侧沿腰带找悬挂处，逐把配对刀柄、刀镡和刀鞘。转身比前后朝向、颜色和遮挡，不强求每截都露出。[第 65 节塞西](../../../../docs/productions/chapter070/section65/retrospective.md#问题速查)右手挥别，黑白双刀仍在左腰，柄向前、鞘向后。
+
 背刀先看整刀能否沿躯干固定，再按机位遮挡。对照站直、侧身、弯腰和再次入画的画面，追肩线、背带、刀柄和刀背。侧拍只露短柄和窄边也成立，别为露全刀刃折弯刀身或把刀翘离后背。修完查发辫旁的旧轮廓和同框人的握点。[第 60 节](../../../../docs/productions/chapter070/section60/retrospective.md#侧身背刀与遮眼)改米迪娅姆背刀时，复看塔莉塔的四指是否仍包住弓把、弓身能否从拳头两侧接上。再查[俯身抱人时的背刀](../../../../docs/productions/chapter070/section60/retrospective.md#坑边续场)。
 
 [第 58-A 节](../../../../docs/productions/chapter070/section58-A/retrospective.md#人物道具与城址)第 29、30 镜的[双蛮刀 P02](../../../../data/source-webp/chapter07/settings/props/02-medium-twin-blades.md)只出场一把。按 `--risk references` 核两镜的设定图，再追左手、银色外弧、斜槽和刀尖与黑手间的空隙。台词提到的青龙刀是阿尔的。第 23 镜垂手持弓时，拉远看肩、腕、弓把、弓弦、箭杆和白羽能否各自辨清。

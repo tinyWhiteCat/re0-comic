@@ -20,7 +20,7 @@
 | 场合 | 对照方法 |
 | --- | --- |
 | 废墟外景 | 先找到损毁后能看清全貌的一镜，把后续机位排到真正转场为止，分清角度改变和地貌改变。沿断面核远山、天光、碎瓦和人物轮廓。[第 60 节坑边](../../../../docs/productions/chapter070/section60/retrospective.md#坑边续场)以第 42 镜为准，第 48 镜能接上就保留，第 50 镜已转到水边。 |
-| 跨门或换向 | 标门扇铰接侧、内外地面接缝及门外道路方向。沿上次落脚点核距离、门内外站位和视线。[第 39 节马厩](../../../../docs/productions/chapter070/section39/retrospective.md#成片画面返修) |
+| 跨门或换向 | 标门扇铰接侧、开向、地面接缝和门外道路方向。沿上次落脚点核距离、站位和视线。换机位用同一构件两端比把手挂点，核形状与合页。修任一镜都回看上次入画和后续空景。[第 65 节食堂](../../../../docs/productions/chapter070/section65/retrospective.md#食堂的门) · [第 39 节马厩](../../../../docs/productions/chapter070/section39/retrospective.md#成片画面返修) |
 | 同机位局部变化 | 复用采用空景，只改人物、持物或门扇开合。比窗帘、横梁和门框，必要时用像素差核稳定区域。侧面看鞋底、家具脚和落点是否同层。[第 40 节客栈](../../../../docs/productions/chapter070/section40/retrospective.md#客栈与前节接续) · [第 43 节共用底图](../../../../docs/productions/chapter070/section43/retrospective.md#人物道具与客栈连续性) |
 | 会谈正反打 | 沿桌沿、椅背或扶手核座次、左右和视线。换位画出拉椅或绕桌的路径。[第 26 节圆桌](../../../../docs/productions/chapter070/section26/retrospective.md#开场与圆桌) |
 | 大厅与建筑 | 用平面核门窗、席位和动线，用同向空景核尺度。数低台分清踏面、立面和接触阴影。换到外侧仍沿同一柱间追缺口，核檐线、楼层、两翼、材质和遮挡。[第 38 节会客厅](../../../../docs/productions/chapter070/section38/retrospective.md#会客厅与突围接镜) |
@@ -35,7 +35,7 @@
 
 ### 按角色核出场图
 
-按剧情应有的造型分组，服装、道具和伤势沿出场镜号复查。换装查原文时点，区分明写款式与画面补充。用同一张[当期定妆图](source-fidelity.md#共享素材与逐镜状态)核脸型、年龄、发际线、编发束点和衣扣。远景比同景深人物的身高，背影和局部只核可见特征。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
+按剧情应有的造型分组，服装、道具和伤势沿出场镜号复查。换装查原文时点，区分明写款式与画面补充。用同一张[当期定妆图](source-fidelity.md#共享素材与逐镜状态)核脸型、年龄、发际线、编发束点和衣扣。跨场并排看同角度的眼形、瞳仁大小和领口，幼年昴尤其要分清立领横扣与交叉系带。远景比同景深人物的身高，背影和局部只核可见特征。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
 
 可用 `check-cast-review.ts` 列出当前分镜的主镜和 `additionalFrames`，含台词没提到角色的镜头。每表只核一个角色的一套造型。`art` 或 `image` 相对分镜 JSON，指向该版实际用图。送审前用待审版。
 
@@ -68,16 +68,19 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 
 **分镜送审标准** 主画、拼图裁出的每一格和补画都按[单幅原图](production-defaults.md#当前默认规格)验收。最大推近后，原生像素至少覆盖 1920×1080 和本期输出尺寸。宽、高分别取较大值，乘最大推近倍数后向上取整。例如 1080p 推近 1.25 倍至少需 2400×1350。推近、动作和重要特写优先用 2560×1440 或更高，实际需求更高时按计算值出图。
 
-初审和重审前运行下方命令，按本期填写输出尺寸。图、裁格或运镜有变时重查。
+试裁样图后，初审和重审前用全稿运行下方命令，按本期填写输出尺寸。图、裁格或运镜有变时重查。
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 原图分镜.json 1920x1080 > 分镜原图检查.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 原图分镜.json 1920x1080 --preflight > 分镜原图检查.json
 ```
 
-- 主画和补画逐幅填唯一 `id`、`art`、`artSha256`，后两项也可用 `image`、`imageSha256`。路径相对分镜 JSON，指向增强前的单幅 PNG。采用图经增强时按同镜号另列原图路径和哈希，保留冻结稿。未增强可用同一份分镜。新补画放进 `additionalFrames`，旧稿的 `landing` 已单独计入，勿重复登记。
+- `shots` 和 `additionalFrames` 逐幅填唯一 `id`、`art`、`artSha256`，后两项也可用 `image`、`imageSha256`。路径相对分镜 JSON，指向增强前的单幅 PNG。采用图经增强时按同镜号另列原图路径和哈希，保留冻结稿。未增强可用同一份分镜。新补画放进 `additionalFrames`，旧稿的 `landing` 已单独计入，勿重复登记。
 - 保留原始生成文件。拼图记 `sourceArt` 和 `sourceCrop: [左,上,宽,高]`，单幅原生尺寸记 `nativeSize: [宽,高]`。脚本按 PNG、已填的原生尺寸和裁格逐边取最小值。人工核来源，插值和超分后的尺寸不能当原生尺寸。
-- 逐幅填 `maxZoom`，不推近填 1。共用上限可用 `--zoom` 补未填项。两者都缺时只估算满幅，不能送审。`nativeCrop` 是估算裁区，`needsUpscale` 列需放大才能覆盖所填输出尺寸的镜号。
+- 逐幅填 `maxZoom`，不推近填 1。共用上限可用 `--zoom` 补未填项。两者都缺时只估算满幅，不能送审。`nativeCrop` 是估算裁区，`needsUpscale` 按放大倍数 `nativeScale` 降序列出需放大才能覆盖输出尺寸的镜号。
+- `--preflight` 仅在终端补充提示，报告与退出码不变。`fullFrameOnly` 列缺推近倍数的图，`scaleAtLeast2x` 列放大至少 2 倍的图。两表为空也要核原生像素，按最紧取景看眼睑、手指和剑刃，记实看依据。
 - `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 的镜号、有效尺寸 `source` 和所需尺寸 `required` 逐项处理。优先独立重画。仅推近过大时可在保持演出的前提下减小幅度。复检 `resolution.passed` 为真且原图与 PDF 实看通过后才能送审。
+
+[第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#原画清晰度)第 45 镜重画后放大倍率从约 3.5 倍降至 1.24 倍，仍未达到现行原生像素要求。
 
 **旧稿示例** [第 59-A 节](../../../../docs/productions/chapter070/section59-A/retrospective.md#从分镜稿到成片)的 54B 开头沿用 54A。816 × 459 的原图推近到 4/3 倍，约剩 612 × 344。即使增强到 2560×1440，这幅原图按现行标准仍不合格。
 
@@ -164,7 +167,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 **抓衣和换握** 布褶向受力点收拢。沿指尖、指节和长甲看遮挡，未撕裂时手指不能穿布。切回先接上旧抓点。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#为什么抓衣改了四轮)里玛德琳只在该角度揪紧衣领时露出右手拇指，另四指连同指节藏在衣褶后。张手、改握或换机位后重新判断。
 
-**双手展开** 从两侧肩膀各追到一只手，比掌心朝向和两侧拇指。并排看抬手、过渡、展臂和推近前一帧，再叠字幕。[昴护住雷姆](../../../../docs/productions/chapter070/section58-B/retrospective.md#抓衣和展臂)
+**双手展开或一抬一放** 从两侧肩膀沿肘腕各追到一只手，比掌心朝向和两侧拇指。平放时看清掌背，桌沿遮住一手时核手腕与前臂能否接上。展臂时并排看抬手、过渡、展臂和推近前一帧，再叠字幕。[昴护住雷姆](../../../../docs/productions/chapter070/section58-B/retrospective.md#抓衣和展臂)
 
 - **握姿和袖缘稳定** 手腕、活动件和挂件分层，握姿跟随前臂，手腕接回袖口。
 - **肘位或袖缘改变** 用含肩和衣襟的母图重画完整姿势，核前臂受哪层袖缘遮挡。只转前臂会把袖口留在原位。[第 51 节抬腕](../../../../docs/productions/chapter070/section51/retrospective.md#抬腕与袖口)
@@ -262,6 +265,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.
 
 按句意或动作转折选切点。逐拍标观众该看谁、何时转移注意，再决定是否拆子镜。分别记触发字实音、字幕入点和画面首现帧，补录后连看前后各一句，核首帧与实音、字幕是否接上。[动作对时](production-pipeline.md#动作首帧与长镜头)
 
+- **反问和笑话** 先听前一句的原词，再听回应。转述时改了一个限定词也会改掉笑点。[第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#台词前后对照)里，塞西先说「别靠嘴」又要昴说台词，昴才能反问。改成「光靠嘴可不行」，两句就不矛盾了。
 - **问答** 答话镜头来晚时，先退回提问者开口前，核问句、转向听者和应答的切点。[第 60 节](../../../../docs/productions/chapter070/section60/retrospective.md#台词和动作的落点)反馈在 03:23，实际改的是 03:19 的双人近景。画面提前 45 帧，配音与字幕沿用原时码。
 - **跨段换机位** 第 51 节画面 15B 跨过配音 16，到配音 16B 的「裂」才切入画面 16。分开看何时露出缺口和何时切机位。[屋面切点](../../../../docs/productions/chapter070/section51/retrospective.md#屋面切点)
 - **跳跃接反打** 分开数全身腾空和站稳后的可见帧。落脚已对准拟音时，可延后切回全身，缩短腾空。站稳后留不住画面，可让下段旁白先入，再切到接话者，留出视线和开口反应。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#站稳和反打)将全身腾空从 30 帧缩到 20 帧，仍保留站稳后的 41 帧。时长按本镜动作和实音定。
@@ -310,13 +314,14 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.
 
 **题字** 沿用指定底图时叠透明字层，新绘时也可随图生成。先在整行定主字的大小、位置和字重。修单字后仍不协调，再重做整套题字。为系列名加暗衬，先铺暗衬再叠主标题。开关衬层对照笔画亮度，两版缩到同宽复查主字上沿和收笔。[第 58-A 节题字](../../../../docs/productions/chapter070/section58-A/retrospective.md#双版封面与发布素材)
 
-单字承载剧情元素时，先让人认得字，再让人读出画意。第 54-A 节「爱」字上方嵌红心，末捺卷成黑浪。4:3 版下移「爱」留出「原著解说」，16:9 版给浪缘加冷蓝反光，让它从暗色背景里显出来。每次改笔画都放回两种成图缩小复看。 [封面缩略图](../../../../docs/productions/chapter070/section54-A/retrospective.md#封面缩略图)
+单字承载剧情元素时，先让人认得字，再让人读出画意。第 54-A 节「爱」字上方嵌红心，末捺卷成黑浪。4:3 版下移「爱」留出「原著解说」，16:9 版给浪缘加冷蓝反光，让它从暗色背景里显出来。 [封面缩略图](../../../../docs/productions/chapter070/section54-A/retrospective.md#封面缩略图)
 
 | 局部问题 | 检查方法 |
 | --- | --- |
+| 装饰抢眼 | [第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#问题速查)「死」保留金束蓝马尾，「神」去掉两截刀柄，用蓝色笔锋收尾。 |
 | 装饰数量 | 从笔画连接处数到末端，局部重绘后重数整字。「魂」的九条狐尾不能妨碍辨认「云」和「鬼」。[第 45 节封面题字](../../../../docs/productions/chapter070/section45/retrospective.md#封面发布稿与交付) |
 | 标签不齐 | 按可见字形量框内四边留白。和同行系列名一起按中心或基线排齐。[第 44 节封面复盘](../../../../docs/productions/chapter070/section44/retrospective.md#封面排版与交付) |
 | 叠加效果 | 保留原题字，用明暗两种底色查透明层残影、笔画和效果位置。[第 43 节题字](../../../../docs/productions/chapter070/section43/retrospective.md#封面与素材交付) |
 | 字形变动打乱读序 | 先定两行重心和下行基线，再在笔画上表现受热方向与浓淡。按比例烧蚀时用原笔画面积核缺损范围。[第 25 节封面复盘](../../../../docs/productions/chapter070/section25/retrospective.md#封面与交付) |
 
-放大逐字查偏旁和收笔。两版缩图按[封面清单](quality-checklist.md#封面与简介)复看。
+改单字先放大查偏旁和收笔，再按[封面清单](quality-checklist.md#封面与简介)复看两版缩图。

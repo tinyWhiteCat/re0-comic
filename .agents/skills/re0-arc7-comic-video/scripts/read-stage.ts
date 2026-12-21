@@ -74,7 +74,7 @@ export const routes: Record<string, Route> = {
   },
   render: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
-    docs: [['quality-checklist.md', ['渲染前核对', '成片终检', '分轨与成片听审']]],
+    docs: [['quality-checklist.md', ['渲染前核对', '分段编码后、合片前', '成片终检', '分轨与成片听审']]],
   },
   review: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
@@ -352,7 +352,7 @@ async function buildSelection(
   const body = chunks.map((c, i) => chunks[i - 1]?.file === c.file ? c.text :
     `摘自 references/${c.file}\n\n${c.text}`).join('\n\n')
     || '本次没有新增规则。按已读要求检查当前版本，阅读记录不代表验收通过。';
-  const text = `# ${heading}：${selection}\n\n按本轮范围核原著、原画和批准记录。命令在仓库根目录运行。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
+  const text = `# ${heading}：${selection}\n\n命令在仓库根目录运行。来源路径相对于本技能目录，摘录内的链接和锚点以对应源文件为准。\n\n${skipNotice}${body}`;
   return {
     stage: scope,
     ...(options.channel ? { channel: options.channel } : {}),

@@ -29,8 +29,9 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现、拟音起声与指定收声切点](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
 | 技能的 `scripts/locate-feedback.ts`、`extract-review-frames.ts` | 按反馈版切镜表定位，再按帧号、词位或区间[抽取 PNG](#成片抽帧)，可跟随主体裁图、核时间戳和筛查[隔帧停跳](#平移时的隔帧停跳)。 |
+| 技能的 `scripts/build-ffconcat.ts` | [按累计帧数生成拼接清单](#恒定帧率分段合片)，或用 `--check` 单独检查成片视频包时序。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
-| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)分三种。`--storyboard` 估算单幅像素，`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
+| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)分三种。`--storyboard` 核单幅原生像素和推近倍数，缺项或不达标返回 2。`--preflight` 另提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
@@ -79,6 +80,27 @@ Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存
 - 第 28 节的 `render/render-video.ts` 接受 `--root`、`--jobs` 和 `--sample`。它读取本节时间线、相机计划、图层、ASS 和混音，按段合成，字幕在运镜后烧录。布局尺寸、样式和取样参数按本期实际计划。第 28 节的渲染和校验脚本属于本节工作区，迁移前检查其中相对路径、缓存键和帧率。
 - `render/verify-video.ts --frames` 会从当前渲染清单定位 MP4、核文件哈希、解码和抽帧。要查样片，渲染和验收都传同一个 `--sample` 值。输出当前版本报告后，再按[终检清单](quality-checklist.md#成片终检)实看声画。
 
+## 恒定帧率分段合片
+
+分段编码后先核帧率、时间基和编码参数是否一致。按定剪顺序逐段确认文件版本和实解帧数，再填写清单。相对路径从生成的 `ffconcat` 所在目录算起。
+
+```json
+{"fps":24,"parts":[{"file":"parts/01.mp4","frames":80},{"file":"parts/02.mp4","frames":92}]}
+```
+
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+npx tsx "$tools/build-ffconcat.ts" 分段.json > 视频.ffconcat
+```
+
+脚本把累计帧数换成微秒并取整，相邻切点之差写入 `duration`。[第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#制作中发现的问题)曾对每段独立取整，总帧数正确，后 3356 帧却提前了 1/24000 秒。
+
+合片后，在[抽帧请求](#成片抽帧)里填定剪的 `expectedVideo`，或单独运行下列命令。`--check` 只从清单取帧率和总帧数，不读分段文件，也不核镜序。两者共用检查逻辑，按实际时间基核显示顺序的 PTS 间隔、包顺序的 DTS 递增和总包数。每帧占整数刻度时，一刻度偏差也会报错。帧间隔无法用整数刻度表示时，允许两次时间戳取整造成的一刻度差。另做[全片解码与声画复核](quality-checklist.md#成片终检)。
+
+```bash
+npx tsx "$tools/build-ffconcat.ts" 分段.json --check 成片.mp4
+```
+
 ## 小范围修复与验证
 
 1. 冻结旧采用目录和时间线。取实音或哈希匹配的对齐结果作裁接依据。按本期采样率和帧率换算样本边界，比例无法整除时使用一致的有理时间基准，避免逐段舍入累积。
@@ -86,7 +108,7 @@ Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存
 3. 等长补录也会改变音节入点和字幕边界，按新实音更新相关 cue 及声音事件。画面与字幕时间未变时可复制视频流；字幕烧录起止改变时只重编相应段。合片核对视频包哈希、时间戳、实际帧数和段界，再按一致区间继承画面证据。第 28 节可参考 `render/check-patch-isolation.ts`。
 4. 对旁白、混音 WAV 分别逐样本比较补丁窗外的 PCM。再按有效采样时间对齐两版 AAC 解码结果，记录窗内外的差值 RMS、峰值和异常时点。局部重编时同时核复用 AAC 包的负载、时间戳、时长与标志。后续改版沿用已修正的读音时，按新时间线定位这些词，对照上一采用版的解码窗，登记实际一致范围。复看最终画面进出点与更新的字幕，并从最终 AAC 连听目标词、补丁接缝和邻句。无法试听时分别登记实看的画面和完成的音频技术检查。 [第 28 节成片复盘](../../../../docs/productions/chapter070/section28/retrospective.md#配音字幕与成片)
 
-声明时长与实解帧数分别核。选一段非整秒短样，将首末帧的呈现时间差加上末帧显示时长，与容器声明及对应音频样本的时长对照。恒定帧率下，N 帧应占 N / fps 秒，按这个时长接下一段。局部重编需要逐包保住解码顺序时，先检查原 I/P/B 与 B 参考帧，做一段等长试编。合片比较 PTS、DTS、包时长、标记及编码配置。复制 AAC 时核实未改包的字节及起始跳过样本信息。 [第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
+声明时长与实解帧数分别核。选一段非整秒短样，将首末帧的呈现时间差加上末帧显示时长，与容器声明及对应音频样本的时长对照。恒定帧率下，N 帧应占 N / fps 秒，[按累计帧数定切点](#恒定帧率分段合片)。局部重编需要逐包保住解码顺序时，先检查原 I/P/B 与 B 参考帧，做一段等长试编。合片比较 PTS、DTS、包时长、标记及编码配置。复制 AAC 时核实未改包的字节及起始跳过样本信息。 [第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
 
 只改画面并原样复制 MP4 的整轨 AAC 时，新旧版各运行 `ffprobe -v error -select_streams a:0 -show_packets -show_data_hash sha256 -of json 成片.mp4`，再在文件名前加 `-ignore_editlist 1` 各查一次。按同一读法比新旧版的包时间戳、时长、标志、负载哈希和起始跳样，另比正常播放时整轨解码的 PCM。文件内偏移可以变。若两种读法包数不同，查编辑列表是否截去尾部短包。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)播放时读到 29,833 包，文件实际存了 29,834 包。
 
@@ -120,7 +142,7 @@ API 原音和采用音各留哈希，如 `sourceAudioSha256` 与 `audioSha256`�
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-phrase-gaps.ts 逐字起止.json 14 昴越看越怕 120
 ```
 
-用配音段 `id` 查 `shots`，该段提供 `chars[{char,start,end}]` 或 `words[{char,t,end}]`，时刻单位为秒。脚本逐次匹配短语，计算下一字起音减前一字字尾，超过上限时返回 2。找不到短语、时码无效或缺字尾返回 1。仅有字首时回听实音，不能用下一字起点充当前一字字尾。跨段短语按原录音完整意群连听。
+用配音段 `id` 查 `shots`，该段提供 `chars[{char,start,end}]` 或 `words[{char,t,end}]`，时刻单位为秒。脚本逐次匹配短语，计算下一字起音减前一字字尾，超过上限时返回 2。找不到短语、时码无效或缺字尾返回 1。字间隔检测需要逐字、互不重叠的起止时码。仅有字首或整词区间时回听实音，不用下一字起点充当前一字字尾。跨段短语按原录音完整意群连听。
 
 复核标记处及前后句，区分实际断词、自然停顿与对齐误差。按实音重排变化段，检查字幕、画面和拟音。即使间隙符合预期，也要听清实际措辞，逐句对照显示稿。[第 51 节「昴越看越怕」](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)
 

@@ -212,14 +212,16 @@ export function checkConstantRate(expected: z.infer<typeof expectedVideo>, packe
     if (dts === undefined || !Number.isSafeInteger(dts) || dts <= last) throw Error(`视频包 ${i} 的 DTS 缺失或未递增，请检查接缝。`);
     last = dts;
   }
-  const ticks = Number(timeBase[1]) / (Number(timeBase[0]) * expected.fps);
+  const raw = Number(timeBase[1]) / (Number(timeBase[0]) * expected.fps);
+  // At 24000/1001 fps a 1/24000 time base gives 1001 ticks, even after floating-point division.
+  const ticks = Math.abs(raw - Math.round(raw)) <= raw * Number.EPSILON ? Math.round(raw) : raw;
   // Subtracting two independently rounded timestamps can cost one time-base tick.
   const tolerance = Number.isInteger(ticks) ? 0 : 1;
   const bad = pts.findIndex((p, i) => Math.abs(p - pts[0] - i * ticks) > tolerance);
   if (bad >= 0) throw Error(`第 ${bad} 帧的 PTS 与预期 ${expected.fps} 帧/秒不符，请核版本和接缝。`);
 }
 
-async function readSourceTimestamps(video: string, expected?: z.infer<typeof expectedVideo>) {
+export async function readSourceTimestamps(video: string, expected?: z.infer<typeof expectedVideo>) {
   const { stdout } = await exec('ffprobe', [
     '-v', 'error', '-select_streams', 'V:0', '-show_packets', '-show_streams',
     '-show_entries', 'packet=pts,dts,duration,flags:stream=index,time_base', '-of', 'json', video,

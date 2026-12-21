@@ -11,6 +11,63 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('trial crops, dialogue readback and visual continuity survive stage handoff and role-only reads', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /反问或笑话.*亲耳听到/);
+  for (const step of [plan, await buildRole('boards'), await buildContext('storyboard', { after: ['plan'] })]) {
+    assert.match(step.text, /screen-camera-crops\.ts --storyboard --preflight/);
+  }
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  const trial = /npx tsx \S+\/screen-camera-crops\.ts --storyboard --preflight 样图\.json 1920x1080/g;
+  for (const text of [plan.text + board.text, (await buildContext('storyboard')).text, (await buildRole('boards')).text]) {
+    assert.equal(text.match(trial)?.length, 1);
+  }
+  assert.match(board.text, /原图分镜\.json.*试裁命令.*复跑/);
+  assert.match(board.text, /改口播或出图后.*--previous/);
+  assert.match(board.text, /narrationReview.*前后各一镜口播/);
+  assert.match(board.text, /跨场.*眼形、瞳仁、发束和领扣/);
+  assert.match(board.text, /空景.*把手形状与挂点/);
+  assert.match(board.text, /后排人物.*眼白和视线/);
+  assert.match(board.text, /双手同框.*拇指.*柄鞘逐把配对/);
+  assert.match(board.text, /接物帧.*最长双语字幕/);
+  assert.match((await buildRole('dialogue')).text, /听者实际听见.*矛盾/);
+  assert.match((await buildRole('continuity')).text, /空景.*把手形状、挂点和合页/);
+  assert.match((await buildRole('hands-props')).text, /一抬一放.*柄鞘配对/);
+  assert.match((await buildRole('boards')).text, /后排.*眼白.*视线/);
+  const quality = await buildLesson('image-quality');
+  assert.match(quality.text, /fullFrameOnly.*scaleAtLeast2x.*实看依据/);
+});
+
+test('sound, handling, concat and lettering checks reach the stage that can still correct them', async () => {
+  for (const stage of [await buildContext('voice'), await buildRole('sound')]) {
+    assert.match(stage.text, /施瓦茨.*cí.*宁愿.*nìng yuàn/);
+  }
+  assert.match((await buildContext('sound')).text, /步数.*滚动、呼气/);
+  assert.match((await buildContext('visuals')).text, /握稳.*离开支撑面.*跨镜/);
+  const render = await buildContext('render', { after: ['visuals', 'sound'] });
+  const phases = render.sections.map(item => item.topic);
+  assert.deepEqual(phases.slice(phases.indexOf('渲染前核对'), phases.indexOf('成片终检') + 1),
+    ['渲染前核对', '分段编码后、合片前', '成片终检']);
+  assert.doesNotMatch(section(render.text, '渲染前核对'), /build-ffconcat/);
+  assert.match(render.text, /累计帧数.*duration.*build-ffconcat\.ts/);
+  assert.match((await buildContext('review')).text, /expectedVideo.*--check 成片\.mp4/);
+  assert.match((await buildContext('covers')).text, /遮掉附加装饰.*手腕/);
+  assert.match((await buildRole('cover-review')).text, /遮掉装饰.*手腕/);
+});
+
+test('incremental reads distinguish pronunciation, title review and actual mail attachment scope', async () => {
+  const alignment = await buildContext('alignment', { after: ['voice'] });
+  assert.match(alignment.text, /儿化合读.*缺独立字尾.*回听整句.*跳过/);
+  assert.match((await buildRole('sound')).text, /补录或裁接.*--lesson pronunciation/);
+  const covers = await buildContext('covers', { repair: true, risks: ['cover'], after: ['package'] });
+  assert.doesNotMatch(covers.text, /按上表/);
+  assert.equal(covers.text.match(/遮掉附加装饰/g)?.length, 1);
+  assert.match((await buildRole('cover-review')).text, /标出.*交绘制者/);
+  const gmail = await buildContext('delivery', { channel: 'gmail', after: ['package'] });
+  assert.match(gmail.text, /重新验包并按新哈希查重/);
+  assert.match(gmail.text, /仅对四文件整包运行.*--expected-sha256/);
+});
+
 test('planning, drawing and storyboard review use one trial-crop rule and distinct artwork inputs', async () => {
   const defaults = await readFile(new URL('../references/production-defaults.md', import.meta.url), 'utf8');
   const trial = tableRows(defaults, ['出图前']).split('\n').at(-1)!;

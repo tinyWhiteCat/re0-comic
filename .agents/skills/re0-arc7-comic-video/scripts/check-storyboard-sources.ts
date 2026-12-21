@@ -92,6 +92,28 @@ function checkContinuity(board: ObjectValue, fail: (scope: string, message: stri
   return review;
 }
 
+// An intervening silent drawing is not the setup for the next spoken line.
+function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
+  const spoken = (frames: ObjectValue[]) => frames.flatMap(({ id, narration }) =>
+    typeof narration === 'string' && narration.trim() ? [{ id: String(id), narration }] : []);
+  const previous = spoken(before), current = spoken(after);
+  function passages(lines: typeof current, other: typeof current) {
+    const indices = new Map(other.map((line, i) => [line.id, i]));
+    const groups: (typeof current)[] = [];
+    let last = -2;
+    for (const [i, line] of lines.entries()) {
+      const j = indices.get(line.id);
+      // Compare both neighbors too, including the new join where a line disappeared.
+      if (j !== undefined && [-1, 0, 1].every(offset => isDeepStrictEqual(lines[i + offset], other[j + offset]))) continue;
+      if (i !== last + 1) groups.push([]);
+      groups.at(-1)!.push(line);
+      last = i;
+    }
+    return groups;
+  }
+  return { previous: passages(previous, current), current: passages(current, previous) };
+}
+
 // A shot owns its outgoing transition. Compare by ID so inserted shots don't shift every later cut.
 async function compareTransitions(file: string, board: ObjectValue, previousFile: string) {
   const prior = JSON.parse(await readFile(previousFile, 'utf8'));
@@ -176,6 +198,7 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
   });
   return {
     transitionReview,
+    narrationReview: narrationReview(before, shots),
     ...(settingsChanged && { reusedArtReview: {
       previousRevision, currentRevision, matches, unverified,
       ...(changedReferences.length > 0 && { changedReferences }),
@@ -281,6 +304,7 @@ Checks source hashes, anchors, references and review bindings; does not judge fi
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。
 按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
+narrationReview 按两版各自的口播顺序列出改动段落和前后各一镜有声台词。跳过无词画面，重叠或相邻段合并。请人工连读。
 visualDesign 的 settingsRevision、characters、overrides 或 references 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
 按两份 JSON 各自目录读取 art 或 image 原图计算 SHA-256。无法取图时使用 artSha256 或 imageSha256，缺少摘要时提示人工复核。
 transitionReview 列出需复看两侧画面的接点和新旧转场原文。to 为空表示片尾。提醒不影响 valid。`);

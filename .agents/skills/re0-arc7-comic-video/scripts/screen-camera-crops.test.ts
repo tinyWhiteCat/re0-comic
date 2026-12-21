@@ -28,29 +28,35 @@ async function fixture(context: TestContext) {
   return { dir, scene, timing, enhanced, plan, save };
 }
 
+function storyboardCli(file: string, ...args: string[]) {
+  const cli = fileURLToPath(new URL('./screen-camera-crops.ts', import.meta.url));
+  return spawnSync(process.execPath, ['--import', 'tsx', cli, '--storyboard', file, '1920x1080', ...args], { encoding: 'utf8' });
+}
+
 test('submission checks both native edges after zoom and blocks undersized inserts even in a larger export', async context => {
   const { dir, save } = await fixture(context);
   const art = 'panel.png';
   const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 2400, height: 1350 })));
   const main = { id: '01', art, artSha256, maxZoom: 1.25 };
   const file = path.join(dir, 'board.json');
-  const cli = () => spawnSync(process.execPath, ['--import', 'tsx',
-    fileURLToPath(new URL('./screen-camera-crops.ts', import.meta.url)), '--storyboard', file, '1920x1080'],
-    { encoding: 'utf8' });
   await save('board.json', { shots: [main] });
-  const ok = cli();
+  const ok = storyboardCli(file);
   assert.equal(ok.status, 0, ok.stderr);
   assert.deepEqual(JSON.parse(ok.stdout).resolution, { passed: true, failures: [] });
   const insert = { ...main, id: '01B', sourceCrop: [12, 30, 2399, 1350] };
   const landing = { ...main, id: '01L', nativeSize: [2400, 1349] };
   await save('board.json', { shots: [{ ...main, additionalFrames: [insert], landing }] });
-  const rejected = cli();
+  const rejected = storyboardCli(file);
   assert.equal(rejected.status, 2);
   assert.match(rejected.stderr, /不能送审/);
   assert.deepEqual(JSON.parse(rejected.stdout).resolution, { passed: false, failures: [
     { id: '01B', source: [2399, 1350], required: [2400, 1350], missingZoom: false },
     { id: '01L', source: [2400, 1349], required: [2400, 1350], missingZoom: false },
   ] });
+  const preflight = storyboardCli(file, '--preflight');
+  assert.equal(preflight.status, 2);
+  assert.equal(preflight.stderr, rejected.stderr);
+  assert.equal(preflight.stdout, rejected.stdout);
 });
 
 test('the native floor survives a smaller preview, respects larger output and requires known zoom', async context => {
@@ -85,6 +91,7 @@ test('storyboard screening counts the single panel and distinguishes a planned z
   assert.equal(result.storyboardSHA256, digest);
   assert.deepEqual(result.needsUpscale, ['54A', '54']);
   assert.deepEqual(result.scaleAtLeast2x, ['54A', '54']);
+  assert.deepEqual(result.fullFrameOnly, []);
   assert.equal(result.visualReview, 'required');
   const [first, second] = result.scenes;
   assert.deepEqual(first.source, [816, 459]);
@@ -96,6 +103,7 @@ test('storyboard screening counts the single panel and distinguishes a planned z
   const full = await screenStoryboardCrops(file, '816x459');
   assert.deepEqual(full.needsUpscale, ['54A']);
   assert.deepEqual(full.scaleAtLeast2x, []);
+  assert.deepEqual(full.fullFrameOnly, ['54']);
   assert.equal(full.scenes[1].zoomSource, 'fullFrame');
   assert.deepEqual(full.scenes[1].nativeCrop, [816, 459]);
 });
@@ -107,6 +115,40 @@ test('checks a landing insert independently of its higher resolution parent', as
   const report = await screenStoryboardCrops(path.join(dir, 'board.json'), '320x180');
   assert.deepEqual(report.scaleAtLeast2x, ['22L']);
   assert.equal(report.scenes.length, 2);
+});
+
+test('preflight adds the tightest shot and missing zoom summary without changing the submission rules or JSON', async context => {
+  const { dir, save } = await fixture(context);
+  const file = path.join(dir, 'board.json');
+  const panel = async (id: string, width: number, height: number, maxZoom?: number) => {
+    const art = id + '.png';
+    const artSha256 = await save(art, PNG.sync.write(new PNG({ width, height })));
+    return { id, art, artSha256, maxZoom };
+  };
+  const small = await panel('45', 592, 333, 1.08);
+  const edge = await panel('45B', 960, 540, 1);
+  const full = await panel('60', 2074, 1167);
+  await save('board.json', { shots: [full, { ...small, additionalFrames: [edge] }] });
+  const plain = storyboardCli(file);
+  assert.equal(plain.status, 2);
+  assert.doesNotMatch(plain.stderr, /scaleAtLeast2x|fullFrameOnly/);
+  const warning = storyboardCli(file, '--preflight');
+  assert.equal(warning.status, 2);
+  assert.equal(warning.stdout, plain.stdout);
+  assert.equal(warning.stderr.match(/不能送审/g)?.length, 1);
+  assert.match(warning.stderr, /2\/3.*45.*3\.50.*548×308/);
+  assert.match(warning.stderr, /1 幅.*fullFrameOnly/);
+  const report = JSON.parse(warning.stdout);
+  assert.deepEqual(report.scaleAtLeast2x, ['45', '45B']);
+  assert.deepEqual(report.fullFrameOnly, ['60']);
+  await save('board.json', { shots: [full] });
+  assert.equal(storyboardCli(file).status, 2);
+  assert.equal(storyboardCli(file, '--preflight').status, 2);
+  const ok = storyboardCli(file, '--preflight', '--zoom', '1.08');
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stderr, '');
+  assert.equal(JSON.parse(ok.stdout).visualReview, 'required');
+  assert.equal(storyboardCli(file, '--preflight', '--zoom', '0').status, 1);
 });
 
 test('storyboard screening uses the limiting edge, even when the original is wider than the output', async context => {

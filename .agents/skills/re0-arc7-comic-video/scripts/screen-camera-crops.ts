@@ -120,6 +120,7 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
     storyboardSHA256: sha256(bytes), width, height, scenes, resolution: resolution.report(),
     needsUpscale: scenes.filter(s => s.source[0] < s.target[0] || s.source[1] < s.target[1]).map(s => s.id),
     scaleAtLeast2x: scenes.filter(s => s.nativeScale >= 2).map(s => s.id),
+    fullFrameOnly: scenes.filter(s => s.zoomSource === 'fullFrame').map(s => s.id),
     visualReview: 'required',
     scope: '按单幅原图、原生尺寸和裁格的较小值核算。fullFrame 缺倍数，仅供估算。仍须核实原图来源和画质。',
   };
@@ -254,20 +255,21 @@ export async function screenCameraCrops(dir: string, size: string) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts';
   const usage = `${command} 视频版本目录 1920x1080
-${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25]
+${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25] [--preflight]
 ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源根目录] [--fps 24]
 逐幅核增强前的单幅 PNG 和哈希。最大推近后至少覆盖 1920×1080 和输出尺寸。逐幅填 maxZoom，固定全幅填 1，缺省用 --zoom。
 --storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。其他模式只报告实测或估算结果。
+--preflight 仅为 --storyboard 补充缺倍数和放大至少 2 倍的重点实看提示，不改变退出码。输入错误以 1 退出。
 scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --sources，原图路径默认相对切镜表。
 其他切镜表逐段填 maxZoom 或单调推拉的起止倍数。用 --sources 提供 key、source、sourceSha256，路径默认相对原图清单。`;
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-      storyboard: { type: 'boolean' }, zoom: { type: 'string' }, help: { type: 'boolean' },
+      storyboard: { type: 'boolean' }, zoom: { type: 'string' }, preflight: { type: 'boolean' }, help: { type: 'boolean' },
       cuts: { type: 'boolean' }, sources: { type: 'string' }, root: { type: 'string' }, fps: { type: 'string' },
     } });
     if (values.help) console.log(usage);
     else {
-      if (positionals.length !== 2 || (!values.storyboard && values.zoom !== undefined) ||
+      if (positionals.length !== 2 || (!values.storyboard && (values.zoom !== undefined || values.preflight)) ||
           (values.cuts ? values.storyboard || values.sources === '' : [values.sources, values.root, values.fps].some(v => v !== undefined))) {
         throw Error(usage);
       }
@@ -277,14 +279,24 @@ scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --s
         report = await screenCutCrops(input, size, values.sources, values.root, values.fps === undefined ? undefined : Number(values.fps));
       } else if (values.storyboard) {
         report = await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom));
+        if (!report.resolution.passed) {
+          const { scenes, scaleAtLeast2x, fullFrameOnly, resolution } = report;
+          const notes = [`分镜暂不能送审。${resolution.failures.length} 幅原图尺寸不足或缺少最大推近倍数，详见 resolution.failures。`];
+          const worst = scenes[0];
+          if (values.preflight && scaleAtLeast2x.length) notes.push(
+            `放大至少 2 倍的原画有 ${scaleAtLeast2x.length}/${scenes.length} 幅。第 ${worst.id} 镜需放大约 ${worst.nativeScale.toFixed(2)} 倍，` +
+            `取景约 ${worst.nativeCrop.join('×')}。补足原图分辨率后按成片尺寸重点实看，镜号见 scaleAtLeast2x。`,
+          );
+          if (values.preflight && fullFrameOnly.length) notes.push(
+            `${fullFrameOnly.length} 幅仅按满幅估算，镜号见 fullFrameOnly。请填 maxZoom 或用 --zoom 指定缺省倍数，保持满幅填 1。`,
+          );
+          console.error(notes.join('\n'));
+          process.exitCode = 2;
+        }
       } else {
         report = await screenCameraCrops(input, size);
       }
       console.log(JSON.stringify(report, null, 2));
-      if (values.storyboard && !report.resolution.passed) {
-        console.error(`分镜暂不能送审。${report.resolution.failures.length} 幅原图尺寸不足或缺少最大推近倍数，详见 resolution.failures。`);
-        process.exitCode = 2;
-      }
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
