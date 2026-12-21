@@ -64,11 +64,19 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 
 ## 画面模糊与压缩块
 
-**试裁** 拼图扣除留白、分隔和裁边后逐格算。重要近景和大幅推近优先单画，按[出图前规格](production-defaults.md#当前默认规格)试裁。
+### 单幅试裁
 
-**分镜送审标准** 主画、拼图裁出的每一格和补画都按[单幅原图](production-defaults.md#当前默认规格)验收。最大推近后，原生像素至少覆盖 1920×1080 和本期输出尺寸。宽、高分别取较大值，乘最大推近倍数后向上取整。例如 1080p 推近 1.25 倍至少需 2400×1350。推近、动作和重要特写优先用 2560×1440 或更高，实际需求更高时按计算值出图。
+按[出图前规格](production-defaults.md#当前默认规格)选样。有样图清单时用 `--storyboard --preflight`，缺 `maxZoom` 就补实值。尚无清单时用下方 `--sample` 逐幅检查，须显式填 `--zoom`，固定全幅填 1。两种方式都用增强前的独立 PNG，拼图先去掉留白、分隔和裁边。
 
-试裁样图后，初审和重审前用全稿运行下方命令，按本期填写输出尺寸。图、裁格或运镜有变时重查。
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sample 试裁单幅.png 1920x1080 --zoom 1.08
+```
+
+单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。所需宽、高分别取全高清与输出尺寸的较大值，乘最大推近倍数后向上取整。上例需要 2074×1167，1168×657 的图推近后只剩约 1081×608。像素不足就先减格、改为单画或调整取景再测。通过只代表这幅样图的像素足够。
+
+### 分镜原图验收
+
+初审和重审都用全稿的原图清单。单图或样图清单通过不能代替全稿验收。按本期填写输出尺寸，图、裁格或运镜变更后重跑。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 原图分镜.json 1920x1080 --preflight > 分镜原图检查.json
@@ -82,9 +90,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sto
 
 [第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#原画清晰度)第 45 镜重画后放大倍率从约 3.5 倍降至 1.24 倍，仍未达到现行原生像素要求。
 
-**旧稿示例** [第 59-A 节](../../../../docs/productions/chapter070/section59-A/retrospective.md#从分镜稿到成片)的 54B 开头沿用 54A。816 × 459 的原图推近到 4/3 倍，约剩 612 × 344。即使增强到 2560×1440，这幅原图按现行标准仍不合格。
+### 成片取景核查
 
-**补画完成后** 用 `--cuts` 估算各画段最大放大倍数。按[切镜表格式](production-pipeline.md#成片抽帧)选择一种输入。
+**已有切镜表** 用 `--cuts` 估算各画段最大放大倍数。按[切镜表格式](production-pipeline.md#成片抽帧)选择一种输入。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --cuts 切镜.json 1920x1080 --sources 原图.json --root 图源根目录 --fps 24
@@ -271,11 +279,13 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.
 - **跳跃接反打** 分开数全身腾空和站稳后的可见帧。落脚已对准拟音时，可延后切回全身，缩短腾空。站稳后留不住画面，可让下段旁白先入，再切到接话者，留出视线和开口反应。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#站稳和反打)将全身腾空从 30 帧缩到 20 帧，仍保留站稳后的 41 帧。时长按本镜动作和实音定。
 - **换人物** 第 40 节先拍阿尔露出左臂旧伤，再随「昴拉开衣襟」切到昴的领口。[两处旧伤](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
 
-**对白接不上** [第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#对白和动作衔接)有三种情况。
+**对白或转场生硬** 遮图听前后两句，再静音看连续原画。按缺失的内容选修法。实音停顿、无字幕帧和切镜间隔分别量。
 
-- 画面抢先。抽屉比解释早了 6.75 秒。先拍昴努力回想，保留他的姿势让背景渐变，念到「抽屉」才见全景。
-- 缺少反应的起因。昴问「你为什么这么开心」前，先拍塞西兴奋地张手，接昴抬头，再让他问。
-- 原话被删。昴反驳「我们剑奴」前，先让塞西从女孩虚弱说到治愈室的毛毯和剑奴的硬床。再按实音排望门、反驳、拍肩、按门和推门，原速确认每个动作看得清。
+| 现象与修法 | [第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#对白和动作衔接) | [第 66 节](../../../../docs/productions/chapter070/section66/retrospective.md#问题速查) |
+| --- | --- | --- |
+| 画面齐，结果早露。先调切点 | 抽屉比解释早了 6.75 秒。保留昴回想的姿势，让背景渐变，说到「抽屉」才见全景 | 先留空湖，破水才露出桥段，说到「合拢」再切全桥 |
+| 只听见情绪变化。补触发动作或反应 | 昴问「你为什么这么开心」前，先拍塞西兴奋地张手，再接昴抬头 | 补回「而且？」和昴松开牙关的近景，让塞西从浅笑接到大笑 |
+| 听不懂动机。补前因，保留可用原画 | 昴反驳「我们剑奴」前，补回塞西比较治愈室毛毯和剑奴硬床的话 | 「读一页都像在寻宝」漏掉了昴忘字的前因。先说识字困难，再分句交代拉姆教他认字、他却丢下了雷姆 |
 
 **代词与决定** 遮图连读。一个「他」可能指两人时，换回人名，保留原著的揭示顺序。先问「难道埃布尔知道那是谁？」再说「是菜月·昴。」反驳前交代对方的主张，点头后听得出为何松手或迈步。原著只写动作时用转述。[第 58-A 节五处改词](../../../../docs/productions/chapter070/section58-A/retrospective.md#五处台词为什么听不懂)
 

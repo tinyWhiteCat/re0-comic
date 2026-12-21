@@ -140,6 +140,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   frames: ['production-pipeline.md', '成片抽帧'],
   locked: ['production-pipeline.md', '固定机位的局部动作'],
   seams: ['production-lessons.md', '镜头接缝与旁白衔接'],
+  retakes: ['production-pipeline.md', '补录后的口播时码'],
   illustration: ['production-lessons.md', '宣传海报与分镜插画'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
   transfer: ['delivery-and-publishing.md', '取件失败时'],
@@ -334,6 +335,13 @@ async function buildSelection(
   for (const risk of selectedRisks) {
     const [file, topic] = risks[risk]!;
     const text = await load(file);
+    // Before recording there is no cut list or camera manifest. Keep the full
+    // reference for standalone requests and work on an existing video.
+    if (risk === 'image-quality' && ['plan', 'storyboard', 'boards'].includes(stage)) {
+      add(file, '单幅试裁', section(text, '单幅试裁'));
+      if (stage !== 'plan') add(file, '分镜原图验收', section(text, '分镜原图验收'));
+      continue;
+    }
     if (file === 'confirmed-cases.md') add(file, '版本与依据', section(text, '版本与依据'));
     add(file, topic, section(text, topic));
   }
@@ -438,6 +446,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
       `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
       `Explicit risks and delivery channel steps are retained. --risk action includes --risk hands. --risk continuity includes --risk cast.\n` +
+      `--risk image-quality shows trial crops for plan, adds submission checks for storyboard and --role boards, and otherwise includes video checks.\n` +
       `--stats lists selected sections, skipped items and UTF-8 byte counts without printing the guidance.`,
     );
   } else {

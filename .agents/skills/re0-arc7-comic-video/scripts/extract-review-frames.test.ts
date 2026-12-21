@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
-import { checkConstantRate, extractReviewFrames, frameAtTime, screenCadence } from './extract-review-frames.js';
+import { checkConstantRate, extractReviewFrames, frameAtTime, screenCadence, verifyReviewFrames } from './extract-review-frames.js';
 import { locateFeedback } from './locate-feedback.js';
 
 const exec = promisify(execFile);
@@ -87,6 +87,51 @@ test('CLI extracts ordered frames, combines uses, and verifies presentation PTS 
   ]);
   const expectedPixels = PNG.sync.read(await readFile(reference));
   assert.deepEqual(PNG.sync.read(actual).data, expectedPixels.data);
+});
+
+test('verify checks full frames and crops without the source, including same-size overwrites', async context => {
+  const { video, requests, output } = await fixture(context);
+  await writeFile(requests, JSON.stringify({ frames: [{
+    startFrame: 1, endFrame: 2, purpose: '拼图', crop: { width: 8, height: 8, points: [[1, 0, 0]] },
+  }] }));
+  const { frames: [frame] } = await extractReviewFrames(video, requests, output);
+  await rm(video);
+  await rm(requests);
+  const verify = () => exec(process.execPath, ['--import', 'tsx', cli, '--verify', output]);
+  assert.match((await verify()).stdout, /1 张全图和 1 张局部图/);
+  const full = path.join(output, frame.file), crop = path.join(output, frame.crops![0].file);
+  const original = await readFile(full);
+  await writeFile(full, PNG.sync.write(new PNG({ width: 160, height: 90 })));
+  await assert.rejects(verify(), { code: 1, stderr: /frame-000001\.png.*SHA-256/ });
+  await writeFile(full, original);
+  await writeFile(crop, original);
+  await assert.rejects(verifyReviewFrames(output), /crop-1\/frame-000001\.png.*SHA-256/);
+  await rm(crop);
+  await assert.rejects(verifyReviewFrames(output), /ENOENT.*frame-000001\.png/);
+});
+
+test('verify rejects paths outside the output and symlinks even when the bytes match', async context => {
+  const directory = await mkdtemp(path.join(tmpdir(), 're0-review-paths-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const output = path.join(directory, 'frames'), file = 'frame-000012.png';
+  const full = path.join(output, file), manifest = path.join(output, 'manifest.json');
+  const sha256 = createHash('sha256').update('image').digest('hex');
+  const save = (frame: object) => writeFile(manifest, JSON.stringify({ frames: [frame] }));
+  await mkdir(output);
+  await writeFile(path.join(directory, file), 'image');
+  await save({ frame: 12, file: '../' + file, sha256 });
+  await assert.rejects(verifyReviewFrames(output), /file/);
+  await save({ frame: 12, file, sha256 });
+  await symlink(path.join(directory, file), full);
+  await assert.rejects(verifyReviewFrames(output), /普通文件/);
+  await rm(full);
+  await writeFile(full, 'image');
+  await save({ frame: 12, file, sha256, crops: [{ file: 'crop-1/' + file, sha256 }] });
+  await symlink(directory, path.join(output, 'crop-1'), 'dir');
+  await assert.rejects(verifyReviewFrames(output), /局部图路径/);
+  await rename(manifest, path.join(directory, 'outside.json'));
+  await symlink(path.join(directory, 'outside.json'), manifest);
+  await assert.rejects(verifyReviewFrames(output), /manifest.json.*普通文件/);
 });
 
 test('time cues use the displayed VFR frame from the first PTS and merge adjacent uses', async context => {

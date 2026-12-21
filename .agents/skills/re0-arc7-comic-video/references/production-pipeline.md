@@ -31,8 +31,9 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/locate-feedback.ts`、`extract-review-frames.ts` | 按反馈版切镜表定位，再按帧号、词位或区间[抽取 PNG](#成片抽帧)，可跟随主体裁图、核时间戳和筛查[隔帧停跳](#平移时的隔帧停跳)。 |
 | 技能的 `scripts/build-ffconcat.ts` | [按累计帧数生成拼接清单](#恒定帧率分段合片)，或用 `--check` 单独检查成片视频包时序。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
-| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)分三种。`--storyboard` 核单幅原生像素和推近倍数，缺项或不达标返回 2。`--preflight` 另提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
+| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard`，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 查各画段，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
+| 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
@@ -133,6 +134,21 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-audio-offset.ts 混音
 若接缝后的词变得含混，用同长短窗对比原音和接回后的音。切点已落进下一词的轻起音时，把接点前移到安全的位置，复核起音的原采样及实际字幕入点。 [第 48 节补录](../../../../docs/productions/chapter070/section48/retrospective.md#成片-v2-配音与字幕)
 
 API 原音和采用音各留哈希，如 `sourceAudioSha256` 与 `audioSha256`。在新版混音副本中只替换对应旁白，用固定增益按原有声道映射匹配，记录旁白增益和总增益。按上文方法分别核有配乐和无配乐时的窗外样本。 [第五节句末声调案例](section05-revision-lessons.md#句末声调与最小音频修复)
+
+### 补录后的口播时码
+
+[check-retake-timing.ts](../scripts/check-retake-timing.ts) 只读核对等长替换的整句、句首或句尾。首参用本轮导出所读的时间表副本。若在导出时才合入补录时码，先保存合入后的副本。[第 66 节初录表](../../../../docs/productions/chapter070/section66/retrospective.md#补录后的时码)仍保留旧值，用它只能复现差异。
+
+```bash
+video=data/productions/chapter070/sectionNN/video-vN
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-retake-timing.ts \
+  "<本轮导出时间表.json>" "$video/fixes/edits.json" "$video/fixes/asr"
+```
+
+- **导出时间表** 每个 `shots[]` 有 `id` 和 `captions[]`。每条字幕含中文 `zh`、显示起止 `start/end`、口播起止 `onset/release`，时间单位为秒。
+- `edits.json` 是补录数组。每项填唯一 `id`、实际替换的显示稿 `zh`（含标点）、替换窗的全片起点 `start`、时长 `duration` 和补录音频 `sha256`。对齐目录的 `<id>.json` 提供同一 `id`、`sha256` 和片段内的 `chars[{start,end}]`。有裁头时用实际接入片段重新对齐，核两份记录的音频哈希一致。
+- **判读** 按发声区间定位。句首只重算起音，句尾只重算收音，整句两端都算。`voiceMs` 与 `expectedMs` 的替换端相差至少 1 毫秒返回 2，核实差异后更新副本再查。输入有误、跨句、只换句中或同一句多次替换返回 1，改按采用音逐句对齐。
+- **另行复听** 保留端沿用输入值，`subtitleMs` 只列显示时间。对照冻结原声核保留端，按新实音查读音、接缝、字幕和动作。包内页按[发布稿验收](quality-checklist.md#打包与交付)核对。
 
 ## 短语连读
 
@@ -376,7 +392,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-locked-shot.ts 片段.
 
 ## 无字停顿
 
-用停顿展示动作时，从时序里取两段范围。先按镜内动作和实音确定要看清的连续帧 `[startFrame, endFrame)`。再从实际切镜表扣掉两端叠化等转场，独立填出可用画面 `[clearStartFrame, clearEndFrame)`。后者不扣字幕。帧号和烧录用 ASS 必须同起点，首帧为 0，结束帧均不计入。
+用停顿展示动作时，先按实音确定要看清的连续帧 `[startFrame, endFrame)`。再从实际切镜表扣掉两端转场，填可用画面 `[clearStartFrame, clearEndFrame)`，这一步不扣字幕。帧号和字幕共用起点，首帧为 0，结束帧不计入。
 
 ```json
 {"fps":24,"holds":[{"startFrame":6815,"endFrame":6827,"clearStartFrame":6815,"clearEndFrame":7031}]}
@@ -389,7 +405,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
 
 [第 55-A 节第 27 镜](../../../../docs/productions/chapter070/section55-A/retrospective.md#正片第一版)从第 6808 帧开始叠化，第 6815 帧画面才清楚，下一句字幕在第 6827 帧出现。本例有 12 帧无字画面，其他镜头按动作需要定时长。脚本检查预留帧是否全在可用区间内，以及所选字幕样式有无占用这些帧。转场是否结束、其他图层是否遮挡、动作是否到位，仍需抽帧实看。
 
-此选项适用于恒定整数帧率和标准百分秒时间戳，一次传一份 ASS。分段时间轴按各段原点换算帧号，逐份检查。多份 ASS 的整体版式仍按原命令一起核对。
+`--clean-holds` 适用于恒定整数帧率和标准百分秒时间戳，一次传一份 ASS。分段时间轴按各段原点换算帧号，逐份检查。多份 ASS 的整体版式仍按原命令一起核对。使用 PNG 图层时，按图层实际显示帧做同样的区间检查。两种方式均按[成片终检](quality-checklist.md#成片终检)实看动作到位和字幕退净后的有效停留。
 
 ## 成片抽帧
 
@@ -432,6 +448,12 @@ npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --cuts-sha
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts \
   "<成片.mp4>" "<帧请求.json>" "<新抽帧目录>"
+```
+
+拼图后或复用抽帧前，按本工具的 `manifest.json` 核对已登记的全图和局部 PNG。缺图或字节变化时，按报错文件名定位，核源视频后从同版重抽。`--verify` 不解码视频，也不检查抽帧请求是否漏选。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts --verify "<原抽帧目录>"
 ```
 
 脚本忽略标记丢弃的包。`timeMs` 按源 PTS 取当时正在显示的帧及前后各一帧。首尾只取存在的邻帧，末帧结束时刻不在片内，时长未知时只接受到末帧起点。[动作首帧检查](#动作首帧与长镜头)在零偏移时取起音处或之后开始的第一帧。若起音落在一帧中途，两者相差一帧。[坦萨点头](../../../../docs/productions/chapter070/section54-A/retrospective.md#第-18-镜坦萨点头)

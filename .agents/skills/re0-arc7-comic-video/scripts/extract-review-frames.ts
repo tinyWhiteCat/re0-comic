@@ -27,8 +27,9 @@ const rangeRequest = z.strictObject({
 // discard a second selector or a crop that would require a range.
 const absent = z.never().optional();
 const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent, deltaThreshold: absent, cadence: absent });
+const hashValue = z.string().regex(/^[a-f0-9]{64}$/i);
 const expectedVideo = z.strictObject({
-  fps: z.number().positive(), totalFrames: z.int().positive(), sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  fps: z.number().positive(), totalFrames: z.int().positive(), sha256: hashValue.optional(),
 });
 const frameRequests = z.object({ expectedVideo: expectedVideo.optional(), frames: z.array(z.union([
   pointRequest.extend({ frame: index, timeMs: absent }),
@@ -173,6 +174,9 @@ async function writeCrops(staged: string, name: string, frame: number, windows: 
 
 const usage = `用法
   npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts 成片.mp4 帧请求.json 新输出目录
+  npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts --verify 原抽帧目录
+
+拼图或搬移目录后，可用 --verify 按 manifest.json 复核清单中的全图和局部图 SHA-256。只读图片和清单，无需成片。
 
 帧请求示例 {"frames":[{"frame":0,"purpose":"片头首帧"},{"timeMs":428025,"purpose":"黑影吞下天守阁"}]}。
 每项填 frame、timeMs 或连续区间。frame 是从 0 开始的显示帧号。timeMs 是从首帧算起的非负整数毫秒，
@@ -193,6 +197,37 @@ async function sha256(file: string): Promise<string> {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(file)) hash.update(chunk);
   return hash.digest('hex');
+}
+
+// Recheck the exact bytes saved at extraction, including same-size replacements.
+export async function verifyReviewFrames(outputDirectory: string) {
+  const output = path.resolve(outputDirectory);
+  const manifest = path.join(output, 'manifest.json');
+  if (!(await lstat(manifest)).isFile()) throw Error('manifest.json 须为普通文件。');
+  const crop = z.object({ file: z.string().regex(/^crop-[1-9]\d*\/frame-\d{6,}\.png$/), sha256: hashValue });
+  const frame = z.object({
+    frame: index, file: z.string().regex(/^frame-\d{6,}\.png$/), sha256: hashValue,
+    crops: z.array(crop).optional(),
+  });
+  const { frames } = z.object({ frames: z.array(frame).min(1) }).parse(JSON.parse(await readFile(manifest, 'utf8')));
+  const seen = new Set<string>();
+  for (const entry of frames) {
+    if (Number(entry.file.slice(6, -4)) !== entry.frame) throw Error(`帧号与文件名不符，见 ${entry.file}。`);
+    for (const { file, sha256: expected } of [entry, ...(entry.crops ?? [])]) {
+      if (seen.has(file)) throw Error(`清单重复登记了 ${file}。`);
+      seen.add(file);
+      if (file !== entry.file) {
+        const dir = path.dirname(file);
+        if (path.basename(file) !== entry.file || !(await lstat(path.join(output, dir))).isDirectory()) {
+          throw Error(`局部图路径无效，见 ${file}。`);
+        }
+      }
+      const target = path.join(output, file);
+      if (!(await lstat(target)).isFile()) throw Error(`${file} 须为普通文件。`);
+      if (await sha256(target) !== expected.toLowerCase()) throw Error(`${file} 的 SHA-256 与抽帧清单不符。`);
+    }
+  }
+  return { frames: frames.length, crops: seen.size - frames.length };
 }
 
 function fraction(timeBase: string): [bigint, bigint] {
@@ -418,7 +453,14 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.length !== 3 || args.includes('--help')) {
+  if (args.length === 2 && args[0] === '--verify' && args[1] !== '--help') {
+    verifyReviewFrames(args[1]).then(({ frames, crops }) => {
+      console.log(`已复核 ${frames} 张全图和 ${crops} 张局部图，SHA-256 与抽帧清单一致。`);
+    }).catch((error: Error) => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
+  } else if (args.length !== 3 || args.includes('--help') || args[0] === '--verify') {
     console.log(usage);
     if (!args.includes('--help')) process.exitCode = 1;
   } else {

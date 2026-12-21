@@ -34,6 +34,10 @@ type Size = [number, number];
 async function pngSize(dir: string, name: string, expected: string): Promise<Size> {
   const bytes = await readFile(path.resolve(dir, name));
   if (sha256(bytes) !== expected) throw Error(`${name} 的 SHA-256 与清单不符。`);
+  return readPngSize(bytes, name);
+}
+
+function readPngSize(bytes: Buffer, name: string): Size {
   if (bytes.length < 33 || bytes.toString('hex', 0, 16) !== '89504e470d0a1a0a0000000d49484452') {
     throw Error(`${name} 缺少 PNG 文件头或 IHDR。`);
   }
@@ -70,6 +74,7 @@ function resolutionCheck(width: number, height: number) {
     if (missingZoom || source[0] < required[0] || source[1] < required[1]) {
       failures.push({ id, source, required, missingZoom });
     }
+    return required;
   };
   return { check, report: () => ({ passed: failures.length === 0, failures }) };
 }
@@ -81,6 +86,21 @@ function estimate(source: Size, width: number, height: number, maxZoom: number) 
     source, maxZoom, nativeScale,
     nativeCrop: [Math.round(width / nativeScale), Math.round(height / nativeScale)],
     target: [pixelsAtZoom(width, maxZoom), pixelsAtZoom(height, maxZoom)],
+  };
+}
+
+// A pilot panel can rule out a layout before the full storyboard exists.
+export async function screenSampleCrop(file: string, size: string, zoom: number) {
+  const [width, height] = outputSize(size);
+  if (!Number.isFinite(zoom) || zoom < 1) throw Error('试裁须用 --zoom 指定最大推近倍数，固定全幅填 1。');
+  const bytes = await readFile(file);
+  const source = readPngSize(bytes, file);
+  const resolution = resolutionCheck(width, height);
+  const required = resolution.check(path.basename(file), source, zoom);
+  return {
+    sourceSHA256: sha256(bytes), width, height, ...estimate(source, width, height, zoom),
+    required, resolution: resolution.report(), visualReview: 'required',
+    scope: '只核这幅试裁原图的像素。按播放尺寸看细节，送审前另用 --storyboard 核全稿。',
   };
 }
 
@@ -255,27 +275,38 @@ export async function screenCameraCrops(dir: string, size: string) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts';
   const usage = `${command} 视频版本目录 1920x1080
+${command} --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25] [--preflight]
 ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源根目录] [--fps 24]
 逐幅核增强前的单幅 PNG 和哈希。最大推近后至少覆盖 1920×1080 和输出尺寸。逐幅填 maxZoom，固定全幅填 1，缺省用 --zoom。
---storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。其他模式只报告实测或估算结果。
+--sample 须指定 --zoom，填增强前的单幅或裁格，尺寸不足返回 2。试裁不能替代全稿检查。
+--storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。切镜表和视频版本目录模式只报告估算或实测结果。
 --preflight 仅为 --storyboard 补充缺倍数和放大至少 2 倍的重点实看提示，不改变退出码。输入错误以 1 退出。
 scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --sources，原图路径默认相对切镜表。
 其他切镜表逐段填 maxZoom 或单调推拉的起止倍数。用 --sources 提供 key、source、sourceSha256，路径默认相对原图清单。`;
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-      storyboard: { type: 'boolean' }, zoom: { type: 'string' }, preflight: { type: 'boolean' }, help: { type: 'boolean' },
+      sample: { type: 'boolean' }, storyboard: { type: 'boolean' }, zoom: { type: 'string' },
+      preflight: { type: 'boolean' }, help: { type: 'boolean' },
       cuts: { type: 'boolean' }, sources: { type: 'string' }, root: { type: 'string' }, fps: { type: 'string' },
     } });
     if (values.help) console.log(usage);
     else {
-      if (positionals.length !== 2 || (!values.storyboard && (values.zoom !== undefined || values.preflight)) ||
-          (values.cuts ? values.storyboard || values.sources === '' : [values.sources, values.root, values.fps].some(v => v !== undefined))) {
+      if (positionals.length !== 2 || [values.sample, values.storyboard, values.cuts].filter(Boolean).length > 1 ||
+          (values.preflight && !values.storyboard) ||
+          (!values.storyboard && !values.sample && values.zoom !== undefined) ||
+          (values.cuts ? values.sources === '' : [values.sources, values.root, values.fps].some(v => v !== undefined))) {
         throw Error(usage);
       }
       const [input, size] = positionals;
       let report;
-      if (values.cuts) {
+      if (values.sample) {
+        report = await screenSampleCrop(input, size, Number(values.zoom));
+        if (!report.resolution.passed) {
+          console.error(`试裁单幅仅有 ${report.source.join('×')}，需要 ${report.required.join('×')}。请先调整取景或出图规格。`);
+          process.exitCode = 2;
+        }
+      } else if (values.cuts) {
         report = await screenCutCrops(input, size, values.sources, values.root, values.fps === undefined ? undefined : Number(values.fps));
       } else if (values.storyboard) {
         report = await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom));

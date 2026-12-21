@@ -73,15 +73,26 @@ test('planning, drawing and storyboard review use one trial-crop rule and distin
   const trial = tableRows(defaults, ['出图前']).split('\n').at(-1)!;
   const plan = await buildContext('plan', { risks: ['image-quality'] });
   const artist = await buildRole('boards', { risks: ['image-quality'] });
-  for (const view of [plan, artist, await buildContext('storyboard')]) {
+  for (const view of [plan, artist, await buildContext('storyboard', { risks: ['image-quality'] })]) {
     assert.ok(view.text.includes(trial));
-    assert.equal(view.text.match(/批量绘制前/g)?.length, 1);
+    assert.equal(view.text.match(/批量(?:绘制|出图)前/g)?.length, 1);
+    assert.equal(view.text.match(/优先用 2560×1440/g)?.length, 1);
+    assert.match(view.text, /--sample 试裁单幅/);
+    assert.doesNotMatch(view.text, /--cuts 切镜|visual\/manifest\.json/);
   }
+  assert.doesNotMatch(plan.text, /--storyboard 原图分镜/);
+  assert.match(plan.text, /生成前.*check-storyboard-sources\.ts/);
+  assert.match(artist.text, /--storyboard 原图分镜/);
   const next = await buildContext('storyboard', { after: ['plan'], risks: ['cast', 'image-quality'] });
   assert.ok(!next.text.includes(trial));
   assert.match(next.text, /check-cast-review\.ts 采用分镜\.json/);
   assert.match(next.text, /--storyboard 原图分镜\.json/);
   assert.doesNotMatch(next.text, /--storyboard 采用分镜\.json/);
+  const full = await buildLesson('image-quality');
+  for (const topic of ['单幅试裁', '分镜原图验收']) {
+    assert.equal(section(next.text, topic), section(full.text, topic));
+  }
+  assert.match(full.text, /--cuts 切镜[\s\S]*visual\/manifest\.json/);
   assert.doesNotMatch(artist.text, /按触发词拆画/);
 });
 
@@ -141,7 +152,7 @@ test('section 63 checks the current loop, consecutive contacts, hand orientation
   const board = await buildContext('storyboard', { after: ['plan'] });
   assert.match(board.text, /多臂角色逐对核姿势/);
   assert.match(board.text, /支撑脚.*落地.*再次发力/);
-  assert.match(board.text, /批量出图前.*最大裁切/);
+  assert.match(board.text, /主画、裁格和补画.*最大裁切.*指尖/);
   assert.match(board.text, /柄尾、护手、剑尖/);
   const action = await buildRole('boards', { risks: ['action'] });
   assert.match(action.text, /扫踝、落地、收膝.*承重/);
@@ -160,6 +171,53 @@ test('section 63 checks the current loop, consecutive contacts, hand orientation
   assert.match(review.text, /喊人.*视线转向.*听者反应/);
 });
 
+test('section 66 separates missing causes, reaction shots and early reveals before changing the edit', async () => {
+  const { text } = await buildContext('storyboard', { after: ['plan'], risks: ['seams'] });
+  assert.match(section(text, '分镜', false), /去掉比喻.*动机/);
+  assert.match(section(text, '连看同组无字原画'), /静音看追问.*听者.*反应早于关键词.*切点.*补画/);
+  const seams = section(text, '镜头接缝与旁白衔接');
+  assert.match(seams, /调切点.*破水.*合拢/);
+  assert.match(seams, /补触发动作或反应.*浅笑.*大笑/);
+  assert.match(seams, /补前因.*忘字.*拉姆.*雷姆/);
+  assert.match((await buildRole('dialogue')).text, /近音人名.*关系和行为/);
+  assert.match((await buildContext('covers')).text, /先后顺序.*发生地点/);
+});
+
+test('section 66 exposes trial, retake and original frame checks only where they are used', async () => {
+  const pilot = await buildRole('boards', { risks: ['image-quality'] });
+  assert.match(pilot.text, /--sample 试裁单幅\.png 1920x1080 --zoom 1\.08/);
+  assert.match((await buildContext('voice')).text, /同组同字.*děi.*识别成英文近音/);
+  for (const stage of ['alignment', 'package']) {
+    const base = await buildContext(stage);
+    assert.doesNotMatch(base.text, /expectedMs/);
+    const details = await buildContext(stage, { risks: ['retakes'] });
+    assert.match(details.text, /句首只重算起音.*句尾只重算收音.*expectedMs/);
+  }
+  const review = await buildContext('review', { risks: ['frames'] });
+  assert.match(review.text, /拼图另存.*--verify.*PNG.*字形相关性/);
+  assert.match(review.text, /extract-review-frames\.ts --verify/);
+});
+
+test('render checks the subtitle inputs actually used and delegates the same review scope', async () => {
+  const { text } = await buildContext('render', { after: ['visuals', 'sound'] });
+  const input = section(text, '渲染前核对');
+  assert.match(input, /实际送入滤镜的 ASS 文件.*check-caption-layout.*--clean-holds/);
+  assert.match(input, /PNG 等字幕图层.*渲染清单.*坐标.*显示帧区间/);
+  const assigned = await buildRole('cut-review', { repair: true, risks: ['frames'] });
+  assert.match(assigned.text, /#成片终检.*每镜首中末.*每条字幕中点.*缺查帧号/);
+});
+
+test('voice plan, cache proof and retake endpoints have distinct verification scopes', async () => {
+  const voice = await buildContext('voice');
+  assert.match(voice.text, /复用 MiMo 缓存.*实际请求.*独立内容证据/);
+  assert.match(voice.text, /429.*credit_balance_exhausted.*停止重试.*短期限流/);
+  const { text } = await buildContext('package', { risks: ['retakes'] });
+  const audit = section(text, '补录后的口播时码');
+  assert.match(audit, /保留端沿用输入值.*subtitleMs.*只列显示时间/);
+  assert.doesNotMatch(audit, /裁头或变速|\$video\/cues\.json/);
+  assert.match(section(text, '打包与交付'), /返修页.*镜号和台词.*下一页/);
+});
+
 test('native resolution is planned, checked on individual drawings and verified before sending', async () => {
   for (const context of [await buildContext('plan'), await buildContext('storyboard'), await buildRole('boards')]) {
     assert.match(context.text, /最大推近后.*1920×1080.*原生像素.*优先用 2560×1440/);
@@ -170,6 +228,7 @@ test('native resolution is planned, checked on individual drawings and verified 
   assert.match(boards.text, /resolution\.failures.*resolution\.passed/);
   const upload = await buildContext('delivery', { channel: 'wormhole' });
   assert.match(upload.text, /分镜送审.*storyboardSHA256.*resolution\.passed.*不上传/);
+  assert.match(upload.text, /storyboardSHA256.*--storyboard.*原图 JSON.*待审稿用图/);
 });
 
 test('combined crop and feedback guidance distinguishes identifiers, camera keys and verification steps', async () => {

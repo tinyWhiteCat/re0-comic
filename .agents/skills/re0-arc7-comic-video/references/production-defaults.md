@@ -5,7 +5,7 @@
 | 项目 | 默认要求 |
 | --- | --- |
 | 图稿与故事 | 默认独立全幅彩图。子镜可不等宽，按口播和动作显现。原图无台词和气泡，后叠字幕。按原著顺序交代开场、因果和状态变化。 |
-| 出图前 | 按输出尺寸和最大推近倍数反算单幅像素。批量绘制前试裁近景和多人远景，各选推得最近和人物最小的一幅。缺类跳过，都缺试最紧取景。接物另看手部。按本期尺寸执行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard --preflight 样图.json 1920x1080`。返回 2 按 `resolution.failures` 补 `maxZoom`（满幅填 1）或重画。按播放尺寸辨眼睑和手指，模糊先减格或单画再测（`--risk image-quality`）。 |
+| 出图前 | 按输出尺寸和最大推近倍数反算单幅像素。批量绘制前试裁近景和多人远景，分别选推得最近、人物最小的一幅。缺项跳过，都缺试最紧取景。按本期尺寸运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard --preflight 样图.json 1920x1080`。返回 2 查 `resolution.failures`。按播放尺寸辨眼睑和手指，接物另看握点。无清单时用 `--sample`（`--risk image-quality`）。 |
 | 审稿 | 完整稿逐镜列编号彩图、解说、动作或运镜说明、转场和估时。单幅原图在最大推近后须保留至少 1920×1080 原生像素并覆盖输出尺寸。推近、动作和重要特写优先用 2560×1440 或更高。 |
 | 声线 | 正式配音前须有用户在本期的明确选择。未选时可提供 [fish温柔女声](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini Leda（清透亲切）](../../../../docs/voice-profiles/gemini-leda.md)、[MiMo 冰糖](../../../../docs/voice-profiles/mimo-bingtang-default.md)等试听。按档案设置参数，记服务商、模型、音色名和 ID、选择依据与范围。按实际合成渠道和套餐注明许可依据与适用用途，缺依据标待核。选择冰糖时显式使用 `mimo-v2.5-tts` 与 `voice: 冰糖`，保留默认音高和语速，省略 style、语气或速度标签及参考克隆。合成失败时说明原因，用户另选后才换声线。已批准的录音按原范围复用。 |
 | 补录 | 每组最多两次额外合成，含专名、句尾和带引导句的尝试。到上限停止自动付费重试，保留最佳候选和未解决的问题。改写不重置次数，实质改词先重审。[补录与裁接](execution.md#有限语音返修) |

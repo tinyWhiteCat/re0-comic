@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { screenCameraCrops, screenCutCrops, screenStoryboardCrops } from './screen-camera-crops.js';
+import { screenCameraCrops, screenCutCrops, screenSampleCrop, screenStoryboardCrops } from './screen-camera-crops.js';
 
 async function fixture(context: TestContext) {
   const dir = await mkdtemp(path.join(tmpdir(), 'camera-crops-'));
@@ -28,10 +28,37 @@ async function fixture(context: TestContext) {
   return { dir, scene, timing, enhanced, plan, save };
 }
 
-function storyboardCli(file: string, ...args: string[]) {
+function cropCli(mode: '--sample' | '--storyboard', file: string, ...args: string[]) {
   const cli = fileURLToPath(new URL('./screen-camera-crops.ts', import.meta.url));
-  return spawnSync(process.execPath, ['--import', 'tsx', cli, '--storyboard', file, '1920x1080', ...args], { encoding: 'utf8' });
+  return spawnSync(process.execPath, ['--import', 'tsx', cli, mode, file, '1920x1080', ...args], { encoding: 'utf8' });
 }
+const storyboardCli = cropCli.bind(null, '--storyboard');
+
+test('a single trial panel uses the submission threshold before a storyboard exists', async context => {
+  const { dir, save } = await fixture(context);
+  const file = path.join(dir, 'panel.png');
+  const png = (width: number, height: number) => PNG.sync.write(new PNG({ width, height }));
+  const hash = await save('panel.png', png(1168, 657));
+  const cli = cropCli.bind(null, '--sample', file);
+  const trial = cli('--zoom', '1.08');
+  assert.equal(trial.status, 2, trial.stderr);
+  const report = JSON.parse(trial.stdout);
+  assert.equal(report.sourceSHA256, hash);
+  assert.equal(report.storyboardSHA256, undefined);
+  assert.deepEqual(report.nativeCrop, [1081, 608]);
+  assert.deepEqual(report.required, [2074, 1167]);
+  assert.equal(report.resolution.passed, false);
+  const missingZoom = cli();
+  assert.equal(missingZoom.status, 1);
+  assert.match(missingZoom.stderr, /--zoom/);
+  assert.equal(cli('--zoom', '1', '--storyboard').status, 1);
+  assert.equal(cli('--zoom', '1', '--preflight').status, 1);
+  await save('panel.png', png(2074, 1167));
+  assert.equal((await screenSampleCrop(file, '1280x720', 1.08)).resolution.passed, true);
+  assert.equal((await screenSampleCrop(file, '3840x2160', 1)).resolution.passed, false);
+  await save('panel.png', png(2074, 1166));
+  assert.equal((await screenSampleCrop(file, '1280x720', 1.08)).resolution.passed, false);
+});
 
 test('submission checks both native edges after zoom and blocks undersized inserts even in a larger export', async context => {
   const { dir, save } = await fixture(context);
