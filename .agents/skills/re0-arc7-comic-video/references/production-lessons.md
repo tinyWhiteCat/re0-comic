@@ -13,7 +13,6 @@
 - **换位** 用同一观察者的视角，在两张草图上对齐前景和远处地标。沿原站位认出先后两个人，再找被推开的人去了哪里。[第 57-B 节前庭](../../../../docs/productions/chapter070/section57-B/retrospective.md#白衣换成了深色背心)用黑角和石拱对齐，雷姆的蓝发退到左下，弗洛普占据原来的位置。对照[下一节的补述](../../../../docs/productions/chapter070/section57-B/retrospective.md#分镜-v7-返修)，分清受击和倒地后的神情。
 - **损毁** 先对照原貌与损毁顺序。沿同一地标记初损、扩大、复原的边界、保留结构与镜号。按原件材质画残骸，标原位、移动、归位或出画。抛出后回看缺口，追到状态结束。[第 51 节](../../../../docs/productions/chapter070/section51/retrospective.md#瓦坡与四人走位)对照 01B、10C 檐线和缺口，孩子仍在原瓦列，瓦片数按采用稿核。
 - **门内视野** 用门柱和台阶区分相似的门洞。并排看受损前的设定、破损近景和后续远景，沿檐线核残梁、瓦片和基座。按剧情时点查片头、插叙、正文和末镜，放大门洞核遮挡后的可见范围。只改背景时查人物和建筑边缘的重影。[第 55-A 节](../../../../docs/productions/chapter070/section55-A/retrospective.md#城门内的树影)中，黑潮已经遮住树木，远景门内的绿色亮斑也要一起改。
-- **造型** 服装、道具和伤势沿出场镜号复查。换装查原文穿脱时点，区分明写款式与画面补充。用[当期近景](source-fidelity.md#共享素材与逐镜状态)核远处相似人物和临时包扎，按耳上编发和束点辨发型。新版另存并更新索引，保留旧冻结路径。[第 40 节少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
 - **道具** 标支点、绑带、握持和遮挡，按持续受力、释放、落定核姿势和轮廓。特写先辨单件与成排物件，再用同景深的手掌或鞋底校长短厚薄。朝镜头伸出时按[机位和朝向](../../../../docs/productions/chapter070/section11/retrospective.md)核透视缩短。卡住或落地时看接触面、数量与朝向。受损后跟到残片落点。[第 17 节](../../../../docs/productions/chapter070/section17/retrospective.md#分镜与动作连续性)以门框、门环和门槛核动作接续。
 
 **按场景查接点**
@@ -34,6 +33,21 @@
 
 **设定换版** 按[结构检查工具](source-fidelity.md#结构检查工具)比对本节两版。有 `reusedArtReview` 时先核前后版本号，再看 `changedReferences` 列出的参考字段（如有）。`reusedArtReview.matches` 按原画 SHA-256 列本版 `id` 与上版 `previousIds`，含改号和子镜。`unverified` 列缺图、读取失败或哈希不符的镜号。另查重绘和转码图，文件相同也要核当前造型与剧情阶段。
 
+### 按角色核出场图
+
+按剧情应有的造型分组，服装、道具和伤势沿出场镜号复查。换装查原文时点，区分明写款式与画面补充。用同一张[当期定妆图](source-fidelity.md#共享素材与逐镜状态)核脸型、年龄、发际线、编发束点和衣扣。远景比同景深人物的身高，背影和局部只核可见特征。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
+
+可用 `check-cast-review.ts` 列出当前分镜的主镜和 `additionalFrames`，含台词没提到角色的镜头。每表只核一个角色的一套造型。`art` 或 `image` 相对分镜 JSON，指向该版实际用图。送审前用待审版。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用分镜.json 设定图.webp > 出场待核.json
+# 逐幅看图，只填 status，另存为出场已核.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用分镜.json 设定图.webp 出场已核.json
+```
+
+- 已核出场记 `visible`，局部记 `partial`。未入画或按剧情属于另一套造型才记 `absent`。年龄、衣装等画错记 `revise`，未看留 `pending`。
+- 改稿后另存新表。镜号、图稿和设定图哈希都未变可沿用标记，改动与邻镜仍须复看。输入错误退出 1，缺漏、删镜或待复查退出 2。`complete` 只核记录，成片新增或替换的图层另查[合成画面](quality-checklist.md#画面与动效)。
+
 ## 运镜与表情
 
 无镜内动作时写明运镜的起点和落点、方向与停留。人物回应时可稳住机位，让表情跟实音走。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)一半正文镜头固定，其余都居中放大 3%，连播仍显静态。
@@ -50,15 +64,15 @@
 
 ## 画面模糊与压缩块
 
-**出图前** 同画幅原图所需的宽高按输出宽高分别乘最大推近倍数，向上取整。拼图扣除留白、分隔和裁边后逐格算。重要近景和大幅推近优先单独出图。批量出图前，用推得最近的一幅试取景。若眼线、指尖已经糊成一团，就减少同页分格数或单独画近景。
+**单幅像素** 同画幅原图的宽高分别用输出宽高乘最大推近倍数，向上取整。拼图扣除留白、分隔和裁边后逐格算。重要近景和大幅推近优先单画，批量绘制按[出图前规格](production-defaults.md#当前默认规格)试裁。
 
 **分镜预查** 输出尺寸按本期填写。`--zoom` 用预计最大倍数，未定可省略。
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 分镜.json 1920x1080 --zoom 1.25
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 原图分镜.json 1920x1080 --zoom 1.25
 ```
 
-- `shots` 和 `additionalFrames` 逐幅填 `id`、`art`、`artSha256`（图和哈希也可用 `image`、`imageSha256`）。路径相对分镜 JSON，指向裁出的单幅原始 PNG，勿填拼图或增强图。
+- `shots` 和 `additionalFrames` 逐幅填 `id`、`art`、`artSha256`（图和哈希也可用 `image`、`imageSha256`）。路径相对分镜 JSON，指向增强前的单幅 PNG。采用图经增强时，按同镜号另列原图路径和哈希，保留冻结稿。未增强可用同一份分镜。
 - 每幅的 `maxZoom`（至少 1）优先于 `--zoom`。两者都缺时 `zoomSource` 为 `fullFrame`，只核满幅。按等比铺满估算 `nativeCrop`，`target` 给出免放大的同画幅尺寸。`needsUpscale` 按放大倍数 `nativeScale` 降序列出待看镜号。
 - [第 59-A 节](../../../../docs/productions/chapter070/section59-A/retrospective.md#从分镜稿到成片)的 54B 开头沿用 54A。816 × 459 的原图推近到 4/3 倍，约剩 612 × 344。增强至 2560 × 1440 后同一裁区能覆盖 1080p，细线仍含推断成分。
 
@@ -209,7 +223,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 ## 环境声与关键动作的瞬态
 
-选旁白间隙、动作接点或切黑前后，在同一时间窗对照最终混音和各单独声部。先听起音、主峰和尾声，再看各轨电平与静音。改后从最终 AAC 连听动作和邻句，结论限于所查时段。
+选旁白间隙、动作接点或切黑前后，在同一时间窗对照最终混音和各单独声部。听起音、主峰和尾声。改后从最终 AAC 连听动作和邻句，结论限于所查时段。
+
+停乐或换气处有疑点时，可比较分轨或不同版成片在同一时段的电平。[第 62 节静场](../../../../docs/productions/chapter070/section62/retrospective.md#角斗场静场)中，两版整片响度相同，闸门落音后这段仅 V3 两声道全零。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.120 434.275 成片V2.mp4 成片V3.mp4
+```
+
+用共同时间轴上的起止秒数，按各文件第一条音轨的原采样率就近取点，含起点、不含止点。每声道分别读 RMS 和采样峰值（dBFS）。`silent: true` 表示窗内样本全零，两项电平记 `null`。时长不明、越界或样本不足会报错。保留有剧情依据的底声，按同段实听判断是否干扰对白。
 
 | 听感 | 排查与处理 |
 | --- | --- |

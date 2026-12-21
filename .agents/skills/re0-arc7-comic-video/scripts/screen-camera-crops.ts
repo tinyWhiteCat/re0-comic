@@ -212,9 +212,9 @@ export async function screenCameraCrops(dir: string, size: string) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts';
   const usage = `${command} 视频版本目录 1920x1080
-${command} --storyboard 分镜.json 1920x1080 [--zoom 1.25]
+${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25]
 ${command} --cuts 切镜.json 1920x1080 --sources 原图.json [--root 图源根目录] [--fps 24]
-分镜逐幅核原始 PNG 和哈希。每幅的 maxZoom 优先，未填用 --zoom 试算，两者都缺时只算满幅。
+逐幅核增强前的单幅 PNG 和哈希。每幅的 maxZoom 优先，未填用 --zoom 试算，两者都缺时只算满幅。
 切镜表逐段填 maxZoom 或单调推拉的起止倍数。原图数组填 key、source、sourceSha256，路径默认相对原图清单。`;
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {

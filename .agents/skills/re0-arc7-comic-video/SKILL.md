@@ -7,7 +7,7 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 遵守[项目约定](../../../AGENTS.md)，中文用 [humanizer-zh](../humanizer-zh/SKILL.md) 润色。用户本轮要求优先，其余按[默认规格](references/production-defaults.md)。历史案例仅供参考。
 
-先核本轮指定的模型和用途。指定 OpenAI 时，按[项目约定](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连官方 API。失败时只[排查原接口](references/execution.md#外部模型与成片来源)。未经用户明确指定，不得改用 OpenRouter。
+指定 OpenAI 时按[项目约定](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连官方 API，失败只[排查原接口](references/execution.md#外部模型与成片来源)。OpenRouter 仅限用户明确指定的用途。
 
 ## 从哪一步开始
 
@@ -26,16 +26,18 @@ npx tsx "$tools/read-stage.ts" plan
 
 ## 按阶段推进
 
-**用户确认本期完整分镜并选定声线后，才能正式配音、混音和渲染。** 同版同范围沿用已有确认。实质改动重审受影响部分。待审期间可做的工作见[阶段依赖](references/execution.md#阶段依赖)。
+**正式配音、混音和渲染前，核完整分镜的用户确认和本期选声。** 同版同范围沿用原确认，实质改动重审受影响部分。[待审期间可做的工作](references/execution.md#阶段依赖)
 
 | 阶段 | 交接要点 |
 | --- | --- |
-| `plan` | 沿本条故事线核前节采用图和[设定集](../../../data/source-webp/chapter07/settings/README.md)，定场景、走位、造型、道具和高光镜号。 |
-| `storyboard` | 按[分镜清单](references/quality-checklist.md#分镜)遮图串读、遮字连看，核单幅原图。设定换版后[比对沿用图](references/source-fidelity.md#结构检查工具)。经 Wormhole 交完整初稿，记录用户确认范围。 |
-| `voice` → `alignment` | 按获批稿和[片头合同](references/intro-contract.json)录制。冻结采用音后，对齐双语字幕和[动作表](references/production-pipeline.md#动作首帧与长镜头)。 |
-| `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实测接触帧对拟音，分轨听对白停顿和切镜余响。 |
-| `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，在正式 MP4 上[终检](references/quality-checklist.md#成片终检)。原速连看前后镜，按版本记录和复用实看与听审结果。 |
-| `covers` | 分镜获批、用户选定封面主标题后，可与视频并行制作双比例封面和发布文案。指定题字意象时分开验底图与笔画。 |
-| `package` → `delivery` | 成片和封面验收后打整包。送审、单发或重传按[授权范围](references/delivery-and-publishing.md#交付范围与取件)取件、核回执。 |
+| `plan` | 核同一故事线的前节采用图与[设定集](../../../data/source-webp/chapter07/settings/README.md)，定[场景](references/execution.md#场景设计)、角色高光和试裁样图。 |
+| `storyboard` | 按[分镜清单](references/quality-checklist.md#分镜)核图文和[全节造型](references/production-lessons.md#按角色核出场图)，经 Wormhole 送审。 |
+| `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕与[动作表](references/production-pipeline.md#动作首帧与长镜头)。 |
+| `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实测接触帧对拟音。 |
+| `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，用正式 MP4 [终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)。 |
+| `covers` | 分镜获批、用户定题后，可并行制作[双比例封面和发布文案](references/quality-checklist.md#封面与简介)。 |
+| `package` → `delivery` | 成片和封面验收后[打整包](references/delivery-and-publishing.md#打包)。单发、重传按指定版本取件。 |
 
-主 Agent 用[状态工具](references/state-tool.md)核依赖和证据，更新阶段状态。按[摘要模板](templates/episode-brief.md)记进度、确认范围和待核项，已有记录只引路径。收尾按需更新[设定集](references/source-fidelity.md#新设定入库)、本节复盘和[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)。私有素材与回执留在本节忽略目录。
+送审、发件或重传前，按[交付范围](references/delivery-and-publishing.md#交付范围与取件)核授权。默认渠道不代表外发授权，同范围已有授权可沿用。
+
+主 Agent 用[状态工具](references/state-tool.md)核依赖和证据，更新阶段状态。[摘要](templates/episode-brief.md)只追踪进度、确认范围与待核项，已有记录引路径。收尾按需更新[设定集](references/source-fidelity.md#新设定入库)、本节复盘和[错题集](../../../docs/productions/chapter070/error-catalog.md#如何持续更新)。私有素材与回执留在本节忽略目录。

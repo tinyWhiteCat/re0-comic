@@ -27,7 +27,7 @@ function deliveryRoute(procedures: string[]): Route {
 
 export const routes: Record<string, Route> = {
   plan: {
-    defaults: ['图稿与故事', '审稿', '配乐音效'],
+    defaults: ['图稿与故事', '出图前', '审稿', '配乐音效'],
     docs: [
       ['source-fidelity.md', ['本节只建立一次的资料', '共享素材与逐镜状态', '每镜五项信息', '两次检查，各有范围']],
       ['execution.md', ['阶段依赖', '场景设计', '生成前先固定约束', '外部模型与成片来源']],
@@ -35,7 +35,7 @@ export const routes: Record<string, Route> = {
     style: { rows: ['自然解说与情绪衔接'], sections: ['解说：原因接动作，冲突带情绪'] },
   },
   storyboard: {
-    defaults: ['图稿与故事', '审稿', '运镜与视频', '字幕'],
+    defaults: ['图稿与故事', '出图前', '审稿', '运镜与视频', '字幕'],
     docs: [
       ['source-fidelity.md', ['共享素材与逐镜状态', '结构检查工具']],
       ['execution.md', ['阶段依赖', '生成前先固定约束', '生成提示词']],
@@ -129,6 +129,7 @@ export const risks: Record<string, [file: string, topic: string]> = {
   fall: ['confirmed-cases.md', '高处扑击与动作方向'],
   bandage: ['subaru-left-hand-bandage.md', '昴左手三指伤的统一画法'],
   continuity: ['production-lessons.md', '跨镜道具与场景连续性'],
+  cast: ['production-lessons.md', '按角色核出场图'],
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
   hands: ['production-lessons.md', '手势与持物画法'],
@@ -168,7 +169,7 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   source: { heading: '原著核对', defaults: ['图稿与故事'] },
   continuity: { heading: '人物与场景', defaults: ['图稿与故事'] },
   dialogue: { heading: '口播改写', defaults: ['读音', '片头', '字幕'] },
-  boards: { heading: '分镜绘制', defaults: ['图稿与故事', '审稿', '字幕'] },
+  boards: { heading: '分镜绘制', defaults: ['图稿与故事', '出图前', '审稿', '字幕'] },
   'hands-props': { heading: '手势与持物', defaults: ['图稿与故事', '字幕'] },
   timing: { heading: '动作与实音', defaults: ['字幕', '读音', '运镜与视频'] },
   motion: { heading: '运镜', defaults: ['运镜与视频', '字幕', '片头', '片尾'] },
@@ -256,8 +257,9 @@ async function buildSelection(
 ) {
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
-  // The full action lesson already includes the hands subsection.
+  // Keep the full topic when both it and a nested subsection were requested.
   if (selectedRisks.has('action')) selectedRisks.delete('hands');
+  if (selectedRisks.has('continuity')) selectedRisks.delete('cast');
 
   const afterStages = [...new Set(options.after)];
   const seenDefaults = new Set<string>();
@@ -435,7 +437,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
       `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
-      `Explicit risks and delivery channel steps are retained. --risk action includes --risk hands.\n` +
+      `Explicit risks and delivery channel steps are retained. --risk action includes --risk hands. --risk continuity includes --risk cast.\n` +
       `--stats lists selected sections, skipped items and UTF-8 byte counts without printing the guidance.`,
     );
   } else {

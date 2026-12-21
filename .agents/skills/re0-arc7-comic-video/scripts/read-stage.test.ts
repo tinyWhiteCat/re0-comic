@@ -11,6 +11,71 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('planning, drawing and storyboard review use one trial-crop rule and distinct artwork inputs', async () => {
+  const defaults = await readFile(new URL('../references/production-defaults.md', import.meta.url), 'utf8');
+  const trial = tableRows(defaults, ['出图前']).split('\n').at(-1)!;
+  const plan = await buildContext('plan', { risks: ['image-quality'] });
+  const artist = await buildRole('boards', { risks: ['image-quality'] });
+  for (const view of [plan, artist, await buildContext('storyboard')]) {
+    assert.ok(view.text.includes(trial));
+    assert.equal(view.text.match(/批量绘制前/g)?.length, 1);
+  }
+  const next = await buildContext('storyboard', { after: ['plan'], risks: ['cast', 'image-quality'] });
+  assert.ok(!next.text.includes(trial));
+  assert.match(next.text, /check-cast-review\.ts 采用分镜\.json/);
+  assert.match(next.text, /--storyboard 原图分镜\.json/);
+  assert.doesNotMatch(next.text, /--storyboard 采用分镜\.json/);
+  assert.doesNotMatch(artist.text, /按触发词拆画/);
+});
+
+test('cast review loads only the relevant subsection and never duplicates continuity guidance', async () => {
+  const read = (risks: string[]) => buildRole('continuity', { risks, repair: true });
+  const cast = await read(['cast']), full = await read(['continuity']);
+  const topic = risks.cast![1];
+  assert.equal(section(cast.text, topic), section(full.text, topic));
+  assert.ok(cast.bytes < full.bytes);
+  assert.doesNotMatch(cast.text, /废墟外景|跨门或换向/);
+  for (const keys of [['cast', 'continuity'], ['continuity', 'cast', 'cast']]) {
+    assert.deepEqual(await read(keys), full);
+  }
+});
+
+test('section 62 screens a trial crop before batch drawing and follows a character beyond named shots', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /批量绘制前.*近景和多人远景.*眼睑和手指/);
+  assert.match(plan.text, /同一个体.*原文出处.*项目取舍.*不提前/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /全节出场图.*补画和局部/);
+  assert.match(boards.text, /增强前的单幅 PNG/);
+  assert.match(boards.text, /谁受影响.*谁做什么/);
+  assert.match(boards.text, /反应早于关键词.*切点.*换图词/);
+  assert.match((await buildContext('alignment')).text, /触发词的实音.*切点前一帧/);
+  const repair = await buildContext('storyboard', { after: ['plan', 'storyboard'], repair: true });
+  assert.match(repair.text, /即使设定未换.*全节出场图.*超分或转码/);
+  const details = await buildRole('continuity', { risks: ['continuity'] });
+  assert.match(details.text, /跨场查全部主镜、补画和局部/);
+  assert.match(details.text, /check-cast-review\.ts .*出场已核\.json/);
+  assert.match(details.text, /partial.*absent.*revise/);
+  assert.match((await buildRole('boards')).text, /出图前.*试裁.*image-quality/);
+  assert.match((await buildRole('hands-props')).text, /多臂.*出画边界/);
+  assert.match((await buildContext('visuals')).text, /多臂人物.*逐臂.*复用人物层/);
+  assert.match((await buildRole('cut-review')).text, /误遮瞳孔.*逐臂核数量/);
+  assert.match((await buildContext('review', { after: ['render'] })).text, /复用同一姿势.*两处意图/);
+});
+
+test('section 62 distinguishes repeat pronunciation, thin music, and residual noise after a music stop', async () => {
+  for (const read of [await buildRole('sound'), await buildContext('voice'), await buildLesson('pronunciation')]) {
+    assert.match(read.text, /角斗场.*jué.*嘴角.*jiǎo.*逐处听/);
+  }
+  assert.match((await buildContext('voice')).text, /句首辅音.*别名只改误读处/);
+  const mix = await buildContext('sound', { after: ['voice'] });
+  assert.match(mix.text, /单薄.*乐句.*材质.*停乐/);
+  assert.match(mix.text, /停乐后的首次换气.*合成呼吸.*旁白原气口/);
+  assert.match((await buildLesson('sound')).text, /measure-audio-window\.ts .*成片V2.*成片V3/);
+  assert.match((await buildContext('review')).text, /整片响度相同.*最终 AAC.*measure-audio-window/);
+  assert.match((await buildContext('render')).text, /拼检查图前.*缺代表帧先补抽/);
+});
+
 test('section 61 review starts with dialogue and native drawing checks before recording and rendering', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /我、您、他.*人名.*双方各说的时间/);
@@ -1379,6 +1444,7 @@ test('reading one channel never hides the next channel or its evidence requireme
   const wormhole = await buildContext('delivery', { channel: 'wormhole', after: ['delivery'] });
   assert.deepEqual(wormhole.sections.map(s => s.topic), ['上传与核验', '完成交付']);
   assert.match(wormhole.text, /匿名浏览器会话.*解密整份文件.*SHA-256/);
+  assert.doesNotMatch(wormhole.text, /已发送读回|收件箱确认/);
   const full = await buildContext('delivery', { after: ['delivery'] });
   assert.match(full.text, /^## 仅素材邮件$/m);
   assert.match(full.text, /^## 上传与核验$/m);

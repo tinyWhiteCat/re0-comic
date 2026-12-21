@@ -21,7 +21,7 @@
 
 | 环节 | 记录入口 |
 | --- | --- |
-| 分镜 | [逐镜记录](../references/source-fidelity.md)、[角色高光](../references/execution.md#角色高光)的原文行号和镜号、`frameDescription`、估时、交审稿及修订页。附主画与补画的原图清单。 |
+| 分镜 | [逐镜记录](../references/source-fidelity.md)、[角色高光](../references/execution.md#角色高光)的原文行号和镜号、`frameDescription`、估时、交审稿及修订页。附主画与补画的原图清单，增强图保留原生尺寸和来源。按需引[出场复核](../references/production-lessons.md#按角色核出场图)与返修镜号。 |
 | 场景 | [共用参考](../references/execution.md#场景设计)、草图负责人及采用结果、母图版本、共用提示适用的阶段与镜号、[逐镜状态](../references/source-fidelity.md#逐镜状态检查)。 |
 | 演出与试样 | [风格参考](../references/style-reference.md)、改编依据、[风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、镜号、短样与实看范围。附[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)报告和实看结果，按需附无字原画与[专项检查结果](../references/reading-guide.md#按问题打开专项)。 |
 | 配音 | 合成前引本期[选声记录](../references/production-defaults.md)、参数、许可与待核用途。试听附同条件单轨、混音与交付记录。 |
@@ -34,7 +34,7 @@
 
 - **[反馈](../references/execution.md#变更影响)** 对应版本、症状、原因、依据、目标、保留项及下游影响。有成片时码时引用[反馈版定位报告](../references/production-pipeline.md#成片抽帧)，补记实测区间（全局帧和镜内帧）与新版对应位置。
 - **画面** 母图、候选与邻镜对照，退回原因和下次调整。附转场、再次入画和沿用图的复核结果。同一手势的各幅画稿附全图、局部和[复核结论](../references/execution.md#画面返修)。快速换姿或抠图移动附[连续帧](../references/production-pipeline.md#成片抽帧)清单和实看区间。
-- **声音** 原音、采用音、共用位置、接点、未改区间、实读与字幕差异、停顿与时码变化、额外合成次数。拟音按事件编号关联各阶段的听审记录。
+- **声音** 原音、采用音、共用位置、接点、未改区间、实读与字幕差异、停顿与时码变化、额外合成次数。拟音按事件编号关联各阶段的听审记录。底声返修记复听结论，测过电平再附[同窗对照](../references/production-lessons.md#环境声与关键动作的瞬态)。
 - **[复验](../references/execution.md#证据复用与交接)** 指向本版结果，区分实看、试听、技术检测、独立复核与沿用范围。按需附新旧版同帧对照。列遗留问题的位置、影响和状态。
 - **收尾** 工具缺项与适配、复盘和新增错题。统计记录含 token、TTS 次数、耗时和缓存命中，缺值写 `null`。
 
@@ -42,5 +42,5 @@
 
 - **[范围](../references/delivery-and-publishing.md#交付范围与取件)** 本轮文件、渠道、收件授权、附件限制和许可。额外附件注明用户要求，内部归档另存。
 - **验包** 单项引文件和哈希，整包引[四文件核验报告](../references/delivery-and-publishing.md#打包)、PDF 采用版与混音署名依据。邮件版另引改动和比对结果。
-- **[回执](../references/delivery-and-publishing.md#完成交付)** Wormhole 标明下载回验和取件条件，Gmail 区分草稿、已接受、已发送读回和收件确认。邮箱、完整取件链接和回执只留在本节忽略目录，凭据留在环境配置中。
+- **[回执](../references/delivery-and-publishing.md#完成交付)** Wormhole 标明下载回验和取件条件，Gmail 区分草稿、已接受、已发送读回和收件确认。回验后在授权聊天交完整取件链接。仓库内仅在本节忽略目录保存邮箱、链接与回执，凭据留在环境配置中。
 - **续场** 末镜镜号、采用版、归档原图、设定集索引、接回这条故事线的节号与延续状态。
