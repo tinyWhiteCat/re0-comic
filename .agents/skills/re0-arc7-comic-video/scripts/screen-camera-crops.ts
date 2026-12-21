@@ -104,6 +104,18 @@ export async function screenSampleCrop(file: string, size: string, zoom: number)
   };
 }
 
+// A 972 px panel at 1.35x can yield 719.9999999999999. Ignore arithmetic
+// noise at the thresholds without rounding away a real subpixel shortfall.
+const atLeast = (value: number, threshold: number) => value >= threshold * (1 - 4 * Number.EPSILON);
+const emptyCounts = { below720: 0, horizontal2x: 0, horizontal3x: 0 };
+function cropRisks(cropHeight: number, scale: number) {
+  const risks: (keyof typeof emptyCounts)[] = [];
+  if (!atLeast(cropHeight, 720)) risks.push('below720');
+  if (atLeast(scale, 2)) risks.push('horizontal2x');
+  if (atLeast(scale, 3)) risks.push('horizontal3x');
+  return risks;
+}
+
 // Before voice alignment there is no camera clock. Measure the cropped, single-frame
 // originals, not the contact sheet, a PDF preview or an upscaled export.
 export async function screenStoryboardCrops(file: string, size: string, zoom?: number) {
@@ -118,6 +130,7 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
   });
   const resolution = resolutionCheck(width, height);
   const fallback = zoom === undefined ? 1 : magnification.parse(zoom);
+  const counts = { ...emptyCounts };
   const scenes = [];
   for (const shot of frames) {
     const input = panel.safeParse(shot);
@@ -130,16 +143,22 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
       Math.min(png[1], nativeSize?.[1] ?? png[1], sourceCrop?.[3] ?? png[1]),
     ];
     resolution.check(input.data.id, source, maxZoom, input.data.maxZoom === undefined && zoom === undefined);
+    const crop = estimate(source, width, height, maxZoom);
+    const risks = cropRisks(height / crop.nativeScale, crop.nativeScale);
+    for (const risk of risks) counts[risk]++;
     scenes.push({
-      id: input.data.id, png, ...estimate(source, width, height, maxZoom),
+      id: input.data.id, png, ...crop, risks,
       zoomSource: input.data.maxZoom !== undefined ? 'maxZoom' : zoom === undefined ? 'fullFrame' : 'scenario',
     });
   }
   scenes.sort((a, b) => b.nativeScale - a.nativeScale);
+  const priorityReview = scenes.filter(s => s.risks.length).map(s => s.id);
   return {
-    storyboardSHA256: sha256(bytes), width, height, scenes, resolution: resolution.report(),
+    storyboardSHA256: sha256(bytes), width, height,
+    shotCounts: { total: scenes.length, priorityReview: priorityReview.length, ...counts },
+    priorityReview, scenes, resolution: resolution.report(),
     needsUpscale: scenes.filter(s => s.source[0] < s.target[0] || s.source[1] < s.target[1]).map(s => s.id),
-    scaleAtLeast2x: scenes.filter(s => s.nativeScale >= 2).map(s => s.id),
+    scaleAtLeast2x: scenes.filter(s => s.risks.includes('horizontal2x')).map(s => s.id),
     fullFrameOnly: scenes.filter(s => s.zoomSource === 'fullFrame').map(s => s.id),
     visualReview: 'required',
     scope: '按单幅原图、原生尺寸和裁格的较小值核算。fullFrame 缺倍数，仅供估算。仍须核实原图来源和画质。',
@@ -195,7 +214,7 @@ export async function screenCutCrops(file: string, size: string, sources?: strin
   return {
     cutsSHA256, sourcesSHA256: bytes ? sha256(bytes) : cutsSHA256, width, height,
     fps: timeline.fps, totalFrames: timeline.frames, cutCount: timeline.cuts.length, artCount: scenes.length,
-    scaleAtLeast2x: scenes.filter(s => s.nativeScale >= 2).map(s => s.id),
+    scaleAtLeast2x: scenes.filter(s => atLeast(s.nativeScale, 2)).map(s => s.id),
     scenes, resolution: resolution.report(), visualReview: 'required',
     scope: '每幅原图按各段最大倍数估算。peak 是最紧的画段，成片另核实际采样框。',
   };
@@ -218,7 +237,7 @@ export async function screenCameraCrops(dir: string, size: string) {
   if (!spans || spans.length !== m.scenes.length) throw Error('相机清单和时间线的镜头数不符。');
 
   const seen = new Set<string>();
-  const counts = { below720: 0, horizontal2x: 0, horizontal3x: 0 };
+  const counts = { ...emptyCounts };
   const scenes = [];
   let next = 0;
   for (const [i, s] of m.scenes.entries()) {
@@ -249,9 +268,7 @@ export async function screenCameraCrops(dir: string, size: string) {
       const ratio = cropRatio(keys, (f - span.startFrame) / duration);
       if (ratio < min) { min = ratio; peakFrame = f; }
       const scale = width / (source[0] * ratio);
-      if (source[1] * ratio < 720) counts.below720++;
-      if (scale >= 2) counts.horizontal2x++;
-      if (scale >= 3) counts.horizontal3x++;
+      for (const risk of cropRisks(source[1] * ratio, scale)) counts[risk]++;
     }
     resolution.check(s.id, source, 1 / min);
     const crop = (pixels: Size) => pixels.map(v => Math.round(v * min));
@@ -281,6 +298,8 @@ ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源�
 逐幅核增强前的单幅 PNG 和哈希。最大推近后至少覆盖 1920×1080 和输出尺寸。逐幅填 maxZoom，固定全幅填 1，缺省用 --zoom。
 --sample 须指定 --zoom，填增强前的单幅或裁格，尺寸不足返回 2。试裁不能替代全稿检查。
 --storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。切镜表和视频版本目录模式只报告估算或实测结果。
+priorityReview 列出最紧取景下裁区高度不足 720 像素或放大至少 2 倍的镜号。shotCounts 统计各项命中幅数。
+复看顺序不影响送审判定，清晰度仍需按播放尺寸看图判断。
 --preflight 仅为 --storyboard 补充缺倍数和放大至少 2 倍的重点实看提示，不改变退出码。输入错误以 1 退出。
 scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --sources，原图路径默认相对切镜表。
 其他切镜表逐段填 maxZoom 或单调推拉的起止倍数。用 --sources 提供 key、source、sourceSha256，路径默认相对原图清单。`;

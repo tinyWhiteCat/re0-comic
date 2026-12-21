@@ -23,10 +23,10 @@
 | --- | --- |
 | 分镜 | [逐镜记录](../references/source-fidelity.md)、[角色高光](../references/execution.md#角色高光)的原文行号和镜号、`frameDescription`、估时、交审稿及修订页。附主画与补画的原图清单，增强图保留原生尺寸和来源。按需引[出场复核](../references/production-lessons.md#按角色核出场图)与返修镜号。 |
 | 场景 | [共用参考](../references/execution.md#场景设计)、草图负责人及采用结果、母图版本、共用提示适用的阶段与镜号、[逐镜状态](../references/source-fidelity.md#逐镜状态检查)。 |
-| 演出与试样 | [风格参考](../references/style-reference.md)、改编依据、[风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、镜号、短样与实看范围。附[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)报告和实看结果，按需附无字原画与[专项检查结果](../references/reading-guide.md#按问题打开专项)。 |
+| 演出与试样 | [风格参考](../references/style-reference.md)、改编依据、[风险案例](../references/confirmed-cases.md)、[错题](../../../../docs/productions/chapter070/error-catalog.md)、镜号、短样与实看范围。附[最紧裁切](../references/production-lessons.md#画面模糊与压缩块)报告和实看结果。分格或推近时，记录试画和全稿中 `priorityReview` 的镜号与复看结论。按需附无字原画与[专项检查结果](../references/reading-guide.md#按问题打开专项)。 |
 | 配音 | 合成前引本期[选声记录](../references/production-defaults.md)、参数、许可与待核用途。试听附同条件单轨、混音与交付记录。 |
 | 片头口播 | [片头核验](../references/production-pipeline.md#片头读法与缓存检查)记录（`policySha256`、TTS 输入、预检和缓存）与原音、成片开场的听辨或转写依据。 |
-| 声画时序 | 采用音、字幕、[共用动作表与报告](../references/production-pipeline.md#动作首帧与长镜头)、[首尾图层](../references/production-pipeline.md#片头片尾图层核对)、混音及[听审记录](../references/quality-checklist.md#分轨与成片听审)。按需附[无字帧记录](../references/production-pipeline.md#无字停顿)。 |
+| 声画时序 | 采用音、字幕、[共用动作表与报告](../references/production-pipeline.md#动作首帧与长镜头)、[首尾图层](../references/production-pipeline.md#片头片尾图层核对)、混音及[听审记录](../references/quality-checklist.md#分轨与成片听审)。短动作附实测间隔与连续抽帧范围。按需附[无字帧记录](../references/production-pipeline.md#无字停顿)。 |
 | [独立插画](../references/production-lessons.md#宣传海报与分镜插画) | 原文时刻、构图和动作稿、用户选中版本与待改处、同镜脸部对照、原图尺寸、放大稿和实际封面底图。 |
 | 封面与文案 | 定题记录、镜号和选用动作帧、系列参考、两版遮字和带字缩图、采用图及[B站文案](../references/production-defaults.md#b站发布文案)。 |
 
@@ -40,7 +40,7 @@
 
 ## 交付摘要
 
-- **[范围](../references/delivery-and-publishing.md#交付范围与取件)** 本轮文件、渠道、收件授权、附件限制和许可。额外附件注明用户要求，内部归档另存。
+- **[范围](../references/delivery-and-publishing.md#交付范围与取件)** 按本轮要求分列应交文件、实际附件和缺项，写清渠道、收件授权、附件限制和许可。额外附件注明用户要求，内部归档另存。
 - **验包** 单项引文件和哈希，整包引[四文件核验报告](../references/delivery-and-publishing.md#打包)、PDF 采用版与混音署名依据。邮件版另引改动和比对结果。
-- **[回执](../references/delivery-and-publishing.md#完成交付)** Wormhole 标明下载回验和取件条件，Gmail 区分草稿、已接受、已发送读回和收件确认。回验后在授权聊天交完整取件链接。仓库内仅在本节忽略目录保存邮箱、链接与回执，凭据留在环境配置中。
+- **[回执](../references/delivery-and-publishing.md#完成交付)** 单发与整包分别记录。Wormhole 标明下载回验和取件条件，Gmail 区分草稿、已接受、已发送读回和收件确认。回验后在授权聊天交完整取件链接。仓库内仅在本节忽略目录保存邮箱、链接与回执，凭据留在环境配置中。
 - **续场** 末镜镜号、采用版、归档原图、设定集索引、接回这条故事线的节号与延续状态。

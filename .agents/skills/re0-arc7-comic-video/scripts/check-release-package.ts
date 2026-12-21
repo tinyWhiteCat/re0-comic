@@ -183,6 +183,31 @@ export type ReleasePackageOptions = {
   expectedDir?: string;
 };
 
+export async function preflightReleaseDirectory(directory: string) {
+  if (!directory.trim() || !(await stat(directory).catch(() => null))?.isDirectory()) {
+    throw Error('--preflight-dir 需要指定可访问的定稿目录。');
+  }
+  const missing: string[] = [];
+  const invalid: string[] = [];
+  for (const name of names) {
+    const info = await lstat(path.join(directory, name)).catch(() => null);
+    if (!info) missing.push(name);
+    else if (!info.isFile() || info.size === 0) invalid.push(name);
+  }
+  if (missing.length || invalid.length) {
+    const problems = [
+      missing.length ? `缺少或无法访问 ${missing.join('、')}。` : '',
+      invalid.length ? `请为 ${invalid.join('、')} 提供非空普通文件，不能使用符号链接。` : '',
+    ];
+    throw Error(`打包前清点未通过。${problems.join('')}`);
+  }
+  return {
+    preflightComplete: true,
+    entries: [...names],
+    scope: '打包前仅清点了四个非空普通文件。仍需正式验包并核实外发授权。',
+  };
+}
+
 export async function checkReleasePackage(file: string, options: ReleasePackageOptions = {}) {
   const { expectedSha256, expectedDir } = options;
   if (expectedSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(expectedSha256)) {
@@ -199,8 +224,11 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
   }
   const entries = parseCentralDirectory(buffer);
   const entryNames = entries.map(entry => entry.name);
-  if (entryNames.length !== names.length || names.some(name => !entryNames.includes(name))) {
-    throw Error(`ZIP 根目录必须各有一份 ${names.join('、')}，请移除其他条目。`);
+  const missing = names.filter(name => !entryNames.includes(name));
+  if (entryNames.length !== names.length || missing.length) {
+    const hint = missing.length ? `缺少 ${missing.join('、')}。` : '';
+    const extra = entryNames.length > names.length - missing.length ? '请移除其他条目。' : '';
+    throw Error(`ZIP 根目录必须各有一份 ${names.join('、')}。${hint}${extra}`);
   }
   if (entries.some(entry => !isRegularFile(entry))) {
     throw Error('发布包的条目必须是普通文件。');
@@ -250,19 +278,33 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const usage = '用法：npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts [--strict-bilibili] [--expected-dir <定稿目录>] [--expected-sha256 <hex>] <发布包.zip>';
+  const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts';
+  const usage = [
+    '用法',
+    `${command} --preflight-dir <定稿目录>`,
+    `${command} [--strict-bilibili] [--expected-dir <定稿目录>] [--expected-sha256 <hex>] <发布包.zip>`,
+    '打包前清点请单独使用 --preflight-dir。清点后仍需正式验包并核实外发授权。',
+  ].join('\n');
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       options: {
         help: { type: 'boolean' },
+        'preflight-dir': { type: 'string', multiple: true },
         'strict-bilibili': { type: 'boolean' },
         'expected-sha256': { type: 'string', multiple: true },
         'expected-dir': { type: 'string', multiple: true },
       },
     });
     if (values.help) console.log(usage);
-    else {
+    else if (values['preflight-dir']) {
+      const dirs = values['preflight-dir'];
+      if (dirs.length > 1) throw Error('--preflight-dir 只能指定一次。');
+      if (positionals.length || values['strict-bilibili'] || values['expected-sha256'] || values['expected-dir']) {
+        throw Error('--preflight-dir 需单独使用，不能与 ZIP 路径或验包选项同时指定。');
+      }
+      console.log(JSON.stringify(await preflightReleaseDirectory(dirs[0]!), null, 2));
+    } else {
       if (positionals.length !== 1) throw Error(usage);
       const expected = values['expected-sha256'] ?? [];
       if (expected.length > 1) throw Error('--expected-sha256 只能指定一次。');

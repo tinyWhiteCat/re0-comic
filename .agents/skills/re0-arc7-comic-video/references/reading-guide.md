@@ -36,14 +36,15 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 人物跨镜变样、补画或局部漏查 | `--risk cast` 用[出场表](production-lessons.md#按角色核出场图)核实际用图。`--risk continuity` 已含此项。 |
 | 怀疑漏用设定图 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)。 |
-| 左右手画反、握剑、抓衣、换握、抛接、遮眼或断袖 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
-| 连击、肩扛、腾空、落脚、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
+| 左右手画反、握剑、抓衣、换握、挥手、展臂、抛接、抬担架、递物、遮眼或断袖 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
+| 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 点头带动背景或脸部没动 | `--risk locked` 查[动静两区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
 | 快速换姿、边缘缺损或回摆跳色 | `review --risk frames` 查[连续抽帧](production-pipeline.md#成片抽帧)，拼图另存后用 `--verify` 核原帧。 |
-| 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项。 |
+| 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项和动作间隔。 |
 | 指代不清、追问缺铺垫、转场突兀 | `--risk seams` 区分缺词、缺画和切点不准。`plan` 核问答和[重复台词的缘由](source-fidelity.md#本节只建立一次的资料)，`storyboard` 核反应和视线。 |
 | 断词、读音或片头连读 | 配音返修读 `voice --repair`，只查补录或裁接读 `--lesson pronunciation`，两者含同一套修法。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
 | 补录后核对时码 | `alignment --risk retakes` 或 `package --risk retakes` 核[等长替换的口播端点](production-pipeline.md#补录后的口播时码)，另查保留的原声和字幕。 |
+| 抛接像慢动作、离手错拍 | `alignment` 查[动作间隔](production-pipeline.md#动作首帧与长镜头)，`review --risk frames` 查离手到落点的连续帧。 |
 | 画面提前、主体晚到、长镜停滞 | `alignment` 分列触发字，`visuals` 核 `heldCuts` 和[动作首帧](production-pipeline.md#动作首帧与长镜头)。叠化占去停顿时查[无字停顿](production-pipeline.md#无字停顿)。 |
 | 成片时码反馈 | 先用 `--risk frames` 按[反馈版取帧](production-pipeline.md#成片抽帧)，对白或接镜问题可加 `--risk seams`。定位后读对应阶段的返修说明。 |
 | 运镜与表情 | `--lesson motion` 查表情和机位，`--risk motion` 查试渲与[隔帧停跳](production-pipeline.md#平移时的隔帧停跳)。 |
@@ -51,7 +52,7 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 首尾题字或字幕遮挡 | `visuals` 查[布局和原图](style-reference.md#运镜字幕与片头片尾)，`--risk titles` 核[实际图层](production-pipeline.md#片头片尾图层核对)。 |
 | 耳鸣拖到下一镜、沙沙声、重击单薄或音轨偏移 | `sound` 查[分轨与复用](quality-checklist.md#音效选材与混音)。随切镜收声用 `stopBeforeVisualId`。区分[单个起声](production-pipeline.md#动作首帧与长镜头)和[抽窗对时](production-pipeline.md#小范围修复与验证)。`--lesson sound` 查 [measure-audio-window.ts](production-lessons.md#环境声与关键动作的瞬态) 同窗比对和听审案例。 |
 | 独立海报、分镜高清插画或改姿势 | `--risk illustration`。已选原图换画幅、排普通题字用 `covers`。 |
-| 封面与发布稿 | 新做特殊题字用 `covers --risk cover`，修改已有题字用 `covers --repair --risk cover`。`package` 核 ZIP 内四份定稿。 |
+| 封面与发布稿 | `covers` 先定[素材范围](production-defaults.md#当前默认规格)。新做特殊题字用 `covers --risk cover`，修改已有题字用 `covers --repair --risk cover`。只要封面图时跳过文案和打包。整包用 `package` 核 ZIP 内四份定稿。 |
 | 送审、补交、附件超限或报错 | 按[交付范围](delivery-and-publishing.md#交付范围与取件)选渠道。分镜送审用 `delivery --channel wormhole` 取待审稿。上传或下载异常时单独读 `--risk transfer`。 |
 
 单独查 `continuity`、`image-quality`、`effects` 时，`--risk` 与同名 `--lesson` 选一个即可。

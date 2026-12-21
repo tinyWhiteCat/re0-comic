@@ -13,9 +13,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 ```
 
 - `init` 只写模板，拒绝覆盖已有文件。`--with-plan` 只增设空的 `stages.plan`。登记任一策划输入或输出，或已有策划冻结记录时，`plan` 才是 `storyboard` 的前置阶段。新节照常做策划。未登记策划时，工具允许直接冻结分镜。[阶段依赖](execution.md#阶段依赖)
-- 将 `episode` 改为本期标识。以状态文件所在目录为基准，填齐所用阶段的 `inputs` 和 `outputs`，列实际配置、素材和产物。清单要绑定资产哈希。工具不会逐层解析第三方清单，需直接核验的资产单列，或用专门的校验器检查并将结果绑定到证据。
+- 将 `episode` 设为本期标识。各阶段的 `inputs`、`outputs` 和 `freeze` 的证据路径都相对状态文件所在目录。登记实际配置、素材和产物，清单绑定资产哈希。
 - `freeze` 分别整理本阶段的输入和输出。路径字符串完全相同时只保留第一次出现的位置。`check` 也按此规则核对旧清单，不改写状态文件。素材的出场次数和顺序另记在时间线或渲染清单里。
-- 要用 `run` 的阶段填写 `command` 字符串数组，与命令行 `--` 后的可执行文件和参数逐项一致。
+- `run` 在调用目录执行命令。`command` 数组须与 `--` 后的可执行文件和参数逐项一致。
 
 ## 执行与证据
 
@@ -52,7 +52,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
 }
 ```
 
-- `files` 覆盖当前阶段每个输入和输出。冻结要求 `passed: true`、当前验收范围内没有未解决项且文件哈希相符。[后续用途限制](execution.md#变更影响)另记。默认发布包另做[验包](delivery-and-publishing.md#打包)。
+- 证据 JSON 单独保存，`files` 逐项列输入、输出及哈希。`details` 和第三方清单里的路径只作引用。需工具逐件复验的报告或素材，列入本阶段的输入或输出。
+- `freeze` 要求 `passed: true`、`unresolvedIssues` 为空且文件哈希相符。[后续用途限制](execution.md#变更影响)另记。默认发布包另做[验包](delivery-and-publishing.md#打包)。
 - `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
 - `voice` 要求 `parametersChecked` 和 `pronunciationChecked` 均为 `true`。仅做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时，按[配音验收](quality-checklist.md#配音)记录未解决项。
 

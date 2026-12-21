@@ -31,7 +31,9 @@ const actions = z.array(z.strictObject({
   art: text.optional(), returnFrom: text.optional(), firstFrame: frame.optional(), visualId: text.optional(), basis: text.optional(),
   progress: z.array(beat).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
   foley: foley.optional(),
-  followThrough: z.array(beat.extend({ foley: foley.optional() })).nonempty().optional(),
+  followThrough: z.array(beat.extend({
+    foley: foley.optional(), expectedFrames: z.int().positive().optional(), reviewAllFrames: z.boolean().optional(),
+  })).nonempty().optional(),
 }).refine(a => [a.art, a.firstFrame, a.visualId].filter(v => v !== undefined).length === 1,
   '每个动作须从 art、firstFrame、visualId 里选一项。')
   .refine(a => !a.returnFrom || (a.art && a.returnFrom !== a.art), '回切须指定不同的 returnFrom 和 art。')
@@ -48,6 +50,8 @@ const visuals = z.object({
 type Action = z.infer<typeof actions>[number];
 type Shot = z.infer<typeof timeline>['shots'][number];
 type Part = z.infer<typeof visuals>['parts'][number];
+type ReviewFrame = { frame: number; purpose: string } |
+  { frame?: never; startFrame: number; endFrame: number; purpose: string };
 type FoleyStop = { visualId: string; cutFrame: number; last: number; deltaMs: number; matched: boolean };
 
 // Time is in absolute seconds. Discard only floating point noise at an exact frame boundary.
@@ -127,7 +131,7 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
   const audioEnd = Math.min(lastEnd / fps, sound?.duration ?? Infinity);
   checkSpans(shots, lastEnd, '配音段');
   if (visualShots) checkSpans(visualShots, lastEnd, '画面段');
-  const frames: { frame: number; purpose: string }[] = [];
+  const frames: ReviewFrame[] = [];
   const foleyChecks = new Map<string, {
     id: string; label: string; contactFrame: number; first: number; offsetMs: number; deltaMs: number; matched: boolean;
     stop?: FoleyStop;
@@ -198,17 +202,33 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     checkFoley(a.foley, first, label);
     // A repeated action can continue across narration segments and cuts.
     let previous = first;
+    let fromLabel = a.result;
+    const followThroughIntervals = [];
     for (const stage of a.followThrough ?? []) {
       if (stage.frame <= previous) throw Error(label + ' 的 followThrough 须在实测首帧后严格递增。');
       if (stage.frame >= lastEnd) throw Error(label + ' 的 followThrough 帧号越界。');
-      if (stage.frame - previous > 1) sample(Math.floor((previous + stage.frame) / 2), stage.label + '前的中点', true);
+      const gap = stage.frame - previous;
+      followThroughIntervals.push({
+        fromLabel, toLabel: stage.label, fromFrame: previous, toFrame: stage.frame, frames: gap, seconds: gap / fps,
+        ...(stage.expectedFrames !== undefined && {
+          expectedFrames: stage.expectedFrames, deltaFrames: gap - stage.expectedFrames,
+        }),
+      });
+      if (stage.reviewAllFrames) {
+        // Include the last held pose and the first frame after contact, even across a cut.
+        frames.push({ startFrame: Math.max(0, previous - 1), endFrame: Math.min(lastEnd, stage.frame + 2),
+          purpose: label + ' · ' + fromLabel + '到' + stage.label + '逐帧检查' });
+      }
+      if (gap > 1) sample(previous + Math.floor(gap / 2), stage.label + '前的中点', true);
       sample(stage.frame - 1, stage.label + '前一帧', true);
       sample(stage.frame, stage.label, true);
       sample(stage.frame + 1, stage.label + '后一帧', true);
       checkFoley(stage.foley, stage.frame, label + ' · ' + stage.label);
       previous = stage.frame;
+      fromLabel = stage.label;
     }
-    const check = { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target };
+    const check = { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target,
+      ...(a.followThrough && { followThroughIntervals }) };
     if (!a.progress) return check;
     if (a.progress.at(-1)!.frame !== first) throw Error(label + ' 的 progress 末帧须与实测首帧一致。');
     const progressIntervals = [];
@@ -250,7 +270,8 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
       if (n < lastEnd) frames.push({ frame: n, purpose: id + ' · 待核首次换图' });
     }
   }
-  const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0) && audio.every(c => c.matched);
+  const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0 &&
+    !c.followThroughIntervals?.some(i => i.deltaFrames !== undefined && i.deltaFrames !== 0)) && audio.every(c => c.matched);
   return { fps, timingMatched, visualReview: 'required', checks, frames, heldCuts: holds, cutConflicts,
     ...(sound && {
       foleyChecks: audio,
@@ -269,6 +290,8 @@ id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char
 渐变动作可加 progress[{frame,label}]，按全片帧号递增记录起点、中间状态和结果。末帧须与实测首帧一致。
 报告列出相邻阶段的帧差和秒数，并请求抽取各阶段和中点。动作是否连贯仍须看成片。
 followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围依次取时间线或画面清单的 frames、音效表的 duration（秒）、最后一段末界。
+followThroughIntervals 列出实测间隔。后续拍可用 expectedFrames 指定与上一拍的计划帧差。
+短动作在后一拍填 reviewAllFrames:true，可连续抽取上一拍前一帧至本拍后一帧。超出全片的部分自动截去。
 动作及后续落点可分别加 foley:[{"id":"F1"}]。--sound-plan 读取 fps 和 events 中 track 为 effects 的实测 first（全片秒）。
 unboundFoley 列出未绑定的拟音，缺实测起声时 first 为 null。未绑定项不影响 timingMatched 和退出码。
 脚本只查绑定范围和时序。即使清单为空，也要另记逐项听审情况。
@@ -278,7 +301,7 @@ foleyChecks[].stop 给出切点帧号和收声差值 deltaMs（负数为早）�
 --layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
 段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
 仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在配音段内，只有 visualId 的实测首帧可跨段。
-输出可直接交给 extract-review-frames.ts。deltaFrames 负数为早，正数为晚。差异返回 2，输入错误返回 1。`;
+输出可直接交给 extract-review-frames.ts。checks[].deltaFrames 为实测首帧减目标帧，followThroughIntervals[].deltaFrames 为实测间隔减计划帧差。差异返回 2，输入错误返回 1。`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {

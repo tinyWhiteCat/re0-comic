@@ -264,7 +264,23 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 ]
 ```
 
+**段首与回切** [第 64 节第 35 镜](../../../../docs/productions/chapter070/section64/retrospective.md#成片-v3-朝向和传剑)先见獠牙，喊「赫莱茵」才回场内。用 `art` 查传剑两人首次入画，只查 `returnFrom` 会漏掉旧版段首提前露出的 44 帧。若多个图号都画了传剑两人，逐幅看后用实测 `firstFrame`。
+
 **同词多次落点** `followThrough` 只填同一触发词下首现后的实测落点，帧号严格递增，可跨段。脚本补抽落点前后帧和相邻落点中点。触墙、瓦崩和巨臂反折各有触发词，分行绑定拟音。局部或跨段检查填全片 `frames`。缺省时依次取画面清单总帧数、音效表全长 `duration`（秒）、最后一段结束帧。
+
+**抛接与短动作** 第 35 镜按「扔」字起音对齐挥臂，接触剑柄当帧握紧。下例仅适用于这次 24 fps 传剑。已绑定 `foley`，运行时加 `--sound-plan`，提供含 F35-01 和 F35-02 的实测音效表。
+
+`抛接动作.json`
+
+```json
+[{"id":"35","token":"扔","result":"持剑挥臂","firstFrame":8861,"basis":"手臂向前挥，手指仍扣住剑柄",
+  "foley":[{"id":"F35-01"}],
+  "followThrough":[{"frame":8866,"label":"松手","expectedFrames":5},
+                   {"frame":8873,"label":"握紧","expectedFrames":7,"reviewAllFrames":true,"foley":[{"id":"F35-02"}]}]}]
+```
+
+- `checks[].followThroughIntervals` 列实测帧差和秒数。`expectedFrames` 填本拍与上一拍的计划帧差，第一段从实测首现算。未定节奏就省略，按原速判断快慢。
+- `reviewAllFrames:true` 将上一拍前一帧到本拍后一帧的连续区间加入 `frames`，两端按全片边界截取。上例把 `[8865,8875)` 交给[成片抽帧](#成片抽帧)，从仍握剑看到接稳后。只给短暂换握、遮挡等需要逐帧看的段落启用。动作朝向、穿掌和速度感仍需看成片。
 
 **逐声对时** 混音后将关键起声的事件编号绑到相应动作帧，记录分轨起声的测量方法。`first` 填实测有效起声的全片秒数，不能用排程、文件起点或峰值代填。有意错开时在该声的绑定里另填 `offsetMs` 和 `basis`，如提前 120 毫秒的气流声用 `-120`。同一口气跨镜只绑一次起声，另有远景声层才单列。
 
@@ -321,11 +337,17 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json
 npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检查.json
 ```
 
-动作报告带输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。`deltaFrames` 为实测帧减目标帧，负数表示提前，正数表示延后。`foleyChecks[].deltaMs` 为有效起声相对实测动作帧及预设偏移的毫秒差。画面相差至少一帧、拟音起声偏差超过半帧、指定收声不符或切点冲突时保留报告并返回 2，输入错误返回 1。
+动作报告记录输入文件的 SHA-256。目标帧取计划时刻或其后最先开始显示的帧。
+
+- `checks[].deltaFrames` 是实测首帧减目标帧。负数表示提前，正数表示延后。
+- `checks[].followThroughIntervals[].deltaFrames` 是实测间隔减 `expectedFrames`。负数表示用时短，正数表示用时长。未填计划帧差时不输出此项。
+- `foleyChecks[].deltaMs` 是有效起声相对实测动作帧及预设偏移的毫秒差。
+
+首帧或动作间隔偏离计划、拟音起声偏差超过半帧、指定收声不符或切点冲突时，报告标明 `timingMatched=false`，退出码为 2。输入错误返回 1。
 
 `heldCuts` 标出段首沿用上一段末图的相邻段。`startFrame` 是段首，`firstChangeFrame` 是首次换图帧。后者为 `null` 时整段同图，另查分层、变焦与裁切。`listed` 只表示同镜号有动作首帧落在换图帧。漏列的换图补抽前后帧，有时序要求的切点补入动作表。若 `cuts[].frame` 与 `at` 不符，以 `at` 计算，差异记入 `cutConflicts`。
 
-`timingMatched` 只核已列动作、绑定的拟音及切点冲突。传入 `--sound-plan` 后，`unboundFoley` 按音效表顺序列出未绑定到动作或后续落点的 `effects` 事件。每项保留 `id` 和实测起声 `first`（全片秒），缺实测时为 `null`。局部抽查可用整片音效表，未绑定项不影响时序结果和退出码。
+传入 `--sound-plan` 后，`unboundFoley` 按音效表顺序列出未绑定到动作或后续落点的 `effects` 事件。每项保留 `id` 和实测起声 `first`（全片秒），缺实测时为 `null`。局部抽查可用整片音效表，未绑定项不影响时序结果和退出码。
 
 `unboundFoley` 为空只说明表内拟音都已绑定。完全没有绑定时，`--sound-plan` 报输入错误。逐声复听和范围记录见[混音验收](quality-checklist.md#音效选材与混音)。
 

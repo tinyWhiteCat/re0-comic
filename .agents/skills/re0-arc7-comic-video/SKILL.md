@@ -7,7 +7,7 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 遵守[项目约定](../../../AGENTS.md)，中文用 [humanizer-zh](../humanizer-zh/SKILL.md) 润色。用户本轮要求优先，未指定项按[默认规格](references/production-defaults.md)。历史特例只适用于原确认范围。
 
-指定 OpenAI 时按[项目调用规则](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连官方 API，失败只[排查原接口](references/execution.md#外部模型与成片来源)。OpenRouter 仅用于用户明确指定的任务。
+指定 OpenAI 时按[项目调用规则](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连官方 API，失败只[排查原接口](references/execution.md#外部模型与成片来源)。OpenRouter 仅用于用户明确指定的任务。其他服务按所选档案走原线路。
 
 ## 从哪一步开始
 
@@ -32,11 +32,11 @@ npx tsx "$tools/read-stage.ts" plan
 | 阶段 | 交接要点 |
 | --- | --- |
 | `plan` | 核同一故事线的前节采用图与[设定集](../../../data/source-webp/chapter07/settings/README.md)，定[场景](references/execution.md#场景设计)与角色高光，按场次和轮次核[逐镜状态](references/source-fidelity.md#共享素材与逐镜状态)。批量绘制前[试裁单幅样图](references/production-lessons.md#单幅试裁)。 |
-| `storyboard` | [遮图读台词、静音看反应](references/quality-checklist.md#分镜)，核[全节造型](references/production-lessons.md#按角色核出场图)。[全稿原图验收](references/production-lessons.md#分镜原图验收)通过后经 Wormhole 送审，初审交完整稿。 |
+| `storyboard` | [遮图读台词、静音看反应](references/quality-checklist.md#分镜)，核[全节造型](references/production-lessons.md#按角色核出场图)。改词或换图后[比对沿用内容](references/source-fidelity.md#结构检查工具)。[全稿原图验收](references/production-lessons.md#分镜原图验收)通过后经 Wormhole 送审，初审交完整稿。 |
 | `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕与[动作表](references/production-pipeline.md#动作首帧与长镜头)。等长补录核时码用 `--risk retakes`。 |
-| `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实测接触帧对拟音。 |
+| `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实际发声动作对拟音，分轨听对白停顿和切镜余响。 |
 | `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，对导出 MP4 做[终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)，记录实看、听审和复验范围。 |
-| `covers` | 分镜获批、用户定题后，可并行制作[双比例封面和发布文案](references/quality-checklist.md#封面与简介)。[特殊题字](references/reading-guide.md#按问题打开专项)加 `--risk cover`。 |
+| `covers` | 按[素材范围](references/production-defaults.md#当前默认规格)定交付项。分镜获批、用户定题后可并行制作[封面和文案](references/quality-checklist.md#封面与简介)。[特殊题字](references/reading-guide.md#按问题打开专项)加 `--risk cover`。 |
 | `package` → `delivery` | 制作或更新整包时，成片和封面验收后再[打包](references/delivery-and-publishing.md#打包)。 |
 | `delivery` 单独交付 | 已备妥的送审稿、单件或指定版重传，按[交付范围](references/delivery-and-publishing.md#交付范围与取件)核版本和回执，跳过整包流程。 |
 

@@ -153,7 +153,7 @@ test('section 63 checks the current loop, consecutive contacts, hand orientation
   assert.match(board.text, /多臂角色逐对核姿势/);
   assert.match(board.text, /支撑脚.*落地.*再次发力/);
   assert.match(board.text, /主画、裁格和补画.*最大裁切.*指尖/);
-  assert.match(board.text, /柄尾、护手、剑尖/);
+  assert.match(board.text, /剑尖、护手中心和柄尾同轴/);
   const action = await buildRole('boards', { risks: ['action'] });
   assert.match(action.text, /扫踝、落地、收膝.*承重/);
   assert.match((await buildRole('boards')).text, /批量绘制前.*最紧取景/);
@@ -290,6 +290,77 @@ test('crop estimates, frame requests and dialogue repairs stay in their own scop
   assert.match(timing.text, /只改画面铺垫.*台词、时序与接触帧未变.*保留原接触声.*补词或改时序.*声音与时序返修/);
 });
 
+test('64 checks representative panels before batch drawing and carries the checks into art review', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /批量绘制前.*本节.*试画.*同一幅可兼查多项/);
+  assert.match(plan.text, /接续同一动作.*转场或换装只沿用仍有效的状态/);
+  assert.match(plan.text, /按剧情时点核年龄、衣装和伤势.*近景母图.*正脸、侧脸/);
+  assert.match(plan.text, /席位相对门的位置.*旗纹/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /抬担架.*握点.*步向/);
+  assert.match(boards.text, /同景深道具校比例.*护手中心和柄尾同轴/);
+  assert.match(boards.text, /试画.*全稿.*单幅 PNG.*priorityReview.*最大裁切.*送审前.*PDF/);
+  const artist = await buildRole('boards', { risks: ['image-quality'] });
+  assert.doesNotMatch(plan.text + artist.text, /各试一幅|按年龄区分回忆/);
+  assert.match(artist.text, /priorityReview.*720 像素.*2 倍.*shotCounts/);
+  const hands = await buildRole('hands-props', { risks: ['hands'] });
+  assert.match(hands.text, /虎口扣柄.*掌心与剑刃/);
+});
+
+test('64 separates throwing beats and checks the whole reply and the first frame of the recollection', async () => {
+  for (const text of [(await buildContext('alignment')).text, (await buildRole('timing')).text]) {
+    assert.match(text, /挥臂、松手.*接触或落地.*接稳较晚时另记.*expectedFrames.*reviewAllFrames/);
+    assert.equal(text.match(/\bfollowThrough\b/g)?.length, 1);
+    assert.doesNotMatch(text, /离手算到接稳|拟音对准接触或分离帧/);
+  }
+  const visuals = await buildContext('visuals', { after: ['alignment'] });
+  const still = section(visuals.text, '固定机位检查动作');
+  assert.match(still, /握实剑柄.*逐帧.*穿掌.*落地再拾.*凌空接住/);
+  assert.doesNotMatch(still, /原速带声|连听到喊话结束/);
+  assert.match(section(visuals.text, '恢复运镜、字幕和实音后连播'), /收势.*最后一句.*说话对象/);
+  assert.match(still, /同景深.*别提前露脸/);
+  assert.match(visuals.text, /角根.*角尖.*下镜借用/);
+  assert.match((await buildContext('render')).text, /followThroughIntervals/);
+  const review = await buildContext('review', { after: ['render'] });
+  assert.match(review.text, /握柄.*原速.*最后一句.*视线/);
+  assert.match(review.text, /段首和回切.*抢先露出/);
+});
+
+test('64 keeps full publishing materials distinct from a covers-only task across stage handoffs', async () => {
+  const covers = await buildContext('covers');
+  const release = await buildRole('release');
+  const scope = (text: string) => text.split('\n').filter(line => line.startsWith('| 素材范围 |'));
+  const [rule] = scope(covers.text);
+  assert.match(rule, /封面素材.*发布素材.*完整发布包.*只要视频.*当轮.*只要封面图.*外发授权/);
+  assert.deepEqual(rule.match(/[^\s`]+\.(?:png|txt|pdf)/g),
+    ['封面_4x3.png', '封面_16x9.png', '发布文案.txt', '最终分镜稿.pdf']);
+  for (const context of [covers, release, await buildContext('package'), await buildContext('delivery'),
+    await buildContext('delivery', { channel: 'gmail' }), await buildContext('delivery', { channel: 'wormhole' })]) {
+    assert.deepEqual(scope(context.text), [rule]);
+  }
+  assert.match(covers.text, /需要整包时.*验收后进入 `package`/);
+  assert.match(covers.text, /扩图后.*角根.*角尖.*分叉/);
+  const packet = await buildContext('package', { after: ['covers'] });
+  assert.deepEqual(scope(packet.text), []);
+  assert.match(packet.text, /--preflight-dir.*preflightComplete[\s\S]*--strict-bilibili/);
+  assert.match(release.text, /单发只核授权范围.*--preflight-dir.*--expected-dir/);
+  const mail = await buildContext('delivery', { after: ['package'], channel: 'gmail' });
+  assert.deepEqual(scope(mail.text), []);
+  assert.match(mail.text, /只获单项授权.*应交清单和实际附件.*分记回执/);
+  assert.match(mail.text, /发送前核发件账户.*已指定地址.*先核实当前邮箱属于用户.*无法核实时只补问收件地址/);
+  assert.doesNotMatch(mail.text, /发后核实际账户/);
+  assert.match(mail.text, /--strict-bilibili --expected-sha256/);
+});
+
+test('voice repair checks the retry budget before recording and distinguishes plan and cache checks', async () => {
+  const voice = await buildContext('voice', { repair: true });
+  assert.match(voice.text, /无安全接点.*核余量.*补录/);
+  assert.match(voice.text, /实质读音疑点.*unresolvedIssues.*暂不冻结/);
+  for (const context of [voice, await buildRole('sound')]) {
+    assert.match(context.text, /冰糖加 `--check-body`.*缓存.*身份.*音频.*内容证据/);
+  }
+});
+
 test('voice context requires an episode-specific choice without unrelated graphics or material mail', async () => {
   const r = await buildContext('voice');
   assert.match(r.text, /正式配音前须有用户在本期的明确选择/);
@@ -386,6 +457,7 @@ test('audition instructions are available before asking for voice or sound feedb
   for (const stage of ['voice', 'sound', 'delivery']) {
     const r = await buildContext(stage);
     assert.match(r.text, /先提供真实可访问的试听入口/, stage);
+    assert.match(r.text, /可用档案样音.*制作对比短样时.*相同文字和配乐/, stage);
     assert.match(r.text, /排除旧目标音效/, stage);
     if (stage !== 'delivery') assert.doesNotMatch(r.text, /^## 仅素材邮件/m, stage);
   }
@@ -629,7 +701,9 @@ test('focused hand guidance reuses the action subsection once, independent of ri
 test('the action lesson combines character poses with effects and keeps both risk lookups independent', async () => {
   const combined = await buildLesson('action');
   const selected = await buildContext('visuals', { risks: ['action', 'effects'] });
-  assert.deepEqual(combined.sections, selected.sections.filter(item => item.file === 'production-lessons.md'));
+  const topics = (result: typeof combined) => result.sections.filter(item => item.file === 'production-lessons.md');
+  assert.deepEqual(topics(combined), topics(selected));
+  assert.match(combined.text, /动作间隔.*followThrough/);
   assert.match(combined.text, /^### 手势与持物画法$/m);
   assert.match(combined.text, /同机位的人物反应/);
   assert.match(combined.text, /落脚与连续接触/);
@@ -1091,7 +1165,9 @@ test('56-A staging, silhouette and effects checks reach their own stages and spe
 
 test('56-A links measured effects to the action table and retains listening checks across incremental stages', async () => {
   assert.match((await buildContext('voice')).text, /笑声.*逐字念.*中英字幕/);
-  assert.match((await buildContext('alignment')).text, /铺垫切入.*实际落地.*followThrough/);
+  const alignment = await buildContext('alignment');
+  assert.match(alignment.text, /铺垫切入.*实际落地/);
+  assert.match(alignment.text, /同一触发词.*落点.*followThrough/);
   const sound = await buildContext('sound', { after: ['voice'] });
   assert.match(sound.text, /--list-reuse.*沙沙声.*一口气/);
   assert.match(sound.text, /--sound-plan.*实测起声.*first/);
@@ -1100,7 +1176,10 @@ test('56-A links measured effects to the action table and retains listening chec
   const review = await buildContext('review', { after: ['render'] });
   assert.match(review.text, /逐次核落点.*每次起声/);
   assert.match(review.text, /脚本测量、模型抽查和人工听看范围/);
-  assert.match((await buildRole('timing')).text, /followThrough.*foley/);
+  const timing = await buildRole('timing');
+  assert.match(timing.text, /动作表.*混音岗.*foley/);
+  assert.equal(timing.text.split('\n').find(line => line.startsWith('| 动作间隔 |')),
+    alignment.text.split('\n').find(line => line.startsWith('| 动作间隔 |')));
   assert.match((await buildRole('sound')).text, /--list-reuse.*--sound-plan/);
 });
 
@@ -1112,7 +1191,10 @@ test('57-A checks reach the people drawing, timing and reviewing the scene after
   assert.match(boards.text, /近景交代眼神.*全景交代支点和接触/);
   assert.match((await buildRole('boards')).text, /肩扛.*托点.*髋膝/);
   assert.match((await buildRole('boards', { risks: ['body'] })).text, /双靴都在画内.*腹部.*支撑腿/);
-  assert.match((await buildContext('alignment')).text, /同框两人.*分行.*无声/);
+  for (const result of [await buildContext('alignment'), await buildRole('timing')]) {
+    assert.match(result.text, /同框两人先后反应.*拉远后才见来物.*无声/);
+    assert.equal(result.text.match(/按触发词分行/g)?.length, 1);
+  }
   assert.match((await buildRole('timing')).text, /无声.*heldCuts/);
   const visuals = await buildContext('visuals', { after: ['alignment', 'storyboard'] });
   assert.match(visuals.text, /heldCuts.*首次换图/);
@@ -1253,7 +1335,9 @@ test('59-A keeps actual audio, publication rights and mail-variant checks at the
   assert.match((await buildContext('covers')).text, /256 px.*分隔线.*手指/);
   const pack = await buildContext('package', { after: ['covers'] });
   assert.match(pack.text, /heldCuts.*firstChangeFrame.*跨镜字幕/);
-  assert.match(pack.text, /扉页.*约定.*公开投稿和商用/);
+  assert.match(pack.text, /扉页.*约定/);
+  assert.match(pack.text, /混音署名.*公开投稿与商用.*缺依据标待核/);
+  assert.equal(pack.text.match(/改动页和下一页/g)?.length, 1);
   const mail = await buildContext('delivery', { channel: 'gmail', after: ['package'] });
   assert.match(mail.text, /邮件版.*目录跳转/);
   assert.match(mail.text, /接口超时或报错.*已发送.*收件箱.*SHA-256/);
@@ -1288,7 +1372,10 @@ test('reusing a selected image, packaging new covers and retransmitting an old Z
 });
 
 test('timing guidance distinguishes independent triggers from later landings under one trigger', async () => {
-  for (const result of [await buildContext('alignment'), await buildRole('timing'), await buildLesson('action')]) {
+  const options = { risks: ['action'] };
+  for (const result of [await buildContext('alignment', options), await buildRole('timing', options), await buildLesson('action')]) {
+    assert.equal(result.text.match(/\bfollowThrough\b/g)?.length, 1);
+    assert.match(result.text, /独立动作按触发词分行/);
     assert.match(result.text, /同一触发词.*落点.*followThrough/);
     assert.doesNotMatch(result.text, /每次接触记一行|拟音对准到位帧/);
   }
@@ -1352,7 +1439,8 @@ test('58-B checks occlusion by viewpoint and the return cut before a change of g
   assert.match(board.text, /compareVisible/);
   assert.match(board.text, /衣褶.*指节.*拇指/);
   const hands = await buildRole('hands-props', { risks: ['action'] });
-  assert.match(hands.text, /掌心朝向、可见指节、遮挡物.*旧接触末帧和新接触首帧/);
+  assert.match(hands.text, /跨镜.*掌心朝向、可见指节、遮挡物.*衣褶受力点/);
+  assert.match(hands.text, /合成.*试渲后.*旧接触末帧和新接触首帧/);
   assert.match(hands.text, /只在该角度.*拇指.*重新判断/);
   assert.match(hands.text, /两侧肩膀.*两侧拇指/);
   const review = await buildContext('review', { after: ['render'] });

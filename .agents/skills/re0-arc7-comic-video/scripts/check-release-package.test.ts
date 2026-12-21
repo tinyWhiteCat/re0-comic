@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { checkReleasePackage } from './check-release-package.js';
+import { checkReleasePackage, preflightReleaseDirectory } from './check-release-package.js';
 
 const cli = fileURLToPath(new URL('./check-release-package.ts', import.meta.url));
 const files = ['封面_4x3.png', '封面_16x9.png', '发布文案.txt', '最终分镜稿.pdf'];
@@ -47,6 +47,65 @@ function setup() {
   return { archive, dir, write, zip };
 }
 
+test('preflight counts only the four required files and does not claim ZIP validation or approval', async () => {
+  const f = setup();
+  f.write('内部记录.txt', draftContent);
+  f.write(files[3], '尚未导出 PDF');
+  const result = runCli('--preflight-dir', f.dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.doesNotMatch(result.stdout, /内部记录|私密测试文案|尚未导出/);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.preflightComplete, true);
+  assert.deepEqual(report.entries, files);
+  assert.match(report.scope, /仍需正式验包并核实外发授权/);
+  assert.equal('passed' in report, false);
+  await assert.rejects(checkReleasePackage(f.zip()), /PDF 文件头/);
+});
+
+test('preflight names both missing files in a covers-only directory without listing private extras', () => {
+  const f = setup();
+  for (const name of files.slice(2)) rmSync(path.join(f.dir, name));
+  f.write('内部记录.txt', draftContent);
+  const result = runCli('--preflight-dir', f.dir);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /缺少.*发布文案\.txt、最终分镜稿\.pdf/);
+  assert.doesNotMatch(result.stderr, /封面|内部记录|私密测试文案/);
+});
+
+test('preflight reports absent, empty, directory and symlink entries together', () => {
+  const f = setup();
+  f.write(files[0], '');
+  for (const name of files.slice(1)) rmSync(path.join(f.dir, name));
+  mkdirSync(path.join(f.dir, files[2]));
+  f.write('内部记录.txt', draftContent);
+  symlinkSync('内部记录.txt', path.join(f.dir, files[3]));
+  const result = runCli('--preflight-dir', f.dir);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /缺少.*封面_16x9\.png/);
+  assert.match(result.stderr, /封面_4x3\.png、发布文案\.txt、最终分镜稿\.pdf.*非空普通文件.*符号链接/);
+  assert.doesNotMatch(result.stderr, /内部记录|私密测试文案/);
+});
+
+test('preflight requires a single directory and rejects all ZIP arguments', async () => {
+  const f = setup();
+  const archive = f.zip();
+  const flag = '--preflight-dir';
+  for (const dir of ['', '  ', archive, path.join(f.dir, 'missing')]) {
+    await assert.rejects(preflightReleaseDirectory(dir), /--preflight-dir/);
+  }
+  for (const args of [[archive], ['--strict-bilibili'], ['--expected-dir', f.dir],
+    ['--expected-sha256', digest(archive).sha256], [flag, f.dir]]) {
+    const result = runCli(flag, f.dir, ...args);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /--preflight-dir.*(单独使用|只能指定一次)/);
+  }
+  assert.equal(runCli(flag).status, 1);
+});
+
 test('checks the four release files and prints the check scope without exposing copy', async () => {
   const f = setup();
   const archive = f.zip([files[3], files[2], files[0], files[1]]);
@@ -66,7 +125,17 @@ test('rejects a covers-only ZIP even when its SHA-256 matches', async () => {
   const f = setup();
   const archive = f.zip(files.slice(0, 2));
   await assert.rejects(checkReleasePackage(archive, { expectedSha256: digest(archive).sha256 }),
-    /必须各有一份.*发布文案\.txt.*最终分镜稿\.pdf/);
+    /必须各有一份.*缺少 发布文案\.txt、最终分镜稿\.pdf/);
+});
+
+test('ZIP reports missing and extra entries together without naming unrelated files', () => {
+  const f = setup();
+  f.write('内部记录.txt', draftContent);
+  const result = runCli(f.zip([...files.slice(0, 3), '内部记录.txt']));
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /缺少 最终分镜稿\.pdf。请移除其他条目/);
+  assert.doesNotMatch(result.stderr, /内部记录|私密测试文案/);
 });
 
 test('rejects a different valid ZIP with the same name and size before sending', async () => {

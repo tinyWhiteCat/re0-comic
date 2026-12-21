@@ -66,7 +66,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 
 ### 单幅试裁
 
-按[出图前规格](production-defaults.md#当前默认规格)选样。有样图清单时用 `--storyboard --preflight`，缺 `maxZoom` 就补实值。尚无清单时用下方 `--sample` 逐幅检查，须显式填 `--zoom`，固定全幅填 1。两种方式都用增强前的独立 PNG，拼图先去掉留白、分隔和裁边。
+按[出图前规格](production-defaults.md#当前默认规格)选样。重要近景和大幅推近优先单画。有样图清单时，`shots` 只列已出图项，用 `--storyboard --preflight`，缺 `maxZoom` 就补实值。尚无清单时用下方 `--sample` 逐幅检查，须显式填 `--zoom`，固定全幅填 1。两种方式都用增强前的独立 PNG，拼图先去掉留白、分隔和裁边。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sample 试裁单幅.png 1920x1080 --zoom 1.08
@@ -84,11 +84,16 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sto
 
 - `shots` 和 `additionalFrames` 逐幅填唯一 `id`、`art`、`artSha256`，后两项也可用 `image`、`imageSha256`。路径相对分镜 JSON，指向增强前的单幅 PNG。采用图经增强时按同镜号另列原图路径和哈希，保留冻结稿。未增强可用同一份分镜。新补画放进 `additionalFrames`，旧稿的 `landing` 已单独计入，勿重复登记。
 - 保留原始生成文件。拼图记 `sourceArt` 和 `sourceCrop: [左,上,宽,高]`，单幅原生尺寸记 `nativeSize: [宽,高]`。脚本按 PNG、已填的原生尺寸和裁格逐边取最小值。人工核来源，插值和超分后的尺寸不能当原生尺寸。
-- 逐幅填 `maxZoom`，不推近填 1。共用上限可用 `--zoom` 补未填项。两者都缺时只估算满幅，不能送审。`nativeCrop` 是估算裁区，`needsUpscale` 按放大倍数 `nativeScale` 降序列出需放大才能覆盖输出尺寸的镜号。
-- `--preflight` 仅在终端补充提示，报告与退出码不变。`fullFrameOnly` 列缺推近倍数的图，`scaleAtLeast2x` 列放大至少 2 倍的图。两表为空也要核原生像素，按最紧取景看眼睑、手指和剑刃，记实看依据。
-- `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 的镜号、有效尺寸 `source` 和所需尺寸 `required` 逐项处理。优先独立重画。仅推近过大时可在保持演出的前提下减小幅度。复检 `resolution.passed` 为真且原图与 PDF 实看通过后才能送审。
+- 逐幅填 `maxZoom`（至少 1），不推近填 1。`--zoom` 只补未填项。两者都缺时 `zoomSource` 为 `fullFrame`，只估算满幅，不能送审。`nativeCrop` 是等比铺满后的估算裁区，`target` 是覆盖本期输出所需的原图尺寸。`needsUpscale` 按放大倍数 `nativeScale` 降序列出需放大的镜号。
+- **先查哪几幅** `priorityReview` 按放大倍数降序列出最紧取景下有效裁区高度不足 720 像素或横向至少放大 2 倍的镜号。逐幅看 `scenes[].risks`，汇总看 `shotCounts`，各项可能重叠。清单为空也可能未达送审标准。
+- `--preflight` 只在终端补充提示，报告与退出码不变。`fullFrameOnly` 列缺推近倍数的图，`scaleAtLeast2x` 列放大至少 2 倍的图。按最紧取景看眼睑、手指和剑刃，记实看依据。
+- **送审判定** `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 的镜号、有效尺寸 `source` 和所需尺寸 `required` 逐项补倍数或独立重画。仅推近过大时可在保持演出的前提下减小幅度。复检 `resolution.passed` 为真且原图与 PDF 实看通过后才能送审。
+
+[第 64 节](../../../../docs/productions/chapter070/section64/retrospective.md#分镜清晰度)初稿有 54 幅低分辨率裁图。遇到同类问题，先试画单幅，按最紧取景复看后再批量出图。
 
 [第 65 节](../../../../docs/productions/chapter070/section65/retrospective.md#原画清晰度)第 45 镜重画后放大倍率从约 3.5 倍降至 1.24 倍，仍未达到现行原生像素要求。
+
+**旧稿示例** [第 59-A 节](../../../../docs/productions/chapter070/section59-A/retrospective.md#从分镜稿到成片)的 54B 开头沿用 54A。816 × 459 的原图推近到 4/3 倍，约剩 612 × 344。增强到 2560×1440 后裁区虽能覆盖 1080p，细线仍含推断成分，原图按现行标准仍不合格。
 
 ### 成片取景核查
 
@@ -126,7 +131,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 ## 连续动作与人物轮廓
 
-分镜按估时画关键姿势、标触发词。采用音冻结后定帧号。独立动作各记触发词，同一触发词下的后续落点归入[共用动作表](production-pipeline.md#动作首帧与长镜头)的 `followThrough`，标清每次接触点、受力者和已停稳的部分。
+分镜按估时画关键姿势，标出触发词。采用音冻结后，在[共用动作表](production-pipeline.md#动作首帧与长镜头)里定帧号，逐拍标清接触点、受力者和已经停稳的部位。
 
 **由远及近** 同一主体沿原轨迹接近，渐显轮廓和细节。极远处细线闪烁时按投影大小柔化。多个主体按远近错开。遮字幕原速跟住一点，再听旁白，核点名时看得清哪些细节。[第 54-B 节飞龙](../../../../docs/productions/chapter070/section54-B/retrospective.md#黑点逐渐显出龙形) · [阶段抽帧](production-pipeline.md#动作首帧与长镜头)
 
@@ -151,6 +156,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 **扫腿接踢击** 先定第二次接触时头和支撑脚的位置，再倒推前一镜往哪边摔。连看扫踝、落地、收膝和再踢，按地标核哪条腿承重。前扑接仰躺要交代翻身，或重画前一镜的倒向。
 
+**跌落和局部特写** 沿髋、膝、踝追到脚趾，沿肩、肘、腕追到指尖。落地后并排看前臂、肩和胸口的支点。只抬眼时保持肩肘位置，叠上最长的字幕查表情。[第 64 节第 47、48 镜](../../../../docs/productions/chapter070/section64/retrospective.md#第-48-镜的俯卧姿势)用侧面交代支点。[坦萨踩剑](../../../../docs/productions/chapter070/section64/retrospective.md#成片-v3-坦萨踩剑)时，对照邻镜大剑的护手定比例，按她的年龄画出小腿和脚。
+
 **跳跃** 关烟尘和震动，看脚尖蹬离、收膝、落地和缓冲。对齐躯干比肩、臂、膝，先补缺失的转肩、收腿或探脚姿势，再调速度。特写接全身核承重腿、脚尖和重心。参考[第 55-A 节后跃](../../../../docs/productions/chapter070/section55-A/retrospective.md#第三版的后跃与腾空)。收腿过早会漏掉蹬地，双膝过宽像跨步。原有反应镜要保留。
 
 **扑空** 连看双方轮廓最接近的一帧和前后画格，确认始终有间隙。加粗手指或加厚阴影后重查。[第 58-A 节跳跃](../../../../docs/productions/chapter070/section58-A/retrospective.md#按时间回看动作与特效)
@@ -163,15 +170,17 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 ### 手势与持物画法
 
-按角色自身左右，从同侧肩、肘、腕追到虎口和握点。并排看全身与前后近景，复用原帧也要查。握弓看手指能否包住弓把，[背刀](confirmed-cases.md#刀鞭与佩戴状态)看肩带与遮挡。[遮眼](confirmed-cases.md#身体受限与整体比例)时分清掌心悬在眉眼上方还是贴脸。有拟音时对照实际接触帧核起声。
+按角色自身左右，从同侧肩、肘、腕追到虎口和握点。并排看全身与前后近景，复用原帧也要查。握弓看手指能否包住弓把，[背刀](confirmed-cases.md#刀鞭与佩戴状态)看肩带与遮挡。[遮眼](confirmed-cases.md#身体受限与整体比例)时分清掌心悬在眉眼上方还是贴脸。有拟音时对照实际发声动作核起声。
 
-**保持手势** 即使只有同伴起跑，也把保持手势的各幅画并排。沿袖口找拇指根，按透视核掌纹、指腹或手背和指甲。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)塞西的左手在 39a 和 39 两幅都画反了。
+**保持手势** 同伴起跑时，并排比未动的手。沿袖口查拇指根，按透视核掌纹、指腹、手背和指甲。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)塞西左手在 39a 和 39 都画反了。
 
-**双手握剑** 先定哪只手靠护手、哪只靠柄尾。按机位核虎口、拇指遮挡和两手的掌心朝向。借柄尾、护手中心和剑尖三点检查直剑是否画弯。
+**固定握点** 窗栏或栅格从同一端编号，数两手之间空了几根。换机位核两手握哪根、头在哪一格、下巴搭在哪儿，再看最紧取景是否切腕。[第 61 节第 28 镜](../../../../docs/productions/chapter070/section61/retrospective.md#双手与窗栏)初改后手臂自然了，却握错栏杆。
 
-**固定握点** 窗栏或栅格先按同一端编号，数两手之间空着几根。换机位后核每只手握哪根、头从哪一格探出、下巴搭在哪里，再看最紧取景会不会切腕。[同节第 28 镜](../../../../docs/productions/chapter070/section61/retrospective.md#双手与窗栏)首次调整后手臂自然了，握点却挪到了别的栏杆。
+**双手握剑** 先定哪只手靠护手、哪只靠柄尾。按机位核虎口扣柄、指节绕柄、拇指遮挡、掌心朝向及掌心与剑刃的间隙。直剑核剑尖、护手中心和柄尾同轴，再看宽面和下缘。分清握、托与肩扛的支点。[第 64 节握剑和托剑](../../../../docs/productions/chapter070/section64/retrospective.md#握剑和托剑)
 
-**抬手与挥手** 拍肩先看手悬空时的完整轮廓，再看落手后哪些指节被挡住。[第 59-B 节](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)玛德琳举项链时，漏画的是起手前的垂袖。米迪娅姆背身时肘在身后，只宜小幅挥手。大幅挥别要让肩胸转向送行的人，按新角度核掌背和拇指，听前后两句定收势。
+**多人抬担架** 侧看两杆是否贯通，沿同一杆核前后握点。比两人肘腕、步向和肩高，查杆端是否悬空、布面是否受重下沉。[担架实例](../../../../docs/productions/chapter070/section64/retrospective.md#抬担架)
+
+**抬手与挥手** 拍肩先看悬空的手，再查落手后指节遮挡。[第 59-B 节](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)玛德琳举项链漏画起手前的垂袖。米迪娅姆背身时肘在身后，宜小幅挥手。大幅挥别要让肩胸转向送行的人，按新角度核掌背和拇指，听前后两句定收势。
 
 **抓衣和换握** 布褶向受力点收拢。沿指尖、指节和长甲看遮挡，未撕裂时手指不能穿布。切回先接上旧抓点。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#为什么抓衣改了四轮)里玛德琳只在该角度揪紧衣领时露出右手拇指，另四指连同指节藏在衣褶后。张手、改握或换机位后重新判断。
 
@@ -184,7 +193,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 | --- | --- |
 | 开扇 | 固定支点，扇叶按展开顺序露出纹理，挂件跟随。到位后留一拍，核桌沿遮挡和下一镜的扇形。[第 32 节开扇](../../../../docs/productions/chapter070/section32/retrospective.md#第12镜开扇) |
 | 递物 | 双手与单件道具各自成层，接触后才换跟随点。掌袖保留实心轮廓，闪动时对照固定背景逐帧核掌形和轨迹。[第 38 节放烟管与递信](../../../../docs/productions/chapter070/section38/retrospective.md#第19镜双手与接信) |
-| 抛接 | 先用全景看松手、飞行方向和接方伸手。接触前留缝，接住后才画握紧。若先落地，画清落点和捡起的顺序。 |
+| 抛接 | 抛剑分画握柄挥臂、松手，全景跟剑柄核方向和落点。按原文画落地再拾或凌空接住。接方伸手时留缝，接住才握紧。试渲后用[动作表](production-pipeline.md#动作首帧与长镜头)量飞行时长。 |
 | 抱接 | 按原文核接手人和顺序。分清递方托住、两人共担重量和接方托稳，叠字幕后仍能看清托点。[第 40 节路伊交接](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作) |
 | 折断 | 平握时核双手高度。遮住道具看手腕、前臂与袖口的发力和回撤，恢复后核两手各持哪半截。[第 45 节折箭](../../../../docs/productions/chapter070/section45/retrospective.md#分镜中的走位持弓与受力)时木粉从断口迸出，下一拍散去。 |
 

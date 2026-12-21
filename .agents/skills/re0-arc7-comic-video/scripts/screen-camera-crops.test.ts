@@ -103,7 +103,10 @@ test('the native floor survives a smaller preview, respects larger output and re
   assert.deepEqual(preview.needsUpscale, []);
   assert.deepEqual(preview.resolution.failures[0].required, [2074, 1167]);
   await save('board.json', { shots: [{ ...shot, sourceCrop: [0, 0, 820, 461], maxZoom: 1 }] });
-  assert.deepEqual((await screenStoryboardCrops(file, '1280x720')).resolution.failures[0].required, [1920, 1080]);
+  const cropped = await screenStoryboardCrops(file, '1280x720');
+  assert.deepEqual(cropped.resolution.failures[0].required, [1920, 1080]);
+  assert.deepEqual(cropped.priorityReview, ['01']);
+  assert.deepEqual(cropped.scenes[0].risks, ['below720']);
 });
 
 test('storyboard screening counts the single panel and distinguishes a planned zoom from an estimate', async context => {
@@ -119,13 +122,17 @@ test('storyboard screening counts the single panel and distinguishes a planned z
   assert.deepEqual(result.needsUpscale, ['54A', '54']);
   assert.deepEqual(result.scaleAtLeast2x, ['54A', '54']);
   assert.deepEqual(result.fullFrameOnly, []);
+  assert.deepEqual(result.priorityReview, ['54A', '54']);
+  assert.deepEqual(result.shotCounts, { total: 2, priorityReview: 2, below720: 2, horizontal2x: 2, horizontal3x: 1 });
   assert.equal(result.visualReview, 'required');
   const [first, second] = result.scenes;
   assert.deepEqual(first.source, [816, 459]);
   assert.deepEqual(first.nativeCrop, [612, 344]);
+  assert.deepEqual(first.risks, ['below720', 'horizontal2x', 'horizontal3x']);
   assert.deepEqual(first.target, [2560, 1440]);
   assert.equal(first.zoomSource, 'maxZoom');
   assert.equal(second.zoomSource, 'scenario');
+  assert.deepEqual(second.risks, ['below720', 'horizontal2x']);
   assert.deepEqual(second.nativeCrop, [653, 367]);
   const full = await screenStoryboardCrops(file, '816x459');
   assert.deepEqual(full.needsUpscale, ['54A']);
@@ -176,6 +183,44 @@ test('preflight adds the tightest shot and missing zoom summary without changing
   assert.equal(ok.stderr, '');
   assert.equal(JSON.parse(ok.stdout).visualReview, 'required');
   assert.equal(storyboardCli(file, '--preflight', '--zoom', '0').status, 1);
+});
+
+test('storyboard review separates small panels from light upscaling using the unrounded crop height', async context => {
+  const { dir, save } = await fixture(context);
+  const art = 'original.png';
+  const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 1728, height: 972 })));
+  const panel = { art, artSha256 };
+  const file = path.join(dir, 'board.json');
+  await save('board.json', { shots: [
+    { ...panel, id: '01', maxZoom: 1.35 }, // Exactly 720, despite floating-point noise.
+    { ...panel, id: '02', maxZoom: 1.350675 }, // Just under 720 before rounding.
+    { ...panel, id: '03', maxZoom: 1.8 }, // Exactly 2x.
+  ] });
+  const result = await screenStoryboardCrops(file, '1920x1080');
+  assert.deepEqual(result.needsUpscale, ['03', '02', '01']);
+  assert.deepEqual(result.priorityReview, ['03', '02']);
+  assert.deepEqual(result.scaleAtLeast2x, ['03']);
+  assert.deepEqual(result.shotCounts, { total: 3, priorityReview: 2, below720: 2, horizontal2x: 1, horizontal3x: 0 });
+  assert.deepEqual(result.scenes[1].nativeCrop, [1279, 720]);
+  assert.deepEqual(result.scenes[1].risks, ['below720']);
+  assert.deepEqual(result.scenes[2].risks, []);
+});
+
+test('a large output can require priority review without a low crop height', async context => {
+  const { dir, save } = await fixture(context);
+  const art = 'original.png';
+  const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 1280, height: 720 })));
+  const file = path.join(dir, 'board.json');
+  await save('board.json', { shots: [{ id: '01', art, artSha256 }] });
+  const uhd = await screenStoryboardCrops(file, '3840x2160');
+  assert.deepEqual(uhd.scenes[0].risks, ['horizontal2x', 'horizontal3x']);
+  assert.deepEqual(uhd.priorityReview, ['01']);
+  const hd = await screenStoryboardCrops(file, '1280x720');
+  assert.deepEqual(hd.priorityReview, []);
+  assert.equal(hd.resolution.passed, false);
+  assert.deepEqual(hd.needsUpscale, []);
+  assert.deepEqual(hd.shotCounts, { total: 1, priorityReview: 0, below720: 0, horizontal2x: 0, horizontal3x: 0 });
+  assert.equal(hd.visualReview, 'required');
 });
 
 test('storyboard screening uses the limiting edge, even when the original is wider than the output', async context => {

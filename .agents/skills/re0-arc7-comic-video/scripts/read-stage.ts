@@ -15,7 +15,7 @@ const deliveryChannels = { wormhole: '上传与核验', gmail: '仅素材邮件'
 // A prior delivery read may have been limited to one channel. Only these rules
 // are guaranteed to have been read in every mode, including a partial handoff.
 const deliveryBase: Route = {
-  defaults: ['交付'],
+  defaults: ['素材范围', '交付'],
   docs: [['delivery-and-publishing.md', ['交付范围与取件']]],
 };
 function deliveryRoute(procedures: string[]): Route {
@@ -52,7 +52,7 @@ export const routes: Record<string, Route> = {
     style: { rows: ['已确认音色', '已确认RE0连读'], sections: [] },
   },
   alignment: {
-    defaults: ['字幕', '读音'],
+    defaults: ['字幕', '读音', '动作间隔'],
     docs: [['quality-checklist.md', ['对齐']]],
   },
   visuals: {
@@ -84,7 +84,7 @@ export const routes: Record<string, Route> = {
     ],
   },
   covers: {
-    defaults: ['封面', '封面节号', 'B站文案'],
+    defaults: ['素材范围', '封面', '封面节号', 'B站文案'],
     docs: [['production-defaults.md', ['B站发布文案']], ['quality-checklist.md', ['封面与简介']]],
     style: { rows: ['封面与标题'], sections: ['封面与标题：人物冲突与悬念'] },
   },
@@ -156,7 +156,7 @@ function riskLesson(...keys: string[]): Route {
 
 const lessons: Record<string, Route> = {
   continuity: riskLesson('continuity'),
-  action: riskLesson('action', 'effects'),
+  action: { ...riskLesson('action', 'effects'), defaults: ['动作间隔'] },
   motion: { defaults: [], docs: [['production-lessons.md', ['运镜与表情']]] },
   'image-quality': riskLesson('image-quality'),
   effects: riskLesson('effects'),
@@ -172,13 +172,13 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   dialogue: { heading: '口播改写', defaults: ['读音', '片头', '字幕'] },
   boards: { heading: '分镜绘制', defaults: ['图稿与故事', '出图前', '审稿', '字幕'] },
   'hands-props': { heading: '手势与持物', defaults: ['图稿与故事', '字幕'] },
-  timing: { heading: '动作与实音', defaults: ['字幕', '读音', '运镜与视频'] },
+  timing: { heading: '动作与实音', defaults: ['字幕', '读音', '运镜与视频', '动作间隔'] },
   motion: { heading: '运镜', defaults: ['运镜与视频', '字幕', '片头', '片尾'] },
   sound: { heading: '配音与混音', defaults: ['声线', '人声处理', '读音', '片头', '配乐音效', '补录'] },
   'cut-review': { heading: '成片复核', defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'] },
   cover: { heading: '封面制作', defaults: ['封面', '封面节号'] },
   'cover-review': { heading: '封面复核', defaults: ['封面', '封面节号'] },
-  release: { heading: '发布素材核对', defaults: ['交付', '封面', '封面节号', 'B站文案'] },
+  release: { heading: '发布素材核对', defaults: [...deliveryBase.defaults, '封面', '封面节号', 'B站文案'] },
 };
 
 export function section(text: string, heading: string, includeSubsections = true) {

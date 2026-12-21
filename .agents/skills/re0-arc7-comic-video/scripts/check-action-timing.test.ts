@@ -33,7 +33,7 @@ test('a full shot showing the result from the start is early even when its cue i
   for (const n of [8317, 8382, 8552, 8685, 8686, 8687]) {
     assert.ok(after.frames.some(f => f.frame === n && f.purpose.includes('双手捂眼')));
   }
-  assert.ok(after.frames.every(f => f.frame >= 8317 && f.frame < 8812));
+  assert.ok(after.frames.every(f => f.frame !== undefined && f.frame >= 8317 && f.frame < 8812));
 });
 
 test('check the earliest disclosure unless an explicit flashback return is planned', () => {
@@ -101,7 +101,7 @@ test('repeated words, manual crop evidence, intended delay and exact frame at no
   const second = { ...drop, occurrence: 2 };
   assert.equal(checkActionTiming(clip, [second]).checks[0].deltaFrames, 1);
   const atStart = checkActionTiming(clip, [{ ...drop, occurrence: 1, charIndex: 0, firstFrame: 0 }]);
-  assert.ok(atStart.frames.every(f => f.frame >= 0));
+  assert.ok(atStart.frames.every(f => f.frame !== undefined && f.frame >= 0));
   assert.ok(checkActionTiming(clip, [{ ...second, offsetMs: 40 }]).timingMatched);
   assert.throws(() => checkActionTiming(clip, [{ ...second, basis: undefined }]), /basis/);
   assert.throws(() => checkActionTiming(clip, [{ ...second, firstFrame: 50 }]), /越出/);
@@ -226,6 +226,75 @@ test('60 checks the measured end of ringing at the visual cut independently of o
   assert.equal(lateOnset.timingMatched, false);
 });
 
+test('64 checks the first appearance of the throwers, even before a correctly timed return from the fangs', () => {
+  const clip = { fps: 24, shots: [{ id: '35', startFrame: 8684, endFrame: 8917,
+    words: [{ char: '赫', t: 368.0243333333333 }] }] };
+  const firstLook = { id: '35', token: '赫', result: '传剑两人首次入画', art: 'arena' };
+  const check = (opening: [number, string][]) => checkActionTiming(clip, [firstLook], {
+    parts: [{ id: '35', startFrame: 8684, frames: 233, cuts: [
+      ...opening.map(([n, art]) => ({ at: n / 24, art })),
+      { at: 8757 / 24, art: 'eyes-closed' }, { at: 8808 / 24, art: 'eyes-open' }, { at: 8833 / 24, art: 'arena' },
+    ] }],
+  });
+  const early = check([[8684, 'arena'], [8728, 'fangs']]);
+  assert.equal(early.timingMatched, false);
+  assert.equal(early.checks[0].deltaFrames, 8684 - 8833);
+  for (const n of [8684, 8728, 8833]) assert.ok(early.frames.some(f => f.frame === n));
+  assert.equal(check([[8684, 'fangs']]).timingMatched, true);
+});
+
+test('64 separates the swing, release and catch even when both foley cues are right', () => {
+  const doc = readFileSync(new URL('../references/production-pipeline.md', import.meta.url), 'utf8');
+  const example = doc.match(/`抛接动作\.json`\n\n```json\n([\s\S]*?)\n```/);
+  assert.ok(example);
+  const [action] = JSON.parse(example[1]);
+  const clip = { fps: 24, shots: [{ id: '35', startFrame: 8684, endFrame: 8917,
+    words: [{ char: '扔', t: 369.1993333333333 }] }] };
+  const mix = sound({ track: 'effects', id: 'F35-01', first: 369.2089375 },
+    { track: 'effects', id: 'F35-02', first: 369.70845833333334 });
+  const check = () => checkActionTiming(clip, [action], undefined, mix);
+  const report = check();
+  assert.ok(report.timingMatched);
+  assert.equal(report.visualReview, 'required');
+  assert.deepEqual(report.checks[0].followThroughIntervals, [
+    { fromLabel: '持剑挥臂', toLabel: '松手', fromFrame: 8861, toFrame: 8866, frames: 5, seconds: 5 / 24,
+      expectedFrames: 5, deltaFrames: 0 },
+    { fromLabel: '松手', toLabel: '握紧', fromFrame: 8866, toFrame: 8873, frames: 7, seconds: 7 / 24,
+      expectedFrames: 7, deltaFrames: 0 },
+  ]);
+  assert.deepEqual(report.frames.filter(r => r.frame === undefined), [
+    { startFrame: 8865, endFrame: 8875, purpose: '35 持剑挥臂 · 松手到握紧逐帧检查' },
+  ]);
+  action.followThrough[0].frame = 8863;
+  const early = check();
+  assert.ok(early.foleyChecks?.every(f => f.matched));
+  assert.equal(early.checks[0].deltaFrames, 0);
+  assert.deepEqual(early.checks[0].followThroughIntervals?.map(i => i.deltaFrames), [-3, 3]);
+  assert.equal(early.timingMatched, false);
+});
+
+test('follow-through review can span a cut, clips at both ends and has no default speed limit', () => {
+  const clip = { fps: 25, frames: 13, shots: [
+    { id: 'A', startFrame: 0, endFrame: 5, words: [{ char: '扔', t: 0 }] },
+    { id: 'B', startFrame: 5, endFrame: 13 },
+  ] };
+  const check = (extra: object) => checkActionTiming(clip, [{
+    id: 'A', token: '扔', result: '松手', firstFrame: 0, basis: '手指张开',
+    followThrough: [{ frame: 12, label: '落地', ...extra }],
+  }]);
+  const report = check({ reviewAllFrames: true });
+  assert.ok(report.timingMatched);
+  assert.deepEqual(report.checks[0].followThroughIntervals, [
+    { fromLabel: '松手', toLabel: '落地', fromFrame: 0, toFrame: 12, frames: 12, seconds: 12 / 25 },
+  ]);
+  assert.deepEqual(report.frames.find(r => r.frame === undefined),
+    { startFrame: 0, endFrame: 13, purpose: 'A 松手 · 松手到落地逐帧检查' });
+  assert.ok(check({}).frames.every(r => r.frame !== undefined));
+  assert.equal(check({ expectedFrames: 7 }).timingMatched, false);
+  for (const value of [0, -1, 2.5, '7']) assert.throws(() => check({ expectedFrames: value }), /expectedFrames/);
+  assert.throws(() => check({ reviewAllFrames: 1 }), /reviewAllFrames/);
+});
+
 test('a requested cutoff needs a later visual cut and the timed event’s last active sample', () => {
   const check = (last: unknown, cutFrame = 3740, id = '17B') => checkActionTiming({
     ...pipeClip, visualShots: [{ id: '17B', startFrame: cutFrame, endFrame: 3843 }],
@@ -249,7 +318,7 @@ test('56-A samples all three arrivals across narration boundaries and the interv
   const report = check(2489, 2526);
   assert.deepEqual(report.frames.slice(-8).map(s => s.frame), [2460, 2488, 2489, 2490, 2507, 2525, 2526, 2527]);
   assert.equal(report.frames.at(-2)?.purpose.includes('落点3'), true);
-  assert.ok(check(2529).frames.every(s => s.frame < 2530));
+  assert.ok(check(2529).frames.every(s => s.frame !== undefined && s.frame < 2530));
   assert.throws(() => check(2432), /递增/);
   assert.throws(() => check(2489, 2488), /递增/);
   assert.throws(() => check(2530), /越界/);

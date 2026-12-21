@@ -23,7 +23,7 @@
 
 起幅或子镜交代动作起因，如抽脚前先画靴子陷在坑里。倒影特写保留道具边沿和纹样。碰撞画清接触点再加闪光。
 
-昴出场时，查 `data/source-webp/chapter07/settings/characters/sheets/` 的原画，按现实、回忆和服装选成年或幼年昴。按本镜地点与视角构图，伤亡和破坏依原著。
+昴出场时，查 `data/source-webp/chapter07/settings/characters/sheets/` 的原画，按原著时点选昴的年龄和服装版本。按本镜地点与视角构图，伤亡和破坏依原著。
 
 ## 解说：原因接动作，冲突带情绪
 
