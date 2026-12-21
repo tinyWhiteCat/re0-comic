@@ -105,7 +105,7 @@ const repairTopics: Record<string, string[]> = {
   '画面返修': ['plan', 'storyboard', 'visuals', 'render', 'review', 'source', 'continuity', 'boards', 'hands-props', 'motion', 'cut-review'],
   '声画接点返修': ['alignment', 'visuals', 'sound', 'render', 'review', 'timing', 'motion', 'cut-review'],
   '成片画面返修': ['visuals', 'render', 'review', 'motion', 'cut-review'],
-  '声音与时序返修': ['voice', 'alignment', 'sound', 'render', 'review', 'dialogue', 'timing', 'cut-review'],
+  '声音与时序返修': ['voice', 'alignment', 'sound', 'render', 'review', 'timing', 'cut-review'],
   '发布与重传': ['covers', 'package', 'delivery', 'cover', 'cover-review', 'release'],
 };
 

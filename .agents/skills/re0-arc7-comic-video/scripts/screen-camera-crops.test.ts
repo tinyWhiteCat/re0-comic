@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { PNG } from 'pngjs';
-import { screenCameraCrops, screenStoryboardCrops } from './screen-camera-crops.js';
+import { screenCameraCrops, screenCutCrops, screenStoryboardCrops } from './screen-camera-crops.js';
 
 async function fixture(context: TestContext) {
   const dir = await mkdtemp(path.join(tmpdir(), 'camera-crops-'));
@@ -76,6 +76,53 @@ test('a stale, missing or ambiguous panel cannot silently pass as a full-size st
   await assert.rejects(check({ maxZoom: 0.8 }), /01.*maxZoom/);
   await assert.rejects(check({}, NaN));
   await assert.rejects(check({}, Infinity));
+});
+
+test('cut screening follows the edit through additional poses and returns the tightest use of each original', async context => {
+  const { dir, save, scene, enhanced } = await fixture(context);
+  const file = path.join(dir, 'cuts.json'), sources = path.join(dir, 'visual/sources.json');
+  const cutsSHA256 = await save('cuts.json', { frames: 24, segments: [
+    { id: '39a', f: 0, end: 8, a: 1, b: 1.1 },
+    { id: '39', f: 8, end: 16, a: 1.25, b: 1 },
+    { id: '39a', f: 16, end: 24, a: 4 / 3, b: 1.1 },
+  ] });
+  const main = { key: '39', source: 'enhanced.png', sourceSha256: enhanced };
+  const audit = () => screenCutCrops(file, '240x135', sources, dir, 24);
+  await save('visual/sources.json', { records: [main] });
+  await assert.rejects(audit(), /缺原图记录.*39a/);
+  const pose = { key: '39a', source: scene.source, sourceSha256: scene.sha256, size: [480, 270] };
+  const sourcesSHA256 = await save('visual/sources.json', [main, pose]);
+  const report = await audit();
+  assert.equal(report.cutsSHA256, cutsSHA256);
+  assert.equal(report.sourcesSHA256, sourcesSHA256);
+  assert.equal(report.cutCount, 3);
+  assert.equal(report.artCount, 2);
+  assert.deepEqual(report.scaleAtLeast2x, ['39a']);
+  const first = report.scenes[0];
+  assert.deepEqual(first.source, [160, 90]);
+  assert.deepEqual(first.nativeCrop, [120, 68]);
+  assert.equal(first.intervals.length, 2);
+  assert.deepEqual(first.peak, { startFrame: 16, endFrame: 24, maxZoom: 4 / 3 });
+  assert.equal(report.visualReview, 'required');
+});
+
+test('cut screening checks source identity, size and explicit zoom coverage', async context => {
+  const { dir, save, scene, enhanced } = await fixture(context);
+  const file = path.join(dir, 'cuts.json'), sources = path.join(dir, 'sources.json');
+  const shot = { id: 'A', f: 0, end: 24 };
+  const source = { key: 'A', source: scene.source, sourceSha256: scene.sha256, sourceSize: [160, 90] };
+  const audit = () => screenCutCrops(file, '160x90', sources);
+  await save('cuts.json', { fps: 24, frames: 24, list: [{ ...shot, z0: 1, z1: 1.2 }] });
+  await save('sources.json', [source, source]);
+  await assert.rejects(audit(), /重复画号/);
+  await save('sources.json', [{ ...source, sourceSha256: enhanced }]);
+  await assert.rejects(audit(), /SHA-256/);
+  await save('sources.json', [{ ...source, sourceSize: [480, 270] }]);
+  await assert.rejects(audit(), /A.*原图尺寸/);
+  await save('sources.json', { records: [source] });
+  assert.equal((await audit()).scenes[0].maxZoom, 1.2);
+  await save('cuts.json', { fps: 24, frames: 24, list: [shot] });
+  await assert.rejects(audit(), /A.*最大推近倍数/);
 });
 
 test('ranks the tightest displayed crop and measures native and enhanced inputs separately', async context => {

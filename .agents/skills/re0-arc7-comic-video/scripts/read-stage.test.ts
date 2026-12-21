@@ -11,6 +11,50 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('section 61 review starts with dialogue and native drawing checks before recording and rendering', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /我、您、他.*人名.*双方各说的时间/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /追问前.*表情或动作.*比喻.*过渡/);
+  assert.match(boards.text, /主画、裁格和补画.*--storyboard/);
+  assert.match(boards.text, /指腹和指甲.*握点.*头手间距/);
+  assert.match((await buildContext('voice')).text, /转写相同.*多音字.*děi/);
+  const art = await buildContext('visuals', { risks: ['image-quality'] });
+  assert.match(art.text, /鼻梁遮挡逐眼查瞳孔/);
+  assert.match(art.text, /--cuts .*--sources/);
+  assert.match(art.text, /scaleAtLeast2x.*37a/);
+  const hands = await buildRole('hands-props', { risks: ['hands'] });
+  assert.match(hands.text, /掌纹.*指腹.*指甲.*39a/);
+  assert.match(hands.text, /固定握点.*两手之间.*下巴/);
+  assert.match((await buildContext('render', { after: ['visuals'] })).text, /补画和裁切.*--cuts/);
+});
+
+test('feedback requests stay tied to the reviewed edit through extraction and packaging', async () => {
+  const review = await buildContext('review', { repair: true, risks: ['frames', 'seams'] });
+  assert.match(review.text, /抽屉.*6\.75 秒[\s\S]*开心.*张手[\s\S]*毛毯.*硬床/);
+  const locate = review.text.split('\n').filter(line => line.includes('locate-feedback.ts') && line.includes('--version'));
+  assert.equal(locate.length, 1, '返修和抽帧说明只保留一条定位命令');
+  assert.match(locate[0], /--video-sha256.*定位-V2\.json/);
+  assert.match(review.text, /expectedVideo.*PTS.*DTS.*sha256/);
+  assert.match(review.text, /重编区间.*复用包.*起始跳样.*末包/);
+  const pack = await buildContext('package');
+  assert.match(section(pack.text, '打包'), /按成片采用清单取主画和补画.*原图像素尺寸.*无字片段取关键帧/);
+  assert.match(section(pack.text, '打包与交付'), /返修页.*ZIP.*最终字幕与采用画格.*同镜补画.*transitionReview/);
+});
+
+test('crop estimates, frame requests and dialogue repairs stay in their own scopes', async () => {
+  const visual = await buildContext('visuals', { risks: ['image-quality', 'frames'] });
+  const preview = section(visual.text, '对照时间线试渲');
+  assert.equal(preview.match(/^- \*\*清晰度/gm)?.length, 1);
+  assert.match(preview, /--cuts.*主画、补画和沿用图.*实测最紧裁切帧/);
+  assert.match(section(visual.text, '成片抽帧'), /--cuts.*画段.*帧号/);
+  const dialogue = await buildRole('dialogue', { repair: true, risks: ['seams'] });
+  assert.match(dialogue.text, /改词.*重审范围.*配音、对齐岗/);
+  assert.doesNotMatch(dialogue.text, /^## 声音与时序返修$|窗外 PCM/m);
+  const timing = await buildContext('alignment', { repair: true });
+  assert.match(timing.text, /只改画面铺垫.*台词、时序与接触帧未变.*保留原接触声.*补词或改时序.*声音与时序返修/);
+});
+
 test('voice context requires an episode-specific choice without unrelated graphics or material mail', async () => {
   const r = await buildContext('voice');
   assert.match(r.text, /正式配音前须有用户在本期的明确选择/);
@@ -24,6 +68,12 @@ test('voice context requires an episode-specific choice without unrelated graphi
 function assertDistinctInstructions(context: Awaited<ReturnType<typeof buildContext>>) {
   const ids = context.sections.map(s => s.file + '#' + s.topic);
   assert.equal(ids.length, new Set(ids).size, context.stage);
+  // A command in prose and another in a fenced example can overwrite the same report.
+  const reports = new Set<string>();
+  for (const [, file] of context.text.matchAll(/\bnpx tsx [^\n`]*?\s>\s+["']?([^\s"'`]+\.json)\b/g)) {
+    assert.ok(!reports.has(file), context.stage + ' 重复写入报告 ' + file);
+    reports.add(file);
+  }
   // Compare actual excerpts, including table cells. Ignore Markdown decoration and fenced examples.
   const prose = context.text.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   const headings = [...prose.matchAll(/^#{2,6} (.+)$/gm)].map(match => match[1]);
@@ -82,6 +132,13 @@ test('the duplicate check catches the same instruction in tables and prose with 
   const context = await buildContext('sound');
   const text = '| 选声 | 按[动作表](plan.md)核对每次关键接触的起声 |\n- **复听** 按动作表，核对每次关键接触的起声。';
   assert.throws(() => assertDistinctInstructions({ ...context, text }), /重复指令/);
+});
+test('examples cannot overwrite the same report across feedback versions', async () => {
+  const context = await buildContext('review');
+  const text = ['执行 `npx tsx locate-feedback.ts --version V1 > 定位.json`。', '```bash',
+    'npx tsx locate-feedback.ts --version V2 > "定位.json"', '```'].join('\n');
+  assert.throws(() => assertDistinctInstructions({ ...context, text }), /重复写入报告 定位.json/);
+  assertDistinctInstructions({ ...context, text: text.replace('V1 > 定位.json', 'V1 > 定位-V1.json') });
 });
 test('checklist labels cannot repeat within a section even when the instructions are reworded', async () => {
   const context = await buildContext('voice');

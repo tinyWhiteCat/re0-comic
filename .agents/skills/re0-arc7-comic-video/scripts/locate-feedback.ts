@@ -1,0 +1,126 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { z } from 'zod';
+
+const id = z.string().trim().min(1);
+const frame = z.int().nonnegative();
+const positive = z.number().positive();
+const zoom = positive.optional();
+const base = z.object({
+  id, art: id.optional(), shotId: id.optional(),
+  maxZoom: zoom, z0: zoom, z1: zoom, a: zoom, b: zoom,
+});
+const segment = base.extend({ f: frame, end: frame });
+const span = base.extend({ startFrame: frame, endFrame: frame });
+const boardShot = z.object({ id, f0: frame, f1: frame, frames: z.array(segment).nonempty() });
+const header = z.looseObject({
+  fps: positive.optional(), frames: z.int().positive().optional(),
+});
+
+function cut(input: z.infer<typeof base>, startFrame: number, endFrame: number, shotId = input.shotId) {
+  const { a, b, z0, z1, maxZoom } = input;
+  if ((a === undefined) !== (b === undefined) || (z0 === undefined) !== (z1 === undefined)) {
+    throw Error(`${input.id} 缺少起点或终点的缩放倍数。`);
+  }
+  const largest = Math.max(maxZoom ?? 0, a ?? 0, b ?? 0, z0 ?? 0, z1 ?? 0);
+  return { id: input.art ?? input.id, startFrame, endFrame, shotId, maxZoom: largest || undefined };
+}
+
+function readCuts(input: z.infer<typeof header>) {
+  const { visualShots, segments, list, shots } = input;
+  if ([visualShots, segments, list].filter(v => v !== undefined).length > 1) throw Error('有多份画面清单，请只保留一份。');
+  if (segments !== undefined || list !== undefined) {
+    return z.array(segment).nonempty().parse(segments === undefined ? list : segments)
+      .map(s => cut(s, s.f, s.end));
+  }
+  if (visualShots !== undefined) {
+    return z.array(span).nonempty().parse(visualShots).map(s => cut(s, s.startFrame, s.endFrame));
+  }
+  if (!Array.isArray(shots) || !shots.length) throw Error('缺少画面清单。');
+  if (!Array.isArray(shots[0]?.frames)) {
+    if (shots.some(s => s?.words || s?.chars)) throw Error('shots 含配音字时，请用实际切镜表或补上 visualShots。');
+    return z.array(span).parse(shots).map(s => cut(s, s.startFrame, s.endFrame, s.shotId ?? s.id));
+  }
+  return z.array(boardShot).parse(shots).flatMap(s => {
+    if (s.frames[0].f !== s.f0 || s.frames.at(-1)!.end !== s.f1 ||
+        s.frames.some(c => c.shotId !== undefined && c.shotId !== s.id)) {
+      throw Error(`第 ${s.id} 镜与镜内画段不符。`);
+    }
+    return s.frames.map(c => cut(c, c.f, c.end, s.id));
+  });
+}
+
+export function parseCuts(data: unknown, fps?: number) {
+  const input = header.parse(data);
+  if (fps !== undefined && input.fps !== undefined && fps !== input.fps) throw Error('帧率与时间线不符。');
+  fps ??= input.fps;
+  if (!fps || !positive.safeParse(fps).success) throw Error('请用 --fps 指定这版成片的恒定帧率。');
+  const cuts = readCuts(input);
+  let end = 0;
+  for (const c of cuts) {
+    if (c.startFrame !== end || c.endFrame <= c.startFrame) throw Error(`${c.id} 画段为空、重叠或缺帧。`);
+    end = c.endFrame;
+  }
+  if (input.frames !== undefined && input.frames !== end) throw Error('画面清单与总帧数不符。');
+  return { fps, frames: end, cuts };
+}
+
+export async function locateFeedback(file: string, version: string, times: string[], rate?: number, videoSha256?: string) {
+  if (!version?.trim() || !times.length) throw Error('请提供反馈对应的版本和至少一个时码。');
+  if (videoSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(videoSha256)) throw Error('请提供这版成片的完整 SHA-256。');
+  const bytes = await readFile(file);
+  const data = JSON.parse(bytes.toString());
+  const declared = typeof data?.version === 'string' ? data.version.trim() : '';
+  if (/^V\d+(?:\.\d+)*$/i.test(declared) && version.trim().toUpperCase() !== declared.toUpperCase()) {
+    throw Error(`反馈版本 ${version} 与时间线版本 ${declared} 不符。`);
+  }
+  const { fps, frames: totalFrames, cuts } = parseCuts(data, rate);
+  const frames: { frame: number; purpose: string }[] = [];
+  const matches = times.map(time => {
+    const m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(time);
+    if (!m) throw Error(`时码 ${time} 无效，请用 分:秒 或 分:秒.毫秒。`);
+    const ms = (Number(m[1]) * 60 + Number(m[2])) * 1000 + Number((m[3] ?? '').padEnd(3, '0'));
+    const frame = Math.floor(ms * fps / 1000);
+    const i = cuts.findIndex(c => c.startFrame <= frame && frame < c.endFrame);
+    if (i < 0) throw Error(`${time} 超出这版时间线。`);
+    const current = cuts[i];
+    // Consecutive camera moves on one drawing can hide the next pose.
+    const previous = cuts.slice(0, i).findLast(c => c.id !== current.id) ?? null;
+    const next = cuts.slice(i + 1).find(c => c.id !== current.id) ?? null;
+    const sameArt = cuts.filter(c => c !== current && c.id === current.id);
+    function sample(frame: number, label: string) {
+      frames.push({ frame, purpose: `${version} ${time} · ${label}` });
+    }
+    if (previous) sample(previous.endFrame - 1, '前图 ' + previous.id);
+    if (frame !== current.startFrame) sample(current.startFrame, '段首 ' + current.id);
+    sample(frame, '反馈位置 ' + current.id);
+    if (frame !== current.endFrame - 1) sample(current.endFrame - 1, '段尾 ' + current.id);
+    if (next) sample(next.startFrame, '后图 ' + next.id);
+    for (const c of sameArt) sample(c.startFrame, '复用 ' + c.id);
+    return { time, frame, previous, current, next, sameArt };
+  });
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const note = '只按画面分段定位。使用普通 shots 时，先核对每段是否对应实际切画。';
+  const expectedVideo = { fps, totalFrames, sha256: videoSha256?.toLowerCase() };
+  return { version, file, sha256, fps, totalFrames, expectedVideo, matches, frames, note };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const help = '用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/locate-feedback.ts 时间线.json --version V1 [--fps 24] [--video-sha256 成片哈希] 04:02 07:03.125\n' +
+    '用这版恒定帧率成片的 segments、list、shots[].frames 或 visualShots / shots。零起帧区间 [startFrame,endFrame)，前后图跳过同图复用段。';
+  try {
+    const { values, positionals: [file, ...times] } = parseArgs({ allowPositionals: true, options: {
+      version: { type: 'string' }, fps: { type: 'string' }, 'video-sha256': { type: 'string' }, help: { type: 'boolean' },
+    } });
+    if (values.help) console.log(help);
+    else if (!file || !values.version || !times.length) throw Error(help);
+    else console.log(JSON.stringify(await locateFeedback(file, values.version, times,
+      values.fps === undefined ? undefined : Number(values.fps), values['video-sha256']), null, 2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}

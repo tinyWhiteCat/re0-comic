@@ -8,7 +8,8 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PNG } from 'pngjs';
-import { extractReviewFrames, frameAtTime, screenCadence } from './extract-review-frames.js';
+import { checkConstantRate, extractReviewFrames, frameAtTime, screenCadence } from './extract-review-frames.js';
+import { locateFeedback } from './locate-feedback.js';
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL('./extract-review-frames.ts', import.meta.url));
@@ -24,6 +25,37 @@ async function fixture(context: TestContext) {
   ]);
   return { directory, video, requests: path.join(directory, '帧请求.json'), output: path.join(directory, '复验') };
 }
+
+test('constant-rate feedback checks decode order and display cadence separately at seams', () => {
+  const expected = { fps: 24, totalFrames: 4 };
+  const packets = [-2, -1, 0, 1].map(dts => ({ dts }));
+  checkConstantRate(expected, packets, [0, 42, 83, 125], [1n, 1000n]);
+  assert.throws(() => checkConstantRate(expected, packets, [5, 6, 8, 9], [1n, 24n]), /PTS/);
+  assert.throws(() => checkConstantRate(expected, [...packets.slice(0, 3), { dts: 0 }], [0, 1, 2, 3], [1n, 24n]), /DTS/);
+});
+
+test('matching length does not admit a different file or a variable-rate edit as the feedback version', async context => {
+  const { video, requests, output } = await fixture(context);
+  const extract = async (expectedVideo: object) => {
+    await writeFile(requests, JSON.stringify({ expectedVideo, frames: [{ frame: 0, purpose: '反馈' }] }));
+    return extractReviewFrames(video, requests, output);
+  };
+  await assert.rejects(extract({ fps: 24, totalFrames: 24 }), /实测 18 帧/);
+  await assert.rejects(extract({ fps: 24, totalFrames: 18 }), /PTS/);
+  await assert.rejects(extract({ fps: 24, totalFrames: 18, sha256: 'V1' }), /expectedVideo/);
+  await exec('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=duration=1:size=160x90:rate=24',
+    '-c:v', 'libx264', '-bf', '2', '-threads', '2', video]);
+  const expected = { fps: 24, totalFrames: 24, sha256: createHash('sha256').update(await readFile(video)).digest('hex') };
+  await assert.rejects(extract({ ...expected, sha256: '0'.repeat(64) }), /成片 SHA-256/);
+  const cuts = path.join(path.dirname(requests), 'cuts.json');
+  await writeFile(cuts, JSON.stringify({ fps: 24, frames: 24, list: [
+    { id: '38', f: 0, end: 6 }, { id: '39a', f: 6, end: 18 }, { id: '39', f: 18, end: 24 },
+  ] }));
+  await writeFile(requests, JSON.stringify(await locateFeedback(cuts, 'V2', ['0:00.5'], 24, expected.sha256)));
+  const result = await extractReviewFrames(video, requests, output);
+  assert.deepEqual(result.expectedVideo, expected);
+  assert.deepEqual(result.frames.map(frame => frame.frame), [5, 6, 12, 17, 18]);
+});
 
 test('CLI extracts ordered frames, combines uses, and verifies presentation PTS in a variable-rate clip', async context => {
   const { directory, video, requests, output } = await fixture(context);

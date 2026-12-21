@@ -27,7 +27,10 @@ const rangeRequest = z.strictObject({
 // discard a second selector or a crop that would require a range.
 const absent = z.never().optional();
 const pointRequest = z.object({ purpose, startFrame: absent, endFrame: absent, crop: absent, deltaThreshold: absent, cadence: absent });
-const frameRequests = z.object({ frames: z.array(z.union([
+const expectedVideo = z.strictObject({
+  fps: z.number().positive(), totalFrames: z.int().positive(), sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+});
+const frameRequests = z.object({ expectedVideo: expectedVideo.optional(), frames: z.array(z.union([
   pointRequest.extend({ frame: index, timeMs: absent }),
   pointRequest.extend({ timeMs: index, frame: absent }),
   rangeRequest,
@@ -183,6 +186,7 @@ ranges[].delta 记录逐对计数和首个峰值帧对。变化包含主体运�
 连续运镜时可在至少九帧的固定地标裁框设 crop.cadence=true。ranges[].cadence 按帧对起始帧奇偶比较 RGB 平均绝对差。
 alternating 提示隔帧停跳疑点，low-change 或 irregular-pts 表示变化不足或帧间隔不均。no-pattern 仅表示未见该规律。
 同一帧的不同用途会合并。输入视频的每一显示帧都须有唯一源 PTS。
+恒定帧率成片可在顶层填 expectedVideo 及其 fps、totalFrames、可选 sha256，核对反馈版本和时间戳。
 生成编号 PNG、局部图（如指定）、manifest.json 和 decoder.log。清单核对帧号与哈希，画面仍需实看。`;
 
 async function sha256(file: string): Promise<string> {
@@ -199,14 +203,30 @@ function fraction(timeBase: string): [bigint, bigint] {
   return [BigInt(units[1]), BigInt(units[2])];
 }
 
-async function readSourceTimestamps(video: string) {
+// Compare DTS in packet order. PTS must first be sorted into presentation order for B frames.
+export function checkConstantRate(expected: z.infer<typeof expectedVideo>, packets: { dts?: number }[],
+  pts: number[], timeBase: [bigint, bigint]) {
+  if (pts.length !== expected.totalFrames) throw Error(`实测 ${pts.length} 帧，预期 ${expected.totalFrames} 帧，请核对成片版本。`);
+  let last = -Infinity;
+  for (const [i, { dts }] of packets.entries()) {
+    if (dts === undefined || !Number.isSafeInteger(dts) || dts <= last) throw Error(`视频包 ${i} 的 DTS 缺失或未递增，请检查接缝。`);
+    last = dts;
+  }
+  const ticks = Number(timeBase[1]) / (Number(timeBase[0]) * expected.fps);
+  // Subtracting two independently rounded timestamps can cost one time-base tick.
+  const tolerance = Number.isInteger(ticks) ? 0 : 1;
+  const bad = pts.findIndex((p, i) => Math.abs(p - pts[0] - i * ticks) > tolerance);
+  if (bad >= 0) throw Error(`第 ${bad} 帧的 PTS 与预期 ${expected.fps} 帧/秒不符，请核版本和接缝。`);
+}
+
+async function readSourceTimestamps(video: string, expected?: z.infer<typeof expectedVideo>) {
   const { stdout } = await exec('ffprobe', [
     '-v', 'error', '-select_streams', 'V:0', '-show_packets', '-show_streams',
-    '-show_entries', 'packet=pts,duration,flags:stream=index,time_base', '-of', 'json', video,
+    '-show_entries', 'packet=pts,dts,duration,flags:stream=index,time_base', '-of', 'json', video,
   ], { maxBuffer });
   const probe = JSON.parse(stdout) as {
     streams?: { index: number; time_base: string }[];
-    packets?: { pts?: number; duration?: number; flags?: string }[];
+    packets?: { pts?: number; dts?: number; duration?: number; flags?: string }[];
   };
   const stream = probe.streams?.[0];
   if (!stream) throw Error('FFprobe 未找到视频流。');
@@ -219,7 +239,9 @@ async function readSourceTimestamps(video: string) {
     throw Error('无法从 FFprobe 取得唯一的显示帧 PTS。');
   }
   const lastDuration = packets.find(packet => packet.pts === sourcePts.at(-1))?.duration;
-  return { stream, sourcePts, lastDuration, timeBase: fraction(stream.time_base) };
+  const timeBase = fraction(stream.time_base);
+  if (expected) checkConstantRate(expected, packets, sourcePts, timeBase);
+  return { stream, sourcePts, lastDuration, timeBase };
 }
 
 export function frameAtTime(timeMs: number, sourcePts: readonly number[], timeBase: [bigint, bigint], lastDuration = 0) {
@@ -260,10 +282,15 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
   if (existing) throw Error('输出路径已存在，请指定新目录。');
   const requestBytes = await readFile(requests);
   const parsed = frameRequests.safeParse(JSON.parse(requestBytes.toString('utf8')));
+  if (!parsed.success && parsed.error.issues.some(i => i.path[0] === 'expectedVideo')) {
+    throw Error('expectedVideo 需填帧率 fps、总帧数 totalFrames 和可选的成片 sha256。');
+  }
   if (!parsed.success) throw Error('帧请求须包含非空 frames 数组。每项须填写非空用途 purpose，任选零起整数 frame、非负整数 timeMs 或 startFrame 和 endFrame 区间。crop.context 需填 before 和 after 两个裁框点，crop.deltaThreshold 可选 0–254 的整数，crop.cadence 可选布尔值。裁框格式见 --help。');
   const [sourceHash, { stream, sourcePts, timeBase, lastDuration }] = await Promise.all([
-    sha256(video), readSourceTimestamps(video),
+    sha256(video), readSourceTimestamps(video, parsed.data.expectedVideo),
   ]);
+  const expected = parsed.data.expectedVideo;
+  if (expected?.sha256 && expected.sha256.toLowerCase() !== sourceHash) throw Error('成片 SHA-256 与帧请求指定的版本不符。');
   const groups = new Map<number, Set<string>>();
   function add(frame: number, purpose: string) {
     const purposes = groups.get(frame) ?? new Set<string>();
@@ -364,6 +391,7 @@ export async function extractReviewFrames(input: string, requestFile: string, ou
       throw Error('成片或帧请求在抽取期间发生变化。');
     }
     const manifest = {
+      ...(expected && { expectedVideo: expected }),
       source: { file: video, sha256: sourceHash, streamIndex: stream.index, timeBase: stream.time_base, frameCount: sourcePts.length },
       requests: { file: requests, sha256: createHash('sha256').update(requestBytes).digest('hex') },
       decoder: { passes: 1, timeBase: decoderTimeBase, verifiedFrameCount: checked.length, log: 'decoder.log' },

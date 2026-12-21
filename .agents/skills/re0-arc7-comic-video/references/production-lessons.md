@@ -50,7 +50,7 @@
 
 ## 画面模糊与压缩块
 
-**出图前** 同画幅原图所需的宽高按输出宽高分别乘最大推近倍数，向上取整。拼图扣除留白、分隔和裁边后逐格算。重要近景和大幅推近优先单独出图。裁格偏小先试一幅，按最紧取景看眼神、手脚和屋瓦。
+**出图前** 同画幅原图所需的宽高按输出宽高分别乘最大推近倍数，向上取整。拼图扣除留白、分隔和裁边后逐格算。重要近景和大幅推近优先单独出图。批量出图前，用推得最近的一幅试取景。若眼线、指尖已经糊成一团，就减少同页分格数或单独画近景。
 
 **分镜预查** 输出尺寸按本期填写。`--zoom` 用预计最大倍数，未定可省略。
 
@@ -61,6 +61,16 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sto
 - `shots` 和 `additionalFrames` 逐幅填 `id`、`art`、`artSha256`（图和哈希也可用 `image`、`imageSha256`）。路径相对分镜 JSON，指向裁出的单幅原始 PNG，勿填拼图或增强图。
 - 每幅的 `maxZoom`（至少 1）优先于 `--zoom`。两者都缺时 `zoomSource` 为 `fullFrame`，只核满幅。按等比铺满估算 `nativeCrop`，`target` 给出免放大的同画幅尺寸。`needsUpscale` 按放大倍数 `nativeScale` 降序列出待看镜号。
 - [第 59-A 节](../../../../docs/productions/chapter070/section59-A/retrospective.md#从分镜稿到成片)的 54B 开头沿用 54A。816 × 459 的原图推近到 4/3 倍，约剩 612 × 344。增强至 2560 × 1440 后同一裁区能覆盖 1080p，细线仍含推断成分。
+
+**补画完成后** 按切镜表回查增强前的单幅原图，含新增和多次入画的姿势。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --cuts 切镜.json 1920x1080 --sources 原图.json --root 图源根目录 --fps 24
+```
+
+- 按[切镜表格式](production-pipeline.md#成片抽帧)逐段填 `maxZoom`。单调推拉可用 `z0,z1` 或 `a,b`，段内有峰值就填实测最大倍数。取各项最大值，倍数至少为 1。
+- 原图清单用数组或 `records` 数组。逐幅填画号 `key`、增强前的单幅 PNG 路径 `source`、`sourceSha256`，可附 `sourceSize: [宽,高]`。默认相对清单，另指定根目录用 `--root`。缺原图先追溯来源，只有增强图时记作原图未核。
+- `intervals` 列各次入画，`peak` 标出推得最近的画段，帧号按下文实测。优先看 `scaleAtLeast2x` 列出的画号。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#清晰度和视线)的主清单漏了 18 幅补画，其中 7 幅只有 828 × 466。39a 推近后剩约 621 像素宽。37a 已有 1672 × 941，仍须改视线。
 
 **实际运镜** 仅当正式相机对整幅 PNG 的 `1/zoom` 做 smoothstep 插值时，用下列命令逐帧复算。预裁切、分层变换或其他插值按渲染器实际采样框换算回原图。
 
@@ -121,6 +131,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 ### 手势与持物画法
 
 按角色自身左右，从同侧肩、肘、腕追到虎口和握点。并排看全身与前后近景，复用原帧也要查。握弓看手指能否包住弓把，[背刀](confirmed-cases.md#刀鞭与佩戴状态)看肩带与遮挡。[遮眼](confirmed-cases.md#身体受限与整体比例)时分清掌心悬在眉眼上方还是贴脸。有拟音时对照实际接触帧核起声。
+
+**保持手势** 即使只有同伴起跑，也把保持手势的各幅画并排。沿袖口找拇指根，按透视核掌纹、指腹或手背和指甲。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)塞西的左手在 39a 和 39 两幅都画反了。
+
+**固定握点** 窗栏或栅格先按同一端编号，数两手之间空着几根。换机位后核每只手握哪根、头从哪一格探出、下巴搭在哪里，再看最紧取景会不会切腕。[同节第 28 镜](../../../../docs/productions/chapter070/section61/retrospective.md#双手与窗栏)首次调整后手臂自然了，握点却挪到了别的栏杆。
 
 **抬手与挥手** 拍肩先看手悬空时的完整轮廓，再看落手后哪些指节被挡住。[第 59-B 节](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)玛德琳举项链时，漏画的是起手前的垂袖。米迪娅姆背身时肘在身后，只宜小幅挥手。大幅挥别要让肩胸转向送行的人，按新角度核掌背和拇指，听前后两句定收势。
 
@@ -219,6 +233,12 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 - **跨段换机位** 第 51 节画面 15B 跨过配音 16，到配音 16B 的「裂」才切入画面 16。分开看何时露出缺口和何时切机位。[屋面切点](../../../../docs/productions/chapter070/section51/retrospective.md#屋面切点)
 - **跳跃接反打** 分开数全身腾空和站稳后的可见帧。落脚已对准拟音时，可延后切回全身，缩短腾空。站稳后留不住画面，可让下段旁白先入，再切到接话者，留出视线和开口反应。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#站稳和反打)将全身腾空从 30 帧缩到 20 帧，仍保留站稳后的 41 帧。时长按本镜动作和实音定。
 - **换人物** 第 40 节先拍阿尔露出左臂旧伤，再随「昴拉开衣襟」切到昴的领口。[两处旧伤](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
+
+**对白接不上** [第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#对白和动作衔接)有三种情况。
+
+- 画面抢先。抽屉比解释早了 6.75 秒。先拍昴努力回想，保留他的姿势让背景渐变，念到「抽屉」才见全景。
+- 缺少反应的起因。昴问「你为什么这么开心」前，先拍塞西兴奋地张手，接昴抬头，再让他问。
+- 原话被删。昴反驳「我们剑奴」前，先让塞西从女孩虚弱说到治愈室的毛毯和剑奴的硬床。再按实音排望门、反驳、拍肩、按门和推门，原速确认每个动作看得清。
 
 **代词与决定** 遮图连读。一个「他」可能指两人时，换回人名，保留原著的揭示顺序。先问「难道埃布尔知道那是谁？」再说「是菜月·昴。」反驳前交代对方的主张，点头后听得出为何松手或迈步。原著只写动作时用转述。[第 58-A 节五处改词](../../../../docs/productions/chapter070/section58-A/retrospective.md#五处台词为什么听不懂)
 

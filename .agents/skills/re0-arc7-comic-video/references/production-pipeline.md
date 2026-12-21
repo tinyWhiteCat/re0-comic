@@ -28,9 +28,9 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/check-image-references.ts` | 按文件内容核对[候选任务的参考图](source-fidelity.md#核对出图参考)。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
 | 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现、拟音起声与指定收声切点](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
-| 技能的 `scripts/extract-review-frames.ts` | 按帧号、词位或连续区间[抽取 PNG](#成片抽帧)，可随主体裁局部、核源时间戳、用固定裁框筛查[隔帧停跳](#平移时的隔帧停跳)。 |
+| 技能的 `scripts/locate-feedback.ts`、`extract-review-frames.ts` | 按反馈版切镜表定位，再按帧号、词位或区间[抽取 PNG](#成片抽帧)，可跟随主体裁图、核时间戳和筛查[隔帧停跳](#平移时的隔帧停跳)。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
-| 技能的 `scripts/screen-camera-crops.ts` | `--storyboard` 按分镜单幅 PNG 与推近倍数估算[最紧裁切](production-lessons.md#画面模糊与压缩块)。正式相机模式按时间线和关键帧分别核算原图和增强图。 |
+| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)分三种。`--storyboard` 估算单幅像素，`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts` | 按同一时窗比对[混音和成片的整轨偏移](#小范围修复与验证)。 |
@@ -87,6 +87,8 @@ Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存
 4. 对旁白、混音 WAV 分别逐样本比较补丁窗外的 PCM。再按有效采样时间对齐两版 AAC 解码结果，记录窗内外的差值 RMS、峰值和异常时点。局部重编时同时核复用 AAC 包的负载、时间戳、时长与标志。后续改版沿用已修正的读音时，按新时间线定位这些词，对照上一采用版的解码窗，登记实际一致范围。复看最终画面进出点与更新的字幕，并从最终 AAC 连听目标词、补丁接缝和邻句。无法试听时分别登记实看的画面和完成的音频技术检查。 [第 28 节成片复盘](../../../../docs/productions/chapter070/section28/retrospective.md#配音字幕与成片)
 
 声明时长与实解帧数分别核。选一段非整秒短样，将首末帧的呈现时间差加上末帧显示时长，与容器声明及对应音频样本的时长对照。恒定帧率下，N 帧应占 N / fps 秒，按这个时长接下一段。局部重编需要逐包保住解码顺序时，先检查原 I/P/B 与 B 参考帧，做一段等长试编。合片比较 PTS、DTS、包时长、标记及编码配置。复制 AAC 时核实未改包的字节及起始跳过样本信息。 [第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
+
+只改画面并原样复制 MP4 的整轨 AAC 时，新旧版各运行 `ffprobe -v error -select_streams a:0 -show_packets -show_data_hash sha256 -of json 成片.mp4`，再在文件名前加 `-ignore_editlist 1` 各查一次。按同一读法比新旧版的包时间戳、时长、标志、负载哈希和起始跳样，另比正常播放时整轨解码的 PCM。文件内偏移可以变。若两种读法包数不同，查编辑列表是否截去尾部短包。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)播放时读到 29,833 包，文件实际存了 29,834 包。
 
 核混音与最终 AAC 的对时，使用同一时间原点的混音、成片和实音时间线。`shots` 每项含字符串镜号 `id`、起止秒数 `start` 和 `end`。在仓库根目录运行以下命令。
 
@@ -369,9 +371,20 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
 
 ## 成片抽帧
 
-全片复核合并成一份请求，取样范围见[成片终检](quality-checklist.md#成片终检)。并入同版动作、裁切和长镜报告的 `frames`。单查一项时可直接传含非空 `frames` 的报告。
+按[终检清单](quality-checklist.md#成片终检)把同版动作、正式相机、长镜与反馈报告的 `frames` 合并为一次抽帧请求。单项可直接传含非空 `frames` 数组的报告。`--cuts` 只估算画段，须用实际取景核出帧号再补入请求。
 
-每项填非空用途 `purpose`，选零起显示帧号 `frame`、词位 `timeMs` 或连续区间 `[startFrame,endFrame)`。全部用输入视频的坐标。词位取自采用音，`timeMs` 为相对成片首帧的非负整数毫秒，计入片头和段前留白。该字段只用于抽帧。
+**按反馈版本取帧** 对照交付记录选 MP4 和切镜表。恒定帧率用 [locate-feedback.ts](../scripts/locate-feedback.ts)，按本版替换示例参数。生成的 `定位-V2.json` 可直接用作下文的帧请求。
+
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --video-sha256 成片哈希 07:47 > 定位-V2.json
+```
+
+- 切镜表从 0 连续覆盖全片，含首帧、不含尾帧。总帧数 `frames` 可从末段推算，`fps` 可由 `--fps` 补齐。`segments`、`list` 和 `shots[{id,f0,f1,frames}]` 的镜内画段用 `{id,f,end}`。`visualShots` 或按画面分段的 `shots` 用 `{id,startFrame,endFrame}`。切镜表的 `art` 填画号，缺省用 `id`。分镜预查的 `art` 则填文件路径。
+- 时码格式 `分:秒[.毫秒]`。`matches` 列当段、前后不同图和同图复用段。另查不同画号里的同一手势。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 才是 39a。
+- 恒定帧率合并请求时保留 `expectedVideo`。按 `totalFrames` 和 `fps` 核帧数与时序。PTS 按显示顺序连续，DTS 按包序严格递增。`expectedVideo.sha256` 核 MP4，缺失时另核同长度版本。定位报告顶层 `sha256` 对应切镜表。可变帧率省略 `expectedVideo`，用 `timeMs` 直接查显示帧。
+
+**抽帧请求** 每项填非空 `purpose`，选零起显示帧号 `frame`、毫秒 `timeMs` 或区间 `[startFrame,endFrame)`。`timeMs` 从成片首帧起算，取非负整数，按采用音定位时计入片头和留白。
 
 ```json
 {"frames":[
