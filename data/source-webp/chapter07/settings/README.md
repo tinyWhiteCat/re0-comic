@@ -63,5 +63,6 @@
 | 第61节末镜 | [故事的转机](episodes/section61/sheets/storyboard-v3-shot-52.png) | 成片 V3 第 52 镜无字原画，1672 × 941。另存[分镜 V2 第 55 页原图](episodes/section61/sheets/storyboard-v2-shot-52.png)，828 × 466。剑奴孤岛的治愈室里，幼年昴在画左，双手仍抓着塞西尔斯的肩膀。塞西尔斯在画右，笑着叫昴「巴斯」。坦萨在画外熟睡。第62节从这里接起，昴眨了几下眼，追问塞西尔斯刚才说的「不知道自己为何出现在这里」是什么意思。 |
 | 第62节末镜 | [斯帕鲁卡的考官 · V3 高清图](episodes/section62/sheets/storyboard-v3-shot-52.png) · [V1 原图](episodes/section62/sheets/storyboard-v1-shot-52.png) · [角斗场布局](../../../../docs/settings/chapter070/ginunhive-arena.md) | 成片 V3 采用分镜 V3 第 53 页、第 52 镜的无字高清图，2560 × 1440，由 V1 原图（818 × 460）放大修复。第 63 节先回到试炼前的房间，再接角斗场。剑斗兽背对石拱门，迎面咆哮，扬起沙尘。昴等四人还没有拔剑，双方尚未交手。全身镜头按[影狮子设定图](characters/56-shadow-lion.md)画前爪和后蹄。 |
 | 第63节末镜 | [第三次挑战](episodes/section63/sheets/storyboard-v3-shot-60.png) | 分镜 V3 送审稿第 70 页、第 60 镜无字原图，1672 × 941。幼年昴背对镜头，赤脚弓步，右手握紧护手上方的剑柄，剑刃仍插在沙里。剑斗兽的前爪从画面左上方挥下。第64节先讲奥尔巴特的幼儿化之术，回到剑斗场时可对照昴的衣着、握剑姿势和他与剑斗兽的体型差距。 |
+| 第64节末镜 | [魔法般的话语](episodes/section64/sheets/storyboard-v3-shot-60.png) | 成片 V1 采用分镜 V3 第 63 页、第 60 镜的无字原图，1672 × 941。剑斗场看台上，古斯塔夫在画左，板着脸交叠四臂。塞西尔斯在画右，笑着抬头看他。第65节开场转到治愈室，塞西尔斯坐在床上，可对照图中的蓝色高马尾、金色发束、深蓝衣袍和腰间双刀。 |
 
 道具索引及文件哈希保存在 [props/manifest.json](props/manifest.json)。画廊 `/gallery` 的“道具设定”分类可查看和放大剑狼短刀、阳剑、亚拉基亚的树枝、古拉尔都市厅世界地图和冰发卡。第 57-B 节的玛德琳可在“角色原画”中搜索 25A。[本节设定取帧记录](episodes/section57-B/manifest.json)
