@@ -56,13 +56,31 @@ function outputSize(size: string): Size {
   return [count.parse(Number(match[1])), count.parse(Number(match[2]))];
 }
 
+// Avoid requiring one extra pixel when a decimal zoom lands on an integer boundary.
+function pixelsAtZoom(pixels: number, zoom: number) {
+  const value = pixels * zoom;
+  if (!Number.isFinite(value) || value > Number.MAX_SAFE_INTEGER) throw Error('最大推近倍数超出范围。');
+  return Math.ceil(value - 2 * Number.EPSILON * value);
+}
+
+function resolutionCheck(width: number, height: number) {
+  const failures: { id: string; source: Size; required: Size; missingZoom: boolean }[] = [];
+  const check = (id: string, source: Size, zoom: number, missingZoom = false) => {
+    const required: Size = [pixelsAtZoom(Math.max(1920, width), zoom), pixelsAtZoom(Math.max(1080, height), zoom)];
+    if (missingZoom || source[0] < required[0] || source[1] < required[1]) {
+      failures.push({ id, source, required, missingZoom });
+    }
+  };
+  return { check, report: () => ({ passed: failures.length === 0, failures }) };
+}
+
 // Fit by cover before zooming. The limiting edge depends on the aspect ratio.
 function estimate(source: Size, width: number, height: number, maxZoom: number) {
   const nativeScale = Math.max(width / source[0], height / source[1]) * maxZoom;
   return {
     source, maxZoom, nativeScale,
     nativeCrop: [Math.round(width / nativeScale), Math.round(height / nativeScale)],
-    target: [Math.ceil(width * maxZoom), Math.ceil(height * maxZoom)],
+    target: [pixelsAtZoom(width, maxZoom), pixelsAtZoom(height, maxZoom)],
   };
 }
 
@@ -73,43 +91,60 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
   const bytes = await readFile(file);
   const frames = storyboardFrames(JSON.parse(bytes.toString()));
   const magnification = z.number().min(1).max(Number.MAX_SAFE_INTEGER / Math.max(width, height));
-  const panel = z.object({ id, art: id, artSha256: hash, maxZoom: magnification.optional() });
+  const panel = z.object({
+    id, art: id, artSha256: hash, maxZoom: magnification.optional(),
+    nativeSize: z.tuple([count, count]).optional(),
+    sourceCrop: z.tuple([frame, frame, count, count]).optional(),
+  });
+  const resolution = resolutionCheck(width, height);
   const fallback = zoom === undefined ? 1 : magnification.parse(zoom);
   const scenes = [];
   for (const shot of frames) {
     const input = panel.safeParse(shot);
     if (!input.success) throw Error(`第 ${shot.id} 镜请核对单幅原图、SHA-256 与预计最大推近倍数 maxZoom。`);
-    const { art, artSha256, maxZoom = fallback } = input.data;
-    const source = await pngSize(path.dirname(file), art, artSha256);
+    const { art, artSha256, maxZoom = fallback, nativeSize, sourceCrop } = input.data;
+    const png = await pngSize(path.dirname(file), art, artSha256);
+    // A larger export cannot restore detail missing in the original panel.
+    const source: Size = [
+      Math.min(png[0], nativeSize?.[0] ?? png[0], sourceCrop?.[2] ?? png[0]),
+      Math.min(png[1], nativeSize?.[1] ?? png[1], sourceCrop?.[3] ?? png[1]),
+    ];
+    resolution.check(input.data.id, source, maxZoom, input.data.maxZoom === undefined && zoom === undefined);
     scenes.push({
-      id: input.data.id, ...estimate(source, width, height, maxZoom),
+      id: input.data.id, png, ...estimate(source, width, height, maxZoom),
       zoomSource: input.data.maxZoom !== undefined ? 'maxZoom' : zoom === undefined ? 'fullFrame' : 'scenario',
     });
   }
   scenes.sort((a, b) => b.nativeScale - a.nativeScale);
   return {
-    storyboardSHA256: sha256(bytes), width, height, scenes,
-    needsUpscale: scenes.filter(s => s.nativeScale > 1).map(s => s.id),
+    storyboardSHA256: sha256(bytes), width, height, scenes, resolution: resolution.report(),
+    needsUpscale: scenes.filter(s => s.source[0] < s.target[0] || s.source[1] < s.target[1]).map(s => s.id),
+    scaleAtLeast2x: scenes.filter(s => s.nativeScale >= 2).map(s => s.id),
     visualReview: 'required',
-    scope: '按单幅原图等比铺满估算。fullFrame 只算满幅，scenario 用指定倍数试算。成片按实际采样框另核。',
+    scope: '按单幅原图、原生尺寸和裁格的较小值核算。fullFrame 缺倍数，仅供估算。仍须核实原图来源和画质。',
   };
 }
 
 // The edit can introduce new poses and reuse one drawing at different zooms.
 // Start with the displayed cuts so an incomplete source list cannot pass.
-export async function screenCutCrops(file: string, size: string, sources: string, root = path.dirname(sources), fps?: number) {
+export async function screenCutCrops(file: string, size: string, sources?: string, root = path.dirname(sources ?? file), fps?: number) {
   const [width, height] = outputSize(size);
-  const [edit, bytes] = await Promise.all([readFile(file), readFile(sources)]);
+  const [edit, bytes] = await Promise.all([readFile(file), sources === undefined ? undefined : readFile(sources)]);
   const timeline = parseCuts(JSON.parse(edit.toString()), fps);
+  const resolution = resolutionCheck(width, height);
   const rows = z.array(z.object({
     key: id, source: id, sourceSha256: hash, sourceSize: z.tuple([count, count]).optional(),
   }));
-  const input = JSON.parse(bytes.toString());
+  const input = bytes ? JSON.parse(bytes.toString()) : [];
   const records = rows.parse(Array.isArray(input) ? input : input?.records);
   const byId = new Map(records.map(row => [row.key, row]));
   if (byId.size !== records.length) throw Error('原图清单中有重复画号。');
   const uses = new Map<string, typeof timeline.cuts>();
   for (const cut of timeline.cuts) {
+    if (!bytes) {
+      if (!cut.artSha256) throw Error('切镜表缺少原图路径或哈希，请用 --sources 提供原图清单。');
+      byId.set(cut.id, { key: cut.id, source: cut.id, sourceSha256: cut.artSha256 });
+    }
     const group = uses.get(cut.id);
     if (group) group.push(cut);
     else uses.set(cut.id, [cut]);
@@ -119,29 +154,35 @@ export async function screenCutCrops(file: string, size: string, sources: string
   const scenes = [];
   for (const [id, cuts] of uses) {
     const { source, sourceSha256, sourceSize } = byId.get(id)!;
+    if (cuts.some(c => c.artSha256 && c.artSha256 !== sourceSha256)) {
+      throw Error(`画号 ${id} 的原图清单与切镜表 SHA-256 不符。`);
+    }
     const pixels = await pngSize(root, source, sourceSha256);
     if (sourceSize?.some((n, i) => n !== pixels[i])) throw Error(`画号 ${id} 的原图尺寸与清单不符。`);
-    const intervals = cuts.map(({ startFrame, endFrame, maxZoom }) => {
+    const intervals = cuts.map(({ startFrame, endFrame, maxZoom, visualId, shotId }) => {
       if (!maxZoom || maxZoom < 1 || maxZoom > Number.MAX_SAFE_INTEGER / Math.max(width, height)) {
         throw Error(`画号 ${id} 在第 ${startFrame} 帧缺少有效的最大推近倍数，请核 maxZoom 或起止倍数。`);
       }
-      return { startFrame, endFrame, maxZoom };
+      return { startFrame, endFrame, maxZoom, ...(visualId ? { visualId, shotId } : {}) };
     });
     const peak = intervals.reduce((a, b) => a.maxZoom >= b.maxZoom ? a : b);
+    resolution.check(id, pixels, peak.maxZoom);
     scenes.push({ id, ...estimate(pixels, width, height, peak.maxZoom), peak, intervals });
   }
   scenes.sort((a, b) => b.nativeScale - a.nativeScale);
+  const cutsSHA256 = sha256(edit);
   return {
-    cutsSHA256: sha256(edit), sourcesSHA256: sha256(bytes), width, height,
+    cutsSHA256, sourcesSHA256: bytes ? sha256(bytes) : cutsSHA256, width, height,
     fps: timeline.fps, totalFrames: timeline.frames, cutCount: timeline.cuts.length, artCount: scenes.length,
     scaleAtLeast2x: scenes.filter(s => s.nativeScale >= 2).map(s => s.id),
-    scenes, visualReview: 'required',
-    scope: '每幅原图按各段最大倍数估算。peak 是最紧的画段，放大倍数仅用于安排实看顺序。',
+    scenes, resolution: resolution.report(), visualReview: 'required',
+    scope: '每幅原图按各段最大倍数估算。peak 是最紧的画段，成片另核实际采样框。',
   };
 }
 
 export async function screenCameraCrops(dir: string, size: string) {
   const [width, height] = outputSize(size);
+  const resolution = resolutionCheck(width, height);
   const [visualBytes, timeBytes] = await Promise.all(
     ['visual/manifest.json', 'timeline.json'].map(name => readFile(path.join(dir, name))),
   );
@@ -191,6 +232,7 @@ export async function screenCameraCrops(dir: string, size: string) {
       if (scale >= 2) counts.horizontal2x++;
       if (scale >= 3) counts.horizontal3x++;
     }
+    resolution.check(s.id, source, 1 / min);
     const crop = (pixels: Size) => pixels.map(v => Math.round(v * min));
     const scale = (pixels: Size) => width / (pixels[0] * min);
     scenes.push({
@@ -204,7 +246,7 @@ export async function screenCameraCrops(dir: string, size: string) {
   return {
     manifestSHA256: sha256(visualBytes), timelineSHA256: m.timeline, cameraSHA256: m.script,
     width, height, fps: t.fps,
-    totalFrames: next, counts, scenes, visualReview: 'required',
+    totalFrames: next, counts, scenes, resolution: resolution.report(), visualReview: 'required',
     frames: scenes.map(s => ({ frame: s.peakFrame, purpose: `第 ${s.id} 镜最大裁切，原图约 ${s.nativeCrop.join('×')}` })),
   };
 }
@@ -213,9 +255,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts';
   const usage = `${command} 视频版本目录 1920x1080
 ${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25]
-${command} --cuts 切镜.json 1920x1080 --sources 原图.json [--root 图源根目录] [--fps 24]
-逐幅核增强前的单幅 PNG 和哈希。每幅的 maxZoom 优先，未填用 --zoom 试算，两者都缺时只算满幅。
-切镜表逐段填 maxZoom 或单调推拉的起止倍数。原图数组填 key、source、sourceSha256，路径默认相对原图清单。`;
+${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源根目录] [--fps 24]
+逐幅核增强前的单幅 PNG 和哈希。最大推近后至少覆盖 1920×1080 和输出尺寸。逐幅填 maxZoom，固定全幅填 1，缺省用 --zoom。
+--storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。其他模式只报告实测或估算结果。
+scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --sources，原图路径默认相对切镜表。
+其他切镜表逐段填 maxZoom 或单调推拉的起止倍数。用 --sources 提供 key、source、sourceSha256，路径默认相对原图清单。`;
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
       storyboard: { type: 'boolean' }, zoom: { type: 'string' }, help: { type: 'boolean' },
@@ -224,19 +268,23 @@ ${command} --cuts 切镜.json 1920x1080 --sources 原图.json [--root 图源根�
     if (values.help) console.log(usage);
     else {
       if (positionals.length !== 2 || (!values.storyboard && values.zoom !== undefined) ||
-          (values.cuts ? values.storyboard || !values.sources : [values.sources, values.root, values.fps].some(v => v !== undefined))) {
+          (values.cuts ? values.storyboard || values.sources === '' : [values.sources, values.root, values.fps].some(v => v !== undefined))) {
         throw Error(usage);
       }
       const [input, size] = positionals;
       let report;
       if (values.cuts) {
-        report = await screenCutCrops(input, size, values.sources!, values.root, values.fps === undefined ? undefined : Number(values.fps));
+        report = await screenCutCrops(input, size, values.sources, values.root, values.fps === undefined ? undefined : Number(values.fps));
       } else if (values.storyboard) {
         report = await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom));
       } else {
         report = await screenCameraCrops(input, size);
       }
       console.log(JSON.stringify(report, null, 2));
+      if (values.storyboard && !report.resolution.passed) {
+        console.error(`分镜暂不能送审。${report.resolution.failures.length} 幅原图尺寸不足或缺少最大推近倍数，详见 resolution.failures。`);
+        process.exitCode = 2;
+      }
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

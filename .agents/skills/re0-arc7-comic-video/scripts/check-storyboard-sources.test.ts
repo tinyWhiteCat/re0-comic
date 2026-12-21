@@ -101,6 +101,17 @@ test('before subshots are checked in display order, including mixed before and a
   await assert.rejects(check(), /position.*02/);
 });
 
+test('includes a legacy landing drawing between the main action and the next shot', async () => {
+  const { root, board, file, check } = await fixture();
+  const prior = path.join(root, 'prior.json');
+  Object.assign(board.shots[0], { landing: 'a descriptive note' });
+  await writeFile(prior, JSON.stringify(board));
+  Object.assign(board.shots[0], { landing: { id: '01L', art: 'landing.png', transition: '下一次发力' } });
+  await check();
+  const report = await checkStoryboardSources(file, root, prior);
+  assert.deepEqual(report.transitionReview?.map(c => [c.from, c.to]), [['01', '01L'], ['01L', '02']]);
+});
+
 test('tracks preserve offscreen positions across subshots and flag the next visible comparison', async () => {
   const { board, check } = await fixture();
   const keys = ['昴', '屋面', '持管手'];

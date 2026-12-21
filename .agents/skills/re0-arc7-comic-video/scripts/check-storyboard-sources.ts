@@ -20,6 +20,11 @@ export function storyboardFrames(board: ObjectValue, version: 'previous' | 'curr
       else if (item?.position == null || item.position === 'after') after.push(item);
       else throw Error(`Invalid additionalFrames position in ${version} shot ${shot.id}: ${item.position}`);
     }
+    // Older boards store the final landing pose separately from additionalFrames.
+    const landing = shot?.landing;
+    if (landing && typeof landing === 'object' && ('art' in landing || 'image' in landing)) {
+      after.push(landing);
+    }
     return [...before, shot, ...after].map((frame: ObjectValue) => {
       if (typeof frame?.id !== 'string' || !frame.id.trim()) throw Error(`${version} storyboard requires nonempty shot IDs`);
       if (ids.has(frame.id)) throw Error(`Duplicate shot ID in ${version} storyboard: ${frame.id}`);
@@ -274,7 +279,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
---previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。
+--previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。
 按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
 visualDesign 的 settingsRevision、characters、overrides 或 references 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
 按两份 JSON 各自目录读取 art 或 image 原图计算 SHA-256。无法取图时使用 artSha256 或 imageSha256，缺少摘要时提示人工复核。

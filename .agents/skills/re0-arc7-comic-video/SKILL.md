@@ -12,12 +12,13 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 ## 从哪一步开始
 
 - **新节** 核 `source/novel/chapter070/` 的节号、本节和必要前文，从 `plan` 开始。首次运行或换环境先用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
-- **续做或返修** 对照[摘要](templates/episode-brief.md#本轮接手位置)和[采用指针](references/state-tool.md#一份状态与明确依赖)，从首个待办阶段接手。只有返修才加 `--repair`，成片反馈按[对应版本定位](references/execution.md#声画接点返修)。仅重传走 `delivery`。
+- **续做** 对照[摘要](templates/episode-brief.md#本轮接手位置)和[采用指针](references/state-tool.md#一份状态与明确依赖)，从首个待办阶段接手。仅重传走 `delivery`。
+- **返修** 给受影响阶段加 `--repair`。收到成片时码先读 `review --repair --risk frames`，按反馈版定位后再决定改哪里。
 - **独立海报或高清插画** 初绘和改稿只读 `--risk illustration`。用选定的插画做封面走 `covers`。
 
 ## 读当前需要的说明
 
-在仓库根目录运行 `read-stage.ts`。主 Agent 读阶段，子 Agent 按[分工](references/agent-work.md)读 `--role 岗位名`。遇到具体问题，按[索引](references/reading-guide.md#按问题打开专项)加 `--risk`。同一会话用 [`--after`](references/reading-guide.md#读取命令) 跳过已读说明，验收仍按当前版本核查证据。
+主 Agent 在仓库根目录按阶段读取。子 Agent 按[分工](references/agent-work.md)用 `--role 岗位名`。按[问题索引](references/reading-guide.md#按问题打开专项)选 `--risk`。同一会话用 [`--after`](references/reading-guide.md#读取命令) 跳过已读阶段的共用说明，仍须核验当前版本。
 
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
@@ -30,11 +31,11 @@ npx tsx "$tools/read-stage.ts" plan
 
 | 阶段 | 交接要点 |
 | --- | --- |
-| `plan` | 核同一故事线的前节采用图与[设定集](../../../data/source-webp/chapter07/settings/README.md)，定[场景](references/execution.md#场景设计)、角色高光和试裁样图。 |
-| `storyboard` | 按[分镜清单](references/quality-checklist.md#分镜)核图文和[全节造型](references/production-lessons.md#按角色核出场图)，经 Wormhole 送审。 |
+| `plan` | 核同一故事线的前节采用图与[设定集](../../../data/source-webp/chapter07/settings/README.md)，定[场景](references/execution.md#场景设计)、角色高光和试裁样图。按场次与轮次核[逐镜状态](references/source-fidelity.md#共享素材与逐镜状态)。 |
+| `storyboard` | 按[分镜清单](references/quality-checklist.md#分镜)核图文和[全节造型](references/production-lessons.md#按角色核出场图)。[单幅原图检查](references/production-lessons.md#画面模糊与压缩块)通过后，经 Wormhole 送审完整初稿。 |
 | `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕与[动作表](references/production-pipeline.md#动作首帧与长镜头)。 |
 | `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实测接触帧对拟音。 |
-| `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，用正式 MP4 [终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)。 |
+| `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，用正式 MP4 [终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)。按版本记录实看、听审和复验范围。 |
 | `covers` | 分镜获批、用户定题后，可并行制作[双比例封面和发布文案](references/quality-checklist.md#封面与简介)。 |
 | `package` → `delivery` | 成片和封面验收后[打整包](references/delivery-and-publishing.md#打包)。单发、重传按指定版本取件。 |
 

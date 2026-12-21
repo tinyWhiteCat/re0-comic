@@ -76,6 +76,60 @@ test('section 62 distinguishes repeat pronunciation, thin music, and residual no
   assert.match((await buildContext('render')).text, /拼检查图前.*缺代表帧先补抽/);
 });
 
+test('section 63 checks the current loop, consecutive contacts, hand orientation and reused drawings at the relevant stages', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /按场次核用途、陈设和在场者/);
+  assert.match(plan.text, /回放按原轮次.*切回本轮.*伤势、鞋袜、持物/);
+  assert.match(plan.text, /哪一轮报过名.*听者的反应/);
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /多臂角色逐对核姿势/);
+  assert.match(board.text, /支撑脚.*落地.*再次发力/);
+  assert.match(board.text, /批量出图前.*最大裁切/);
+  assert.match(board.text, /柄尾、护手、剑尖/);
+  const action = await buildRole('boards', { risks: ['action'] });
+  assert.match(action.text, /扫踝、落地、收膝.*承重/);
+  assert.match((await buildRole('boards')).text, /批量绘制前.*最紧取景/);
+  assert.match((await buildRole('continuity')).text, /同地不同场次.*本轮.*回放/);
+  assert.match((await buildRole('hands-props')).text, /掌心朝向.*空中接住与落地后捡起/);
+  assert.match((await buildRole('cut-review')).text, /回闪和复用段.*重绘过的同一手势/);
+  const hands = await buildRole('hands-props', { risks: ['hands'] });
+  assert.match(hands.text, /双手握剑.*虎口.*掌心/);
+  assert.match(hands.text, /抛接.*松手.*落点/);
+  const visuals = await buildContext('visuals', { risks: ['image-quality'] });
+  assert.match(visuals.text, /scenes.*--cuts.*--root.*keys/);
+  const review = await buildContext('review', { repair: true, risks: ['frames'] });
+  assert.match(review.text, /--cuts-sha256.*--video-sha256/);
+  assert.match(review.text, /visualId.*sameArt.*回放/);
+  assert.match(review.text, /喊人.*视线转向.*听者反应/);
+});
+
+test('native resolution is planned, checked on individual drawings and verified before sending', async () => {
+  for (const context of [await buildContext('plan'), await buildContext('storyboard'), await buildRole('boards')]) {
+    assert.match(context.text, /最大推近后.*1920×1080.*原生像素.*优先用 2560×1440/);
+  }
+  const boards = await buildContext('storyboard', { after: ['plan'], risks: ['image-quality'] });
+  assert.match(boards.text, /主画、裁格和补画.*禁止送审/);
+  assert.match(boards.text, /插值和超分.*原生尺寸/);
+  assert.match(boards.text, /resolution\.failures.*resolution\.passed/);
+  const upload = await buildContext('delivery', { channel: 'wormhole' });
+  assert.match(upload.text, /分镜送审.*storyboardSHA256.*resolution\.passed.*不上传/);
+});
+
+test('combined crop and feedback guidance distinguishes identifiers, camera keys and verification steps', async () => {
+  const { text } = await buildContext('review', { repair: true, risks: ['frames', 'image-quality'] });
+  const crops = section(text, '画面模糊与压缩块');
+  const frames = section(text, '成片抽帧');
+  assert.match(crops, /普通切镜表.*须配 `--sources`/);
+  assert.match(crops, /`scenes` 成片计划.*三元组.*倍率,水平百分比,垂直百分比/);
+  assert.match(crops, /visual\/manifest\.json.*四元组.*进度,缩放倍数/);
+  assert.match(frames, /\| `scenes` \|.*原图路径 `art`.*原图哈希/);
+  assert.match(frames, /\| `segments`.*画号 `art`/);
+  assert.match(frames, /定位时.*--cuts-sha256.*抽帧时.*--video-sha256/);
+  assert.match(frames, /可变帧率.*timeMs.*省略 `expectedVideo`/);
+  assert.equal(text.match(/--version V2 .*--cuts-sha256/g)?.length, 1);
+  assert.match(section(text, '成片终检'), /首次终检.*返修时.*变更和缺项/);
+});
+
 test('section 61 review starts with dialogue and native drawing checks before recording and rendering', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /我、您、他.*人名.*双方各说的时间/);

@@ -15,6 +15,12 @@ const base = z.object({
 });
 const segment = base.extend({ f: frame, end: frame });
 const span = base.extend({ startFrame: frame, endFrame: frame });
+const percent = z.number().min(0).max(100);
+const scene = z.object({
+  id, visualId: id, art: id, sha256: z.string().regex(/^[a-f0-9]{64}$/i).toLowerCase(),
+  frame, endFrame: frame, maxZoom: z.number().min(1).optional(),
+  keys: z.array(z.tuple([z.number().min(1), percent, percent])).nonempty().optional(),
+});
 const boardShot = z.object({ id, f0: frame, f1: frame, frames: z.array(segment).nonempty() });
 const header = z.looseObject({
   fps: positive.optional(), frames: z.int().positive().optional(),
@@ -29,9 +35,27 @@ function cut(input: z.infer<typeof base>, startFrame: number, endFrame: number, 
   return { id: input.art ?? input.id, startFrame, endFrame, shotId, maxZoom: largest || undefined };
 }
 
-function readCuts(input: z.infer<typeof header>) {
-  const { visualShots, segments, list, shots } = input;
-  if ([visualShots, segments, list].filter(v => v !== undefined).length > 1) throw Error('有多份画面清单，请只保留一份。');
+type Cut = ReturnType<typeof cut> & { visualId?: string; artSha256?: string };
+
+function readCuts(input: z.infer<typeof header>): Cut[] {
+  const { visualShots, segments, list, shots, scenes } = input;
+  if ([visualShots, segments, list, scenes].filter(v => v !== undefined).length > 1) throw Error('有多份画面清单，请只保留一份。');
+  if (scenes !== undefined) {
+    // A shot can contain multiple drawings, and a drawing may return under a different filename.
+    const visuals = new Set<string>(), hashes = new Map<string, string>();
+    return z.array(scene).nonempty().parse(scenes).map(s => {
+      if (visuals.has(s.visualId)) throw Error(`重复画段 ${s.visualId}。`);
+      visuals.add(s.visualId);
+      const name = path.normalize(s.art);
+      if (hashes.has(name) && hashes.get(name) !== s.sha256) throw Error(`${s.art} 对应多个 SHA-256，请核对原图版本。`);
+      hashes.set(name, s.sha256);
+      const maxZoom = s.keys?.reduce((max, [z]) => Math.max(max, z), s.maxZoom ?? 1) ?? s.maxZoom;
+      return {
+        id: s.art, shotId: s.id, visualId: s.visualId, artSha256: s.sha256,
+        startFrame: s.frame, endFrame: s.endFrame, maxZoom,
+      };
+    });
+  }
   if (segments !== undefined || list !== undefined) {
     return z.array(segment).nonempty().parse(segments === undefined ? list : segments)
       .map(s => cut(s, s.f, s.end));
@@ -68,10 +92,12 @@ export function parseCuts(data: unknown, fps?: number) {
   return { fps, frames: end, cuts };
 }
 
-export async function locateFeedback(file: string, version: string, times: string[], rate?: number, videoSha256?: string) {
+export async function locateFeedback(file: string, version: string, times: string[], rate?: number, videoSha256?: string, cutsSha256?: string) {
   if (!version?.trim() || !times.length) throw Error('请提供反馈对应的版本和至少一个时码。');
   if (videoSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(videoSha256)) throw Error('请提供这版成片的完整 SHA-256。');
   const bytes = await readFile(file);
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  if (cutsSha256 !== undefined && sha256 !== cutsSha256.toLowerCase()) throw Error('切镜表 SHA-256 与反馈版记录不符。');
   const data = JSON.parse(bytes.toString());
   const declared = typeof data?.version === 'string' ? data.version.trim() : '';
   if (/^V\d+(?:\.\d+)*$/i.test(declared) && version.trim().toUpperCase() !== declared.toUpperCase()) {
@@ -88,37 +114,40 @@ export async function locateFeedback(file: string, version: string, times: strin
     if (i < 0) throw Error(`${time} 超出这版时间线。`);
     const current = cuts[i];
     // Consecutive camera moves on one drawing can hide the next pose.
-    const previous = cuts.slice(0, i).findLast(c => c.id !== current.id) ?? null;
-    const next = cuts.slice(i + 1).find(c => c.id !== current.id) ?? null;
-    const sameArt = cuts.filter(c => c !== current && c.id === current.id);
-    function sample(frame: number, label: string) {
-      frames.push({ frame, purpose: `${version} ${time} · ${label}` });
+    const sameDrawing = (c: Cut) => current.artSha256 ? c.artSha256 === current.artSha256 : c.id === current.id;
+    const previous = cuts.slice(0, i).findLast(c => !sameDrawing(c)) ?? null;
+    const next = cuts.slice(i + 1).find(c => !sameDrawing(c)) ?? null;
+    const sameArt = cuts.filter(c => c !== current && sameDrawing(c));
+    function sample(frame: number, label: string, c: Cut) {
+      frames.push({ frame, purpose: `${version} ${time} · ${label} ${c.visualId ?? c.id}` });
     }
-    if (previous) sample(previous.endFrame - 1, '前图 ' + previous.id);
-    if (frame !== current.startFrame) sample(current.startFrame, '段首 ' + current.id);
-    sample(frame, '反馈位置 ' + current.id);
-    if (frame !== current.endFrame - 1) sample(current.endFrame - 1, '段尾 ' + current.id);
-    if (next) sample(next.startFrame, '后图 ' + next.id);
-    for (const c of sameArt) sample(c.startFrame, '复用 ' + c.id);
+    if (previous) sample(previous.endFrame - 1, '前图', previous);
+    if (frame !== current.startFrame) sample(current.startFrame, '段首', current);
+    sample(frame, '反馈位置', current);
+    if (frame !== current.endFrame - 1) sample(current.endFrame - 1, '段尾', current);
+    if (next) sample(next.startFrame, '后图', next);
+    for (const c of sameArt) sample(c.startFrame, '复用', c);
     return { time, frame, previous, current, next, sameArt };
   });
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  const note = '只按画面分段定位。使用普通 shots 时，先核对每段是否对应实际切画。';
+  const note = cuts[0].artSha256
+    ? '按 scenes 声明的原图 SHA-256 找复用段。另核实际文件、裁切和叠画。'
+    : '只按画面分段定位。使用普通 shots 时，先核对每段是否对应实际切画。';
   const expectedVideo = { fps, totalFrames, sha256: videoSha256?.toLowerCase() };
   return { version, file, sha256, fps, totalFrames, expectedVideo, matches, frames, note };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const help = '用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/locate-feedback.ts 时间线.json --version V1 [--fps 24] [--video-sha256 成片哈希] 04:02 07:03.125\n' +
-    '用这版恒定帧率成片的 segments、list、shots[].frames 或 visualShots / shots。零起帧区间 [startFrame,endFrame)，前后图跳过同图复用段。';
+  const help = '用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/locate-feedback.ts 切镜.json --version V1 [--fps 24] [--cuts-sha256 切镜表哈希] [--video-sha256 成片哈希] 04:02 07:03.125\n' +
+    '用反馈版恒定帧率成片的 scenes、segments、list、shots[].frames 或 visualShots / shots。帧号从 0 起，含起帧不含结束帧。scenes 按原图 SHA-256 查复用。';
   try {
     const { values, positionals: [file, ...times] } = parseArgs({ allowPositionals: true, options: {
-      version: { type: 'string' }, fps: { type: 'string' }, 'video-sha256': { type: 'string' }, help: { type: 'boolean' },
+      version: { type: 'string' }, fps: { type: 'string' }, 'video-sha256': { type: 'string' },
+      'cuts-sha256': { type: 'string' }, help: { type: 'boolean' },
     } });
     if (values.help) console.log(help);
     else if (!file || !values.version || !times.length) throw Error(help);
     else console.log(JSON.stringify(await locateFeedback(file, values.version, times,
-      values.fps === undefined ? undefined : Number(values.fps), values['video-sha256']), null, 2));
+      values.fps === undefined ? undefined : Number(values.fps), values['video-sha256'], values['cuts-sha256']), null, 2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

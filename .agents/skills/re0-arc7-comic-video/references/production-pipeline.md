@@ -373,16 +373,25 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-caption-layout.ts \
 
 按[终检清单](quality-checklist.md#成片终检)把同版动作、正式相机、长镜与反馈报告的 `frames` 合并为一次抽帧请求。单项可直接传含非空 `frames` 数组的报告。`--cuts` 只估算画段，须用实际取景核出帧号再补入请求。
 
-**按反馈版本取帧** 对照交付记录选 MP4 和切镜表。恒定帧率用 [locate-feedback.ts](../scripts/locate-feedback.ts)，按本版替换示例参数。生成的 `定位-V2.json` 可直接用作下文的帧请求。
+**按反馈版本取帧** 先对照交付记录选 MP4 和切镜表。恒定帧率用 [locate-feedback.ts](../scripts/locate-feedback.ts)。可变帧率跳过定位命令，直接按下文的 `timeMs` 抽帧，省略 `expectedVideo`。
 
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
-npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --video-sha256 成片哈希 07:47 > 定位-V2.json
+npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --cuts-sha256 切镜表哈希 --video-sha256 成片哈希 07:47 > 定位-V2.json
 ```
 
-- 切镜表从 0 连续覆盖全片，含首帧、不含尾帧。总帧数 `frames` 可从末段推算，`fps` 可由 `--fps` 补齐。`segments`、`list` 和 `shots[{id,f0,f1,frames}]` 的镜内画段用 `{id,f,end}`。`visualShots` 或按画面分段的 `shots` 用 `{id,startFrame,endFrame}`。切镜表的 `art` 填画号，缺省用 `id`。分镜预查的 `art` 则填文件路径。
-- 时码格式 `分:秒[.毫秒]`。`matches` 列当段、前后不同图和同图复用段。另查不同画号里的同一手势。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 才是 39a。
-- 恒定帧率合并请求时保留 `expectedVideo`。按 `totalFrames` 和 `fps` 核帧数与时序。PTS 按显示顺序连续，DTS 按包序严格递增。`expectedVideo.sha256` 核 MP4，缺失时另核同长度版本。定位报告顶层 `sha256` 对应切镜表。可变帧率省略 `expectedVideo`，用 `timeMs` 直接查显示帧。
+切镜表只选一种画面清单。从第 0 帧连续覆盖全片，含起帧、不含结束帧。`frames` 可从末段推算，`fps` 缺失时用 `--fps` 补齐。
+
+| 画面清单 | 每段字段 | `sameArt` 复用依据 |
+| --- | --- | --- |
+| `scenes` | 镜号 `id`、唯一画段名 `visualId`、`frame`、`endFrame`、原图路径 `art`、文件哈希 `sha256` | 按清单声明的原图哈希匹配，改名仍能找到。实际文件另用[裁切检查](production-lessons.md#画面模糊与压缩块)核验。 |
+| `segments`、`list` 或 `shots[{id,f0,f1,frames}]` 中的 `frames` | `id,f,end` | 按画号 `art` 匹配，省略时用画段 `id`。 |
+| `visualShots` 或按画面分段的 `shots` | `id,startFrame,endFrame` | 同上。含配音字时的 `shots` 另配 `visualShots`。 |
+
+- 时码填 `分:秒[.毫秒]`。`matches` 列出当前画段、前后不同原图和复用段。用 `scenes` 时，输出的 `shotId` 是镜号，`id` 是原图路径。
+- `--version` 标明反馈版。定位时用 `--cuts-sha256` 核切镜表，抽帧时才核 `--video-sha256` 指定的 MP4。哈希取自该版验收记录，缺失时省略对应参数，另查交付记录。帧数和配音相同也可能换过画。
+- 时码只对应反馈版。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 才是 39a。
+- `定位-V2.json` 可直接抽帧。合并同版请求时保留 `expectedVideo`，用 `totalFrames` 和 `fps` 核帧数与时序，PTS 按显示顺序连续，DTS 按包序严格递增。`expectedVideo.sha256` 对应 MP4，顶层 `sha256` 对应切镜表。
 
 **抽帧请求** 每项填非空 `purpose`，选零起显示帧号 `frame`、毫秒 `timeMs` 或区间 `[startFrame,endFrame)`。`timeMs` 从成片首帧起算，取非负整数，按采用音定位时计入片头和留白。
 

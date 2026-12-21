@@ -61,6 +61,53 @@ test('prefers visualShots to speech timing and keeps an explicit art key', () =>
   assert.throws(() => parseCuts({ shots: [{ ...shots[0], words: [] }] }, 24), /配音/);
 });
 
+const scene = {
+  id: '45', visualId: '45-0', frame: 0, endFrame: 24, art: 'grip.png', sha256: 'a'.repeat(64),
+  keys: [[1, 50, 50], [1.3, 45, 70], [1.1, 50, 60]],
+};
+
+test('locates poses by artwork across filenames, shot boundaries, and a replay', async t => {
+  const row = (shot: string, pose: string, start: number, art: string, digit: string) => ({
+    ...scene, id: shot, visualId: pose, frame: start, endFrame: start + 24, art, sha256: digit.repeat(64),
+  });
+  const file = await fixture(t, { fps: 24, frames: 144, scenes: [
+    scene,
+    row('45', '45-1', 24, 'lion.png', 'b'), row('46', '46-0', 48, 'lion-copy.png', 'B'),
+    row('46', '46-1', 72, 'grip-copy.png', 'a'), row('46', '46-2', 96, 'throw.png', 'c'),
+    row('58', '58-1', 120, 'throw.png', 'c'),
+  ] });
+  const report = await locateFeedback(file, 'V3', ['00:01', '00:03', '00:04']);
+  const [lion, grip, release] = report.matches;
+  assert.equal(lion.next?.visualId, '46-1');
+  assert.equal(grip.previous?.visualId, '46-0');
+  assert.equal(grip.current.shotId, '46');
+  assert.equal(grip.current.id, 'grip-copy.png');
+  assert.equal(grip.current.maxZoom, 1.3);
+  assert.deepEqual(grip.sameArt.map(c => c.visualId), ['45-0']);
+  assert.deepEqual(release.sameArt.map(c => c.visualId), ['58-1']);
+  assert.ok(report.frames.some(f => f.frame === 120 && f.purpose.includes('复用 58-1')));
+  assert.equal(release.next, null);
+});
+
+test('checks the cut list fingerprint even when two edits have identical timing and no version field', async t => {
+  const file = await fixture(t, { fps: 24, scenes: [scene] });
+  const { sha256 } = await locateFeedback(file, 'V2', ['00:00']);
+  await locateFeedback(file, 'V2', ['00:00'], 24, undefined, sha256.toUpperCase());
+  await writeFile(file, JSON.stringify({ fps: 24, scenes: [{ ...scene, sha256: 'c'.repeat(64) }] }));
+  await assert.rejects(locateFeedback(file, 'V2', ['00:00'], 24, undefined, sha256), /切镜表 SHA-256/);
+});
+
+test('rejects conflicting artwork, duplicate scene IDs, and the wrong camera key format', () => {
+  const next = { ...scene, visualId: '45-1', frame: 24, endFrame: 48 };
+  const pair = (changes: object) => parseCuts({ scenes: [scene, { ...next, ...changes }] }, 24);
+  assert.throws(() => pair({ visualId: scene.visualId }), /重复画段/);
+  assert.throws(() => pair({ art: './grip.png', sha256: 'b'.repeat(64) }), /多个 SHA-256/);
+  assert.throws(() => pair({ keys: [[0, 1, 0.5, 0.5]] }), /keys/);
+  assert.throws(() => pair({ sha256: 'not-a-hash' }), /sha256/);
+  assert.throws(() => pair({ frame: 25 }), /缺帧/);
+  assert.throws(() => parseCuts({ scenes: [scene], segments }, 24), /多份/);
+});
+
 test('fails on missing timing, invalid ranges, conflicting rates or out-of-bounds feedback', async t => {
   assert.throws(() => parseCuts({ segments }), /--fps/);
   assert.throws(() => parseCuts({ segments, fps: 24 }, 25), /帧率/);
