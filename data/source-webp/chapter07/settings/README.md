@@ -18,6 +18,7 @@
 | 道具 P04 | [亚拉基亚的树枝](props/sheets/04-arakiya-branch.png) · [制作说明](props/04-arakiya-branch.md) | 统一第25节用到的长枝、短枝及持有状态。 |
 | 道具 P05 | [古拉尔都市厅世界地图母图](props/sheets/02-gurall-world-map.png) · [制作说明](props/02-gurall-world-map.md) | 沿用第28节地图的纸幅和地形。 |
 | 道具 P06 | [普莉希拉的冰发卡](props/sheets/06-ice-hairclip.png) · [设定与图证](props/06-ice-hairclip.md) | 第 57-B 节 03:08，艾米莉娅左掌凝出的六瓣冰花。第 14 镜扣在普莉希拉高马尾根部。 |
+| 道具 P07 | [托德的手斧 · 剑奴孤岛](props/sheets/07-todd-island-hatchet.png) · [取斧、握持与投影](props/07-todd-island-hatchet.md) | 第 72 节走廊取斧起沿用。裸木短柄、方背、单侧扇形刃。腰带皮袢留在腰间。 |
 | 场景 · 卡欧斯弗莱姆客栈 | [布局与走位](../../../../docs/settings/chapter070/chaosflame-inn.md) · [平面图](scenes/chaosflame-inn/room-plan.svg) · [场景资产清单](scenes/chaosflame-inn/manifest.json) | 第 40 节以同一间起居室贯穿，固定两间卧室、走廊门、窗、沙发和埃布尔的靠窗座位。 |
 | 场景 · 古拉尔都市厅会议室 | [布置与机位](../../../../docs/settings/chapter070/gurall-council-room.md) · [场景资产清单](scenes/gurall-council-room/manifest.json) | 对照圆桌、门窗、灯位和会谈中地图的位置。 |
 | 场景 · 古拉尔宅邸起居厅 | [布置与机位](../../../../docs/settings/chapter070/gurall-mansion.md) · [全景](episodes/section54-B/sheets/storyboard-v1-shot-03.png) · [清单](episodes/section54-B/manifest.json) | 第 54-B 节第 03 至 14 镜，核对花窗、拱门、高座和人物进出方向。 |

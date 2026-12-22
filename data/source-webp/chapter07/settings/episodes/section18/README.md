@@ -9,6 +9,8 @@
 
 ## 兵器及物件
 
+下列斧图用于古拉尔。第 72 节末及剑奴孤岛走廊的续镜请用 [P07 托德的手斧](../../props/07-todd-island-hatchet.md)。
+
 - 城门交锋（第29–32镜）沿用巷中的单手斧。对照设定图核外凸银刃、直柄和双银箍，再按 V14 第30镜核柄长、握位和格挡接点。[单手斧设定图](sheets/todd-axe.webp) · [V14 第30镜](../../../../../productions/chapter070/section18/storyboard-v14/images/shot-30.png)
 - 酒馆火场（第03镜）以 V14 采用图为准。托德一手撑膝，一手斜握弧刃手斧，手腕顺着前臂。[V14 第03镜](../../../../../productions/chapter070/section18/storyboard-v14/images/shot-03.png)
 - V3 长柄斧图供历史回查。城门段的长柄画法可对照日文原著的「長柄」描写。[V3 长柄斧设定图](sheets/todd-axe-long.webp) · [城门段合稿复核](../../../../../productions/chapter070/section18/storyboard-v13-revisions/continuity.md#单手斧)

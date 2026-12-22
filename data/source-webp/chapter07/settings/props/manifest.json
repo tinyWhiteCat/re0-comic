@@ -265,6 +265,40 @@
         "57-B.md:197",
         "57-B.md:205"
       ]
+    },
+    {
+      "id": "P07-todd-island-hatchet",
+      "name": "托德的手斧 · 剑奴孤岛",
+      "status": "registered",
+      "image": "sheets/07-todd-island-hatchet.png",
+      "notes": "07-todd-island-hatchet.md",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1520194,
+      "sha256": "6b8ee0a41608ae44411d8d6dbf0b1b75274ad027e3015db1fa2813f302d8f46f",
+      "viewCount": 1,
+      "viewNote": "侧视图。木柄在左，方背在右，单刃向下。",
+      "origin": {
+        "episode": "chapter070-section72",
+        "method": "按用户提供的第 72 节腰间取斧近景补绘，补全手掌和腰带皮袢遮挡的木柄。"
+      },
+      "registration": {
+        "date": "2026-12-22",
+        "scope": "第 72 节末、第 73 节及同一场面的续镜和回放。"
+      },
+      "design": {
+        "shape": "平截裸木短柄，方形铁套，内收斧颈，暗灰单侧扇形斧面，微凸亮刃。",
+        "use": "腰间横挂，抽出后皮袢留在腰带上。局部和投影都照此轮廓绘制。",
+        "limits": "古拉尔旧图只用于原场景。原著没有说明两地的斧头是否为同一件实物。"
+      },
+      "sourceAnchors": [
+        "72.md:867—871",
+        "73.md:119",
+        "73.md:145",
+        "73.md:261",
+        "73.md:445",
+        "73.md:561—571"
+      ]
     }
   ]
 }
