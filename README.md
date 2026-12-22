@@ -155,9 +155,9 @@ npm run test:e2e
 
 项目内置 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)，将制作中确认的要求整理为后续各节可复用的流程：原著与解说衔接、彩色关键分镜及人体结构检查、已确认音色配音和读音修正、全片底部居中的双语字幕、逐镜缓慢推进、背景音乐与动作音效、右下角的 Re:0 风格片尾字标、封面简介、Wormhole视频链接和按授权发送的素材邮件交付。
 
-生成分镜稿后，由用户确认分镜稿并选择本期音色，再开始正式配音、混音和渲染。分镜稿包含编号彩图、逐镜台词、转场与预计时长。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini · Leda（清透亲切）](docs/voice-profiles/gemini-leda.md) 和 [MiMo「冰糖」](docs/voice-profiles/mimo-bingtang-default.md) 供试听。同一版本和同一范围内已有的确认可沿用，实质性的图文修改需复核受影响内容。
+分镜送审时只请用户审稿，稿件包含编号彩图、逐镜台词、镜内动作或运镜说明、转场与预计时长。完整分镜获批、开始制作视频时，再确认本期旁白音色。用户已指定就沿用。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini · Leda（清透亲切）](docs/voice-profiles/gemini-leda.md) 和 [MiMo「冰糖」](docs/voice-profiles/mimo-bingtang-default.md) 供试听。同一版本和同一范围内已有的确认可沿用，实质性的图文修改需复核受影响内容。
 
-每期完整制作默认交付视频和发布素材包。素材包包含 `封面_4x3.png`、`封面_16x9.png`、`发布文案.txt` 和 `最终分镜稿.pdf`。两张封面共用获批主标题，分别适配构图。发布文案只提供一套 [B 站标题、简介和 tags](.agents/skills/re0-arc7-comic-video/references/production-defaults.md#b站发布文案)。标题突出系列标识和本节悬念，简介分段交代人物处境和看点，邀请观众讨论、支持系列。按最终混音核对配乐和音效，在简介末尾保留必要署名与许可。最终分镜稿使用成片采用并获批的完整图文版。其他制作资料按明确请求另附。 [默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
+每期完整制作默认交付视频和发布素材包。开始制作发布素材时，先给用户看文字版封面主标题，确认后再生成素材。本期已定题就直接沿用。素材包包含 `封面_4x3.png`、`封面_16x9.png`、`发布文案.txt` 和 `最终分镜稿.pdf`。两张封面共用获批主标题，分别适配构图。发布文案只提供一套 [B 站标题、简介和 tags](.agents/skills/re0-arc7-comic-video/references/production-defaults.md#b站发布文案)。标题突出系列标识和本节悬念，简介分段交代人物处境和看点，邀请观众讨论、支持系列。按最终混音核对配乐和音效，在简介末尾保留必要署名与许可。最终分镜稿使用成片采用并获批的完整图文版。其他制作资料按明确请求另附。 [默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
 
 用户于2026年11月15日确认通过 Wormhole 上传视频、通过 Gmail 发送素材。视频在新匿名会话下载并核对解密后文件的 SHA-256，核验后在聊天中发完整分享链接（有 `#` 解密片段时一并发出）。素材 ZIP 发到会话中已授权的邮箱。同一素材已有发送接受回执时复用回执，规则更新本身无需重发。平台限制、保留期和预览能力以当次实测为准。 [Wormhole](https://wormhole.app/) · [交付参考](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)
 

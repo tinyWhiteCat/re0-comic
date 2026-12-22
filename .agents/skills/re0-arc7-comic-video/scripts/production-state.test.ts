@@ -86,6 +86,42 @@ test('voice edits invalidate downstream even after refreeze; independent covers 
   assert.equal(f.run('check', 'render').status, 2);
   assert.equal(f.run('check', 'covers').status, 0);
 });
+test('covers do not execute before a current, explicit title approval is bound to the inputs', () => {
+  const f = fixture();
+  assert.equal(f.freeze('storyboard').status, 0);
+  const marker = path.join(f.dir, 'generated');
+  const args = [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(marker)},'ran')`];
+  const run = () => f.run('run', 'covers', '--', ...args);
+  f.configure('covers', args);
+  assert.match(run().stderr, /covers\.titleApproval/);
+  const state = JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  const record = 'title.json';
+  state.stages.covers.titleApproval = record;
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  const approve = (overrides: Record<string, unknown> = {}) => writeFileSync(path.join(f.dir, record), JSON.stringify({
+    episode: state.episode, coverTitle: '奇迹的背后', userApproved: true, approvalReference: 'user-message-id', ...overrides,
+  }));
+  approve();
+  assert.match(run().stderr, /covers\.inputs/);
+  state.stages.covers.inputs.push(record);
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  for (const invalid of [{ episode: 'another' }, { coverTitle: ' ' }, { userApproved: false }, { approvalReference: '' }]) {
+    approve(invalid);
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /confirm the cover title/);
+  }
+  assert.equal(existsSync(marker), false);
+  approve();
+  assert.equal(run().status, 0);
+  assert.equal(existsSync(marker), true);
+  assert.match(f.freeze('covers', { approvalReference: 'another-message' }).stderr, /same title approval/);
+  assert.equal(f.freeze('covers').status, 0);
+  assert.equal(JSON.parse(run().stdout).skipped, true);
+  approve({ coverTitle: '新提案', userApproved: false });
+  assert.equal(f.run('check', 'covers').status, 2);
+  assert.match(run().stderr, /confirm the cover title/);
+});
 test('unapproved covers do not block render but do block complete packaging', () => {
   const f = fixture(); f.throughRender(); assert.equal(f.run('check', 'render').status, 0);
   assert.equal(f.freeze('review').status, 0);

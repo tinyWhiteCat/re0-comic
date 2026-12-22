@@ -125,6 +125,57 @@ test('section 51 binds the spoken trigger in 16B to the independent roof cut in 
   assert.equal(checkActionTiming({ fps: 24, shots }, [{ ...manual, firstFrame: 7008, basis: '实看切入帧' }]).timingMatched, true);
 });
 
+function documentedInputs() {
+  const doc = readFileSync(new URL('../references/production-pipeline.md', import.meta.url), 'utf8');
+  const inputs = new Map(Array.from(doc.matchAll(/^`([^`\n]+\.json)`\n\n```json\n([\s\S]*?)\n```/gm),
+    ([, file, json]) => [file, JSON.parse(json)] as const));
+  return { doc, inputs };
+}
+
+test('67 catches an early reach inside the previous shot even when the grab and foley agree', () => {
+  const { inputs } = documentedInputs();
+  const clip = inputs.get('跨镜词位.json');
+  const [earlyReach, contact] = inputs.get('跨镜动作.json');
+  const grab = { ...contact, foley: [{ id: 'pat' }] };
+  const fx = { fps: 24, events: [{ id: 'pat', track: 'effects', first: 10234 / 24 }] };
+  // The first visible pose precedes the V2 animation marker by six frames.
+  const old = checkActionTiming(clip, [earlyReach, grab], undefined, fx);
+  assert.equal(old.timingMatched, false);
+  assert.equal(old.foleyChecks?.[0].matched, true);
+  assert.deepEqual(old.checks.map(c => [c.targetFrame, c.deltaFrames]), [[10218, -140], [10234, 0]]);
+  for (const n of [10077, 10078, 10079, 10160, 10161, 10217, 10218, 10226, 10233, 10234]) {
+    assert.ok(old.frames.some(f => f.frame === n));
+  }
+  const fixed = checkActionTiming(clip, [
+    { ...earlyReach, firstFrameShotId: undefined, firstFrame: 10218, basis: '「吧」收音后起手。第 10217 帧垂手，下一帧屈肘。' },
+    grab,
+  ], undefined, fx);
+  assert.equal(fixed.timingMatched, true);
+  assert.equal(fixed.visualReview, 'required');
+});
+
+test('cross-shot measurements keep the planned cue and observed frames within their own spans', () => {
+  const clip = { fps: 24, shots: [
+    { id: 'A', startFrame: 0, endFrame: 24, words: [{ char: '抓', t: 0.5 }] },
+    { id: 'B', startFrame: 24, endFrame: 48 },
+  ] };
+  const measured = { id: 'A', token: '抓', result: '抓住', firstFrameShotId: 'B', firstFrame: 26, basis: '实看指尖' };
+  const check = (fields: object) => checkActionTiming(clip, [{ ...measured, ...fields }]);
+  const progress = [{ frame: 24, label: '抬手' }, { frame: 25, label: '靠近' }, { frame: 26, label: '接触' }];
+  const late = check({ progress });
+  assert.equal(late.checks[0].deltaFrames, 14);
+  assert.equal(late.timingMatched, false);
+  assert.ok(late.frames.some(f => f.frame === 25 && f.purpose.includes('靠近')));
+  assert.throws(() => check({ firstFrameShotId: undefined }), /越出/);
+  assert.throws(() => check({ firstFrameShotId: 'C' }), /找不到/);
+  assert.throws(() => check({ firstFrame: 23 }), /越出/);
+  assert.throws(() => check({ firstFrame: 48 }), /越出/);
+  assert.throws(() => check({ firstFrame: undefined, art: 'B' }), /firstFrameShotId/);
+  assert.throws(() => check({ firstFrame: undefined, visualId: 'B' }), /firstFrameShotId/);
+  assert.throws(() => check({ progress: [{ frame: 23, label: '抬手' }, ...progress.slice(1)] }), /越界/);
+  assert.throws(() => check({ offsetMs: 500 }), /越出本镜/);
+});
+
 test('independent cuts need unique, ordered visuals and unambiguous word times', () => {
   const visual = { id: '22', startFrame: 8317, endFrame: 8812 };
   const cut = { id: '22B', token: '捂着', visualId: '22', result: '捂眼' };
@@ -368,9 +419,7 @@ test('sound duration bounds scheduled and measured onsets even without explicit 
 });
 
 test('the documented three-arrival example runs with the published inputs and command order', () => {
-  const doc = readFileSync(new URL('../references/production-pipeline.md', import.meta.url), 'utf8');
-  const inputs = new Map(Array.from(doc.matchAll(/^`([^`\n]+\.json)`\n\n```json\n([\s\S]*?)\n```/gm),
-    ([, file, json]) => [file, JSON.parse(json)] as const));
+  const { doc, inputs } = documentedInputs();
   const command = doc.match(/check-action-timing\.ts" (\S+) (\S+) (\S+) --sound-plan (\S+) >/);
   assert.ok(command);
   const [words, actions, cuts, audio] = command.slice(1).map(file => {

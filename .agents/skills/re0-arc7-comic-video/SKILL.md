@@ -27,7 +27,7 @@ npx tsx "$tools/read-stage.ts" plan
 
 ## 按阶段推进
 
-**完整分镜获用户确认且本期声线选定后，才正式配音、混音和渲染。** 同版同范围沿用原确认，实质改动重审受影响部分。[待审期间可做的工作](references/execution.md#阶段依赖)
+**分镜阶段不问音色。完整分镜获批后，开始制作视频时再请用户选定旁白音色。** 本期已选就沿用，选定后再正式配音、混音和渲染。同版同范围沿用原确认，实质改动只重审受影响部分。[待审期间可做的工作](references/execution.md#阶段依赖)
 
 | 阶段 | 交接要点 |
 | --- | --- |
@@ -36,7 +36,7 @@ npx tsx "$tools/read-stage.ts" plan
 | `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕与[动作表](references/production-pipeline.md#动作首帧与长镜头)。等长补录核时码用 `--risk retakes`。 |
 | `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实际发声动作对拟音，分轨听对白停顿和切镜余响。 |
 | `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，对导出 MP4 做[终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)，记录实看、听审和复验范围。 |
-| `covers` | 按[素材范围](references/production-defaults.md#当前默认规格)定交付项。分镜获批、用户定题后可并行制作[封面和文案](references/quality-checklist.md#封面与简介)。[特殊题字](references/reading-guide.md#按问题打开专项)加 `--risk cover`。 |
+| `covers` | 按[素材范围](references/production-defaults.md#当前默认规格)定交付项。先发文字版封面主标题，等用户确认，已指定就沿用。定题且分镜获批后再做[封面和文案](references/quality-checklist.md#封面与简介)。[特殊题字](references/reading-guide.md#按问题打开专项)加 `--risk cover`。 |
 | `package` → `delivery` | 制作或更新整包时，成片和封面验收后再[打包](references/delivery-and-publishing.md#打包)。 |
 | `delivery` 单独交付 | 已备妥的送审稿、单件或指定版重传，按[交付范围](references/delivery-and-publishing.md#交付范围与取件)核版本和回执，跳过整包流程。 |
 

@@ -31,13 +31,13 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/locate-feedback.ts`、`extract-review-frames.ts` | 按反馈版切镜表定位，再按帧号、词位或区间[抽取 PNG](#成片抽帧)，可跟随主体裁图、核时间戳和筛查[隔帧停跳](#平移时的隔帧停跳)。 |
 | 技能的 `scripts/build-ffconcat.ts` | [按累计帧数生成拼接清单](#恒定帧率分段合片)，或用 `--check` 单独检查成片视频包时序。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
-| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard`，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 查各画段，正式相机模式逐帧核算原图和增强图。 |
+| 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard` 核单幅原生尺寸并估算裁区，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
 | 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
-| 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分别检查背景和动作部位。 |
+| 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和人物动作。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
 | `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
@@ -230,7 +230,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 3. 同图变焦或局部动效用实测 `firstFrame`，在 `basis` 写清依据，如裁区、图层记录或逐帧观察。不可把计划帧抄成实测值。
 4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。跨段切镜时保留实测帧与计划帧的差值。段内多次揭示或回切时，按每次变化另选 `art` 或 `firstFrame`。
 
-重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音。动作的 `offsetMs` 和 `basis` 用于预先说明有意错开的时间和原因。计划帧仍须在触发词所在配音段内，只有 `visualId` 定位的实测首帧可跨段。
+重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音。动作的 `offsetMs` 和 `basis` 用于预先说明有意错开的时间和原因。计划帧仍须在触发词所在配音段内。跨段实测可按独立切镜 `visualId` 或局部动作的 [`firstFrameShotId`](#跨镜起手与接触) 定位。
 
 **切点和无声反应** 按触发词分行，无声动作省略 `foley`。第 57-A 节第 22 镜在「低下头」的「下」字查塔莉塔低头，用 `firstFrame` 和 `basis` 标分层变化。再按「想杀你」用 `art` 查米迪娅姆张口。脚本补抽同段相邻计划帧的中点。连看两拍间的 3.5 秒，查第二人是否提前反应。[同框反应](../../../../docs/productions/chapter070/section57-A/retrospective.md#视频-v1-的动作时序)
 
@@ -240,7 +240,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 [{"id":"29A","token":"一截","result":"切到三人远景","art":"visuals/roof/29A-before.png","offsetMs":958.333333,"basis":"旧切点 6779 按要求后延 24 帧，目标 6803，比触发字的显示帧晚 23 帧"}]
 ```
 
-**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在本配音段内。独立切镜 `visualId` 可跨配音段。
+**逐渐显形** 试渲后可加 `progress`，至少记起点、中间状态和结果。全片帧号严格递增，末项等于该结果的实测首帧。用 `firstFrame` 或 `art` 时，各阶段都在实测首帧对应的配音段内。独立切镜 `visualId` 可跨配音段。
 
 ```json
 [{"id":"17","token":"飞龙","result":"最前方飞龙的翼膜完全合焦","firstFrame":5583,
@@ -361,6 +361,41 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检�
 
 长镜检查优先用 `visualShots`，缺省用 `shots`。只传时间线时列出超过 10 秒的候选。传入同时间线的恒定帧率视频后，每约半秒采样一次，排除底部四分之一，按各镜约 3 秒内最小的平均亮度变化排序。暗场、局部动作和频闪会影响排序，需按原速连看。[合并抽帧](#成片抽帧)
 
+### 跨镜起手与接触
+
+从前一镜找手离开原姿势的首帧，再找手碰到目标的首帧。按实音区分蓄力和抢拍。起手与接触各有触发词就分两项，拟音绑在发声那一拍。
+
+- `id` 始终指触发词所在配音段。局部动作在 `firstFrame` 填全片零起帧号，`basis` 记实测依据。
+- 仅当 `firstFrame` 跨配音段时，加 `firstFrameShotId` 指向实际入画的 `shots` 段，`progress` 各帧也须在该段。独立切镜用 `visualId`。
+- 同一触发词下，首现后的落点写入 `followThrough`，可跨段。
+
+[第 67 节](../../../../docs/productions/chapter070/section67/retrospective.md#起手和落点)的两段摘录。句末「吧」起音约 425.258 秒，估计再过 460 毫秒收音。这个偏移只用于该句。
+
+`跨镜词位.json`
+
+```json
+{"fps":24,"shots":[
+  {"id":"37","startFrame":9902,"endFrame":10161},
+  {"id":"38","startFrame":10161,"endFrame":10368,"words":[{"char":"吧","t":425.258},{"char":"抓","t":426.398}]}
+]}
+```
+
+`跨镜动作.json`
+
+```json
+[
+  {"id":"38","token":"吧","offsetMs":460,"result":"抬手","firstFrameShotId":"37","firstFrame":10078,
+   "basis":"应等句尾收音。第 10077 帧还抱臂，下一帧爪子已举到头顶。"},
+  {"id":"38","token":"抓","result":"抓住","firstFrame":10234,"basis":"上一帧爪子悬空，这一帧贴住头发。"}
+]
+```
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 跨镜词位.json 跨镜动作.json > 跨镜对时.json
+```
+
+本例退出码为 2，`deltaFrames` 为 −140、0，表示起手早了 140 帧，接触准时。V3 第 10218 帧才起手，更新首项的 `firstFrame`、`basis` 并删掉 `firstFrameShotId` 后两项均为 0。脚本只核填报值，须带声连看并查[中间姿势](#成片抽帧)。
+
 ## 落稳后的局部比对
 
 从动作表分别导出两份输入，制作备注留在原表。[check-action-timing.ts](#动作首帧与长镜头) 用全片帧号 `firstFrame` 查结果何时可见。`check-contact.ts` 用输入视频内的 `startFrame` 查落稳后是否跳动。第 53 节第 17 镜始于全片 F4727，镜内第 16、41 帧对应 F4743、F4768。
@@ -410,6 +445,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-locked-shot.ts 片段.
 
 - 视频从零计帧，至少两帧。矩形按未旋转的原尺寸填 `[左, 上, 宽, 高]`，与 `check-contact.ts` 的右下角坐标有区别。`still`、`motion` 各至少一处。
 - 每帧与起始帧逐像素比较，按区域求平均绝对灰度差（0–255）。`peakMae` 是区间峰值，`peakFrame` 是首次达到峰值的比较帧。静止区峰值不超过 `maxMae`，动作区峰值不低于 `minMae`。阈值按同机位静止段的编码波动与目标动作幅度选，示例数字仅适用于该样本。
+- 查短暂变糊时，在近、远两处纹理框加 `minEdgeRatio`（0 < 值 ≤ 1）。`edges.ratio` 是各帧横纵相邻像素平均绝对灰度差的最小值除以最大值。低于阈值或全段无纹理时不通过。对照 `edges.weakestFrame` 和 `edges.strongestFrame` 排除遮挡。整段都糊时仍须与母图比细节。
+- [第 67 节第 12 镜](../../../../docs/productions/chapter070/section67/retrospective.md#静止背景)对单镜取 `startFrame: 0`、`frameCount: 202`。拱门选区 `{"rect":[608,192,128,166],"maxMae":1.5,"minEdgeRatio":0.85}` 的比值从 V2 的 0.565 变为 V3 的 0.992。选框需避开经过拱门下方的爪子。
 - 按峰值帧回看连续局部，排除光影变化。动作区变化过小，查是否误用了定格帧。背景异常查[点头与遮罩](production-lessons.md#同机位的人物反应)，动作自然度仍要原速判断。
 
 ## 无字停顿
@@ -485,6 +522,14 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/extract-review-frames.ts --v
 - 用合成记录或原尺寸样帧定框。`width`、`height` 为像素宽高，`points` 每项是整数 `[帧号,左,上]`。单点固定在区间首帧的位置。移动时从首帧标到末帧，帧号严格递增，中间逐帧线性插值取整。转向处补标，切机位另开区间。脚本只按给定坐标裁图，主体是否出框要看全图。
 - `manifest.json` 的 `ranges[].pointSamples` 统计单点请求（含时码邻帧）覆盖的不同帧数。区间补齐其余帧。`frames[].crops` 记裁框、路径和哈希。局部图在 `crop-序号/`，按全图帧号排列。
 - 镜内帧换成正片帧要加上镜头起点。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#第一次复查漏掉了什么)第 39 镜从全片第 14099 帧开始，镜内 307 至 342 帧对应 `startFrame: 14406`、`endFrame: 14442`。
+
+**短动作漏检** 按实际起势和收稳时点选帧。[第 67 节第 40 镜](../../../../docs/productions/chapter070/section67/retrospective.md#导出和验收)里，V2 的三次转眼全在镜内第 0、47 帧之间。对该单镜 MP4 在 `frames` 加入下项，连续看双眼和眼角。取全片时把两个边界和裁框点的帧号都加上 10630。
+
+```json
+{"startFrame":15,"endFrame":47,"purpose":"转眼、停留和看回","crop":{"width":512,"height":288,"points":[[15,683,248]]}}
+```
+
+这 32 帧原先全部漏抽。补取后顺序看局部，再带声看全景，判断视线和节拍。
 
 **动作前后**　连续区间外的两端姿势可用 `crop.context` 补取。`before`、`after` 各填一个 `[帧号,左,上]`，沿用裁框宽高。前者早于 `startFrame`，后者从 `endFrame` 起。只补两帧的全图与局部，不跨空档插值，不计入 `pointSamples` 或相邻帧差。只有一侧可见时另取单帧或短区间。
 

@@ -27,7 +27,14 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 `read-stage.ts delivery` 可查任何交付操作。状态工具中的 `delivery` 只用于整包，依赖 `package`，后者依赖 `review` 和 `covers`。分镜送审、单发视频或封面按[本轮范围](delivery-and-publishing.md#交付范围与取件)查指针和回执。
 
-`run` 核前置文件与证据，只执行已配置的命令，跳过仍有效的冻结阶段。主 Agent 在执行前核实本期声线、封面定题等用户决定，工具无法从命令推断授权。下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
+`run` 核前置文件与证据，只执行已配置的命令，跳过仍有效的冻结阶段。主 Agent 只核当前阶段所需的用户决定。`voice` 核本期音色，`covers` 核定题。工具无法从命令推断授权。
+
+**封面生成前** 主 Agent 先核本期[封面主标题和用户答复](quality-checklist.md#封面与简介)。拟题只发文字，不运行生成命令。手工制图和写发布稿也等定题。已有明确指定或确认记录就引用原记录。
+
+- `run` 执行 `covers` 命令前，令 `stages.covers.titleApproval` 指向 `inputs` 中的定题 JSON，例如 `covers/request.json`。记录含本期 `episode`、定题原文 `coverTitle`、`userApproved: true` 和指向用户答复的 `approvalReference`。生成命令从该记录读取标题，主 Agent 核实答复原文。
+- 冻结时引用同一 `approvalReference`。换题用新确认记录，`changed-title-approval` 表示引用路径有变。仅复用或重传未变的旧定稿，无须补填字段。
+
+下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data/productions/chapter070/sectionNN/production-state.json alignment -- npx tsx data/productions/chapter070/sectionNN/align-subtitles.ts

@@ -133,6 +133,8 @@ export const risks: Record<string, [file: string, topic: string]> = {
   parallel: ['execution.md', '长分镜的分段制作'],
   action: ['production-lessons.md', '连续动作与人物轮廓'],
   hands: ['production-lessons.md', '手势与持物画法'],
+  face: ['production-lessons.md', '同机位的人物反应'],
+  timing: ['production-pipeline.md', '跨镜起手与接触'],
   motion: ['production-pipeline.md', '单镜运镜试渲'],
   'image-quality': ['production-lessons.md', '画面模糊与压缩块'],
   titles: ['production-pipeline.md', '片头片尾图层核对'],
@@ -144,6 +146,12 @@ export const risks: Record<string, [file: string, topic: string]> = {
   illustration: ['production-lessons.md', '宣传海报与分镜插画'],
   cover: ['production-lessons.md', '封面悬念与整套题字'],
   transfer: ['delivery-and-publishing.md', '取件失败时'],
+};
+
+// These topics are already present as Markdown subsections of the parent.
+const includedRisks = {
+  action: ['hands', 'face'],
+  continuity: ['cast'],
 };
 
 function riskLesson(...keys: string[]): Route {
@@ -258,9 +266,10 @@ async function buildSelection(
 ) {
   const selectedRisks = new Set(options.risks);
   for (const risk of selectedRisks) if (!Object.hasOwn(risks, risk)) throw Error(`Unknown risk: ${risk}`);
-  // Keep the full topic when both it and a nested subsection were requested.
-  if (selectedRisks.has('action')) selectedRisks.delete('hands');
-  if (selectedRisks.has('continuity')) selectedRisks.delete('cast');
+  for (const [parent, children] of Object.entries(includedRisks)) {
+    if (!selectedRisks.has(parent)) continue;
+    for (const child of children) selectedRisks.delete(child);
+  }
 
   const afterStages = [...new Set(options.after)];
   const seenDefaults = new Set<string>();
@@ -445,7 +454,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `Run from the repository root with npx tsx .agents/skills/re0-arc7-comic-video/scripts/read-stage.ts.\n` +
       `Source paths are relative to this skill. Links inside excerpts are relative to the cited source files.\n` +
       `--after accepts previously read stages. Use visuals+repair for a stage read with --repair, or repair for shared guidance only.\n` +
-      `Explicit risks and delivery channel steps are retained. --risk action includes --risk hands. --risk continuity includes --risk cast.\n` +
+      `Explicit risks and delivery channel steps are retained.\n` +
+      Object.entries(includedRisks).map(([parent, children]) =>
+        `--risk ${parent} includes ${children.map(key => '--risk ' + key).join(' and ')}.\n`).join('') +
       `--risk image-quality shows trial crops for plan, adds submission checks for storyboard and --role boards, and otherwise includes video checks.\n` +
       `--stats lists selected sections, skipped items and UTF-8 byte counts without printing the guidance.`,
     );

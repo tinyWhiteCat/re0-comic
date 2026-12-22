@@ -76,7 +76,7 @@ test('planning, drawing and storyboard review use one trial-crop rule and distin
   for (const view of [plan, artist, await buildContext('storyboard', { risks: ['image-quality'] })]) {
     assert.ok(view.text.includes(trial));
     assert.equal(view.text.match(/批量(?:绘制|出图)前/g)?.length, 1);
-    assert.equal(view.text.match(/优先用 2560×1440/g)?.length, 1);
+    assert.equal(view.text.match(/推近和增强前至少 1672×941/g)?.length, 1);
     assert.match(view.text, /--sample 试裁单幅/);
     assert.doesNotMatch(view.text, /--cuts 切镜|visual\/manifest\.json/);
   }
@@ -220,7 +220,7 @@ test('voice plan, cache proof and retake endpoints have distinct verification sc
 
 test('native resolution is planned, checked on individual drawings and verified before sending', async () => {
   for (const context of [await buildContext('plan'), await buildContext('storyboard'), await buildRole('boards')]) {
-    assert.match(context.text, /最大推近后.*1920×1080.*原生像素.*优先用 2560×1440/);
+    assert.match(context.text, /ImageGen.*单幅原图.*推近和增强前至少 1672×941.*无需另问尺寸/);
   }
   const boards = await buildContext('storyboard', { after: ['plan'], risks: ['image-quality'] });
   assert.match(boards.text, /主画、裁格和补画.*禁止送审/);
@@ -229,6 +229,30 @@ test('native resolution is planned, checked on individual drawings and verified 
   const upload = await buildContext('delivery', { channel: 'wormhole' });
   assert.match(upload.text, /分镜送审.*storyboardSHA256.*resolution\.passed.*不上传/);
   assert.match(upload.text, /storyboardSHA256.*--storyboard.*原图 JSON.*待审稿用图/);
+  assert.match(upload.text, /旧报告缺 .*resolution\.minimumNative.*重新检查/);
+});
+
+test('combined image reviews use one source size rule and separate scaling from approval', async () => {
+  const options = { risks: ['image-quality'] };
+  for (const view of [await buildContext('plan', options), await buildContext('storyboard', options),
+    await buildRole('boards', options)]) {
+    assert.equal(view.text.match(/无需另问尺寸/g)?.length, 1);
+    assert.doesNotMatch(view.text, /反算单幅像素|最大推近后保留至少|优先用 2560×1440/);
+  }
+  const lesson = await buildLesson('image-quality');
+  assert.match(lesson.text, /运镜前.*1672.*941.*1920×1080.*不提高原图下限/);
+  assert.match(lesson.text, /needsUpscale.*只提示.*实看/);
+  assert.match(lesson.text, /缺推近倍数.*来源不明.*实看未通过.*不送审/);
+});
+
+test('the render and review stages keep 1080p distinct from the drawing resolution', async () => {
+  for (const view of [await buildContext('visuals'), await buildContext('render'), await buildRole('cut-review')]) {
+    assert.match(view.text, /横屏 1080p（1920×1080）.*24 fps/);
+  }
+  const probe = /ffprobe.*-show_streams.*1920×1080 逐行扫描/;
+  assert.match((await buildContext('review')).text, probe);
+  assert.match((await buildContext('render', { after: ['visuals'] })).text, probe);
+  assert.doesNotMatch((await buildContext('review', { after: ['render'] })).text, probe);
 });
 
 test('combined crop and feedback guidance distinguishes identifiers, camera keys and verification steps', async () => {
@@ -361,9 +385,26 @@ test('voice repair checks the retry budget before recording and distinguishes pl
   }
 });
 
+test('the storyboard and its delivery do not prompt for narration before video production', async () => {
+  for (const stage of ['plan', 'storyboard']) {
+    const { text } = await buildContext(stage);
+    assert.match(text, /从策划到送审、待审都不问音色/);
+    assert.match(text, /完整分镜获批.*进入视频制作后才问本期音色.*已指定就沿用.*选定后再正式录音/);
+    assert.doesNotMatch(text, /fish温柔女声|Gemini Leda|MiMo 冰糖/);
+  }
+  const delivery = await buildContext('delivery', { channel: 'wormhole', after: ['storyboard'] });
+  assert.match(delivery.text, /分镜送审.*只请用户审稿.*不附带选声问题/);
+  for (const path of ['../../../../AGENTS.md', '../SKILL.md']) {
+    const guide = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(guide, /不问音色.*完整分镜获批.*(?:视频制作|制作视频)/);
+  }
+});
+
 test('voice context requires an episode-specific choice without unrelated graphics or material mail', async () => {
   const r = await buildContext('voice');
-  assert.match(r.text, /正式配音前须有用户在本期的明确选择/);
+  for (const view of [r, await buildContext('voice', { after: ['storyboard'] }), await buildRole('sound')]) {
+    assert.match(view.text, /完整分镜获批.*进入视频制作后.*主 Agent 再问本期音色.*已指定就沿用.*未选定不正式配音/);
+  }
   assert.match(r.text, /fish温柔女声/);
   assert.match(r.text, /Gemini Leda（清透亲切）/);
   assert.match(r.text, /MiMo 冰糖/);
@@ -680,6 +721,62 @@ test('each production risk adds only the requested lesson to the stage context',
     assert.ok(!result.sections.some(s => s.file === 'confirmed-cases.md'), risk);
   }
 });
+test('67 routes eye and head work to a focused section, already included in action', async () => {
+  const read = (risks: string[]) => buildRole('motion', { risks, repair: true });
+  const face = await read(['face']), all = await read(['action']);
+  const topic = risks.face![1];
+  assert.equal(section(face.text, topic), section(all.text, topic));
+  assert.match(face.text, /转眼.*眼角.*虹膜.*高光/);
+  assert.match(face.text, /换眼睑.*旧睫毛.*上睑线/);
+  assert.match(face.text, /点头.*颈根.*角叉/);
+  assert.doesNotMatch(face.text, /^### (手势与持物画法|落脚与连续接触)$/m);
+  for (const keys of [['hands', 'face', 'action'], ['action', 'face', 'face', 'hands']]) {
+    assert.deepEqual(await read(keys), all);
+  }
+  const hands = await buildRole('hands-props', { risks: ['hands'] });
+  assert.match(hands.text, /肩袖和手腕.*中间姿势.*掌根与前臂/);
+  assert.match(hands.text, /拍背.*收腕.*半握/);
+});
+
+test('67 connects motion rehearsal, continuous frames and background verification to their stages', async () => {
+  const visuals = await buildContext('visuals', { after: ['alignment'] });
+  assert.match(visuals.text, /批量套用前.*动作中途/);
+  assert.match(visuals.text, /起手与接触.*--risk timing/);
+  assert.match(visuals.text, /转眼.*点头.*--risk face/);
+  const alignment = await buildContext('alignment', { risks: ['timing'] });
+  assert.match(alignment.text, /按句尾定起手.*接触/);
+  assert.match(alignment.text, /独立画面段.*visualId.*firstFrame.*跨配音段才加.*firstFrameShotId/);
+  assert.doesNotMatch(alignment.text, /^## 动作首帧与长镜头$/m);
+  const review = await buildContext('review', { after: ['render'], risks: ['frames', 'locked'] });
+  assert.match(review.text, /挥手.*点头.*缺项.*unresolvedIssues.*补齐复核.*再冻结/);
+  assert.match(review.text, /minEdgeRatio.*weakestFrame.*strongestFrame/);
+  assert.match(review.text, /短动作漏检.*第 0、47 帧之间/);
+  assert.match((await buildContext('render')).text, /短促转眼.*起势前一帧.*pointSamples/);
+  assert.match((await buildRole('cut-review')).text, /双层眼皮.*衣褶断口.*腕掌夹角/);
+});
+
+test('67 keeps recurring creatures, spoken guesses, field recordings and cover hooks in scope', async () => {
+  assert.match((await buildContext('plan')).text, /魔兽.*伤损和遮挡/);
+  const board = await buildContext('storyboard', { after: ['plan'], risks: ['cast'] });
+  assert.match(board.text, /换人推测.*人名和依据/);
+  assert.match(board.text, /魔兽缺采用图.*前文形态.*伤势/);
+  assert.match((await buildContext('sound')).text, /实录切片.*谈话.*带旁白复听/);
+  assert.match((await buildContext('covers')).text, /转折.*追问.*开场就揭底/);
+});
+
+test('handoffs keep the same bounds when only the role or remaining stage is read', async () => {
+  for (const view of [await buildContext('render'), await buildRole('cut-review')]) {
+    assert.match(view.text, /起势前一帧.*收稳后一帧.*片头片尾.*可用帧/);
+  }
+  for (const view of [await buildContext('voice'), await buildRole('sound')]) {
+    assert.match(view.text, /OpenRouter.*明确渠道授权.*不能由选声推定/);
+  }
+  for (const after of [[], ['package']]) {
+    const mail = await buildContext('delivery', { channel: 'gmail', after });
+    assert.match(mail.text, /单发只核约定附件，跳过整包命令.*仅对四文件整包运行.*check-release-package/);
+  }
+});
+
 test('focused hand guidance reuses the action subsection once, independent of risk order', async () => {
   const hands = await buildRole('hands-props', { risks: ['hands'], repair: true });
   const action = await buildRole('hands-props', { risks: ['action'], repair: true });
@@ -857,7 +954,8 @@ test('section 51 routes the phrase, trigger and visual cut to their respective o
 
 test('section 51 covers separate title selection from inspection of both compositions', async () => {
   const { text } = await buildContext('covers', { after: ['storyboard'] });
-  assert.match(text, /候选配到.*原字和标点/);
+  assert.match(text, /对照现有镜头.*候选标题.*用文字发给用户/);
+  assert.match(text, /明确选定.*保留原字和标点/);
   assert.match(text, /4:3 和 16:9.*遮住题字.*恢复题字/);
   assert.match((await buildRole('cover')).text, /原字和标点.*各自构图/);
   assert.match((await buildRole('cover-review')).text, /遮住题字.*同一冲突.*恢复题字/);
@@ -1097,9 +1195,22 @@ test('repair routes keep still artwork, timeline edits and package-only tasks se
   }
 });
 
+test('the material workflow asks for a text-only cover title decision before making artwork or copy', async () => {
+  for (const view of [await buildContext('covers'), await buildContext('covers', { after: ['review'], repair: true, risks: ['cover'] })]) {
+    assert.match(view.text, /先只把封面主标题用文字发给用户.*等明确答复.*不生成底图、题字、预览、发布文案或发布包/);
+    assert.match(view.text, /用户直接指定或已明确选定.*确认依据.*直接沿用/);
+    assert.match(view.text, /开始制作素材.*没指定标题/);
+  }
+  const repair = await buildContext('covers', { repair: true });
+  assert.match(repair.text, /沿用已定标题不重问.*换题先确认/);
+  assert.match((await buildRole('cover')).text, /缺确认先回报.*暂不出图/);
+  assert.doesNotMatch((await buildContext('delivery', { channel: 'gmail' })).text, /先提标题|等明确答复/);
+});
+
 test('art roles read only the cover requirements while writers and package reviewers get the copy format', async () => {
   for (const role of ['cover', 'cover-review']) {
     const { text } = await buildRole(role);
+    assert.match(text, /用户明确选定封面主标题后.*生成题字、两版封面和发布文案/);
     assert.match(text, /题字沿用本任务指定的服务商或模型。两者都未指定时默认用 ImageGen/);
     assert.doesNotMatch(text, /遮住简介|候选标题/);
     assert.match(text, /1280×960.*1280×720/);
@@ -1296,7 +1407,7 @@ test('57-B distinguishes Foley binding coverage from audition coverage in stage 
 test('59-A checks the current outfit, architecture, repeated beats and single-panel resolution before review', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /最近一次换装.*武器.*建筑结构.*受损/);
-  assert.match(plan.text, /最大推近倍数.*单幅像素/);
+  assert.match(plan.text, /单幅原图.*试裁.*最大推近处.*按播放尺寸辨眼睑和手指/);
   assert.match(plan.text, /同一人连续发力.*每次发力落在哪一拍/);
   const boards = await buildContext('storyboard', { after: ['plan'] });
   assert.match(boards.text, /按原文数清每次发力/);
@@ -1313,7 +1424,8 @@ test('59-A checks the current outfit, architecture, repeated beats and single-pa
 
 test('59-A separates action geometry from optical effects and follows both through final review', async () => {
   const base = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
-  assert.match(base.text, /门框和铰链.*眼眶/);
+  assert.match(base.text, /底图与变化.*门框和铰链/);
+  assert.match(base.text, /视线.*眼眶/);
   assert.match(base.text, /近浪和远烟.*遮住手脸/);
   assert.match(base.text, /星点.*可见.*底图残光/);
   const action = await buildRole('motion', { risks: ['action'] });
@@ -1519,7 +1631,7 @@ test('58-B keeps terminology, noise and voice licensing checks available at thei
 
 test('previews, final recording and retransmission stay within their respective approval scopes', async () => {
   const voice = await buildContext('voice', { after: ['storyboard'] });
-  assert.match(voice.text, /正式录音前.*获批完整稿.*试听.*分镜待审/);
+  assert.match(voice.text, /正式录音前.*获批完整稿.*选声记录.*短样交付.*试听/);
   assert.match(voice.text, /冻结前.*原音和制作副本.*哈希/);
   const delivery = await buildContext('delivery', { after: ['package'], channel: 'gmail' });
   assert.match(delivery.text, /新包超限.*无损优化或重导.*指定原件重传.*保留原包.*另存新版.*重新验包.*哈希/);
@@ -1623,7 +1735,7 @@ test('storyboard review and revisions keep the Wormhole handoff after planning',
     assert.match(text, /初审发完整稿.*重审按用户要求可只发修订页.*原批准版.*受影响镜号/);
   }
   const upload = await buildContext('delivery', { channel: 'wormhole' });
-  assert.match(upload.text, /分镜送审 \| 取当前待审版/);
+  assert.match(upload.text, /分镜送审 \| .*取当前待审版/);
 });
 
 test('Wormhole recovery steps load once on demand and stay out of routine delivery', async () => {
@@ -1816,7 +1928,9 @@ test('standalone risks load only selected guidance and deduplicate shared contex
   assert.equal(stats.status, 0, stats.stderr);
   const data = JSON.parse(stats.stdout);
   assert.equal(data.risk, 'props, space, motion');
-  const nested = cli('--risk', 'hands', '--risk', 'action', '--stats');
+  assert.match(help.stdout, /--risk action includes --risk hands and --risk face/);
+  assert.match(help.stdout, /--risk continuity includes --risk cast/);
+  const nested = cli('--risk', 'face', '--risk', 'hands', '--risk', 'action', '--stats');
   assert.equal(nested.status, 0, nested.stderr);
   const resolved = JSON.parse(nested.stdout);
   assert.equal(resolved.risk, 'action');

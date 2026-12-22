@@ -11,8 +11,9 @@ const baseDependencies = {
   review: ['render'], covers: ['storyboard'], package: ['review', 'covers'], delivery: ['package'],
 } satisfies Record<string, string[]>;
 type Stage = keyof typeof baseDependencies;
-type Snapshot = { inputs: Record<string, string>; outputs: Record<string, string>; evidence: string; evidenceHash: string; dependencies: Record<string, string>; frozenAt: string; command?: string[] };
-type Step = { inputs: string[]; outputs: string[]; command?: string[]; frozen?: Snapshot };
+type StageConfig = { command?: string[]; titleApproval?: string };
+type Snapshot = StageConfig & { inputs: Record<string, string>; outputs: Record<string, string>; evidence: string; evidenceHash: string; dependencies: Record<string, string>; frozenAt: string };
+type Step = StageConfig & { inputs: string[]; outputs: string[]; frozen?: Snapshot };
 type State = { version: 1; episode: string; stages: Partial<Record<Stage, Step>> & Record<Exclude<Stage, 'plan'>, Step> };
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 const allStages = Object.keys(baseDependencies) as Stage[];
@@ -54,7 +55,7 @@ async function acquireLock(lockDir: string): Promise<void> {
 
 const [command, filename, target, ...rest] = process.argv.slice(2);
 if (!command || command === '--help') {
-  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. --with-plan adds an empty stages.plan. The storyboard prerequisite activates when plan has an input, an output or a frozen snapshot.');
+  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. --with-plan adds an empty stages.plan. The storyboard prerequisite activates when plan has an input, an output or a frozen snapshot.\nBefore running a covers command, set stages.covers.titleApproval to an input JSON file with episode, coverTitle, userApproved and approvalReference.');
   process.exit(0);
 }
 const main = async () => {
@@ -124,6 +125,7 @@ const main = async () => {
       const frozen = step.frozen;
       if (!frozen) return [...reasons, 'not-frozen'];
       if (JSON.stringify(step.command) !== JSON.stringify(frozen.command)) reasons.push('changed-command');
+      if (s === 'covers' && step.titleApproval !== frozen.titleApproval) reasons.push('changed-title-approval');
       for (const kind of ['inputs', 'outputs'] as const) {
         // Older states can list a path more than once, but snapshots are keyed by path.
         const files = new Set(step[kind]);
@@ -150,10 +152,23 @@ const main = async () => {
   for (const dep of stageDeps(stage)) if ((await inspect(dep)).length) throw Error(`Blocked: ${dep} is not frozen or has changed`);
   if (!step.inputs.length || !step.outputs.length) throw Error('Configure stage inputs and outputs first');
   for (const file of step.inputs) await hash(file);
+  const approvedTitleReference = async (): Promise<string> => {
+    const file = step.titleApproval;
+    if (!file || !step.inputs.includes(file)) {
+      throw Error('Blocked: set covers.titleApproval to the approved title record in covers.inputs');
+    }
+    const record = JSON.parse(await readFile(local(file), 'utf8'));
+    if (record?.episode !== state.episode || typeof record.coverTitle !== 'string' || !record.coverTitle.trim() ||
+        record.userApproved !== true || typeof record.approvalReference !== 'string' || !record.approvalReference.trim()) {
+      throw Error('Blocked: confirm the cover title for this episode before generating materials');
+    }
+    return record.approvalReference;
+  };
   if (command === 'run') {
     if (rest[0] !== '--' || !rest[1]) throw Error('Expected -- COMMAND [ARGS...]');
     if (!step.command || JSON.stringify(step.command) !== JSON.stringify(rest.slice(1))) throw Error('Configure the exact command array in this stage before run');
     if (!(await inspect(stage)).length) { console.log(JSON.stringify({ stage, skipped: true, reason: 'frozen-files-unchanged' })); return; }
+    if (stage === 'covers') await approvedTitleReference();
     const result = spawnSync(rest[1], rest.slice(2), { stdio: 'inherit', shell: false });
     if (result.error) throw result.error;
     if (result.status !== 0) throw Error(`Command failed: ${result.status ?? result.signal}`);
@@ -168,12 +183,16 @@ const main = async () => {
   if (evidence.episode !== state.episode || evidence.stage !== stage) throw Error('Evidence belongs to another episode or stage');
   if (evidence.passed !== true || !evidence.files || !Array.isArray(evidence.unresolvedIssues) || evidence.unresolvedIssues.length) throw Error('Evidence must pass with no unresolved issues');
   if (['storyboard', 'covers'].includes(stage) && (evidence.userApproved !== true || !evidence.approvalReference?.trim())) throw Error('Actual user approval reference required');
+  if (stage === 'covers' && (step.command || step.titleApproval !== undefined) &&
+      evidence.approvalReference !== await approvedTitleReference()) {
+    throw Error('Cover review must reference the same title approval as the generation input');
+  }
   if (stage === 'voice' && (evidence.parametersChecked !== true || evidence.pronunciationChecked !== true || typeof evidence.actualListening !== 'boolean')) throw Error('Voice parameters, pronunciation review and listening scope required');
   const inputs: Record<string, string> = {}, outputs: Record<string, string> = {};
   for (const [files, into] of [[step.inputs, inputs], [step.outputs, outputs]] as const) for (const file of files) {
     const actual = await hash(file); if (evidence.files[file] !== actual) throw Error(`Evidence not bound to current file: ${file}`); into[file] = actual;
   }
-  step.frozen = { inputs, outputs, command: step.command, evidence: evidenceFile, evidenceHash: await hash(evidenceFile), dependencies: Object.fromEntries(stageDeps(stage).map(dep => [dep, fingerprint(dep)])), frozenAt: new Date().toISOString() };
+  step.frozen = { inputs, outputs, command: step.command, titleApproval: step.titleApproval, evidence: evidenceFile, evidenceHash: await hash(evidenceFile), dependencies: Object.fromEntries(stageDeps(stage).map(dep => [dep, fingerprint(dep)])), frozenAt: new Date().toISOString() };
   await save(state, original);
   console.log(JSON.stringify({ stage, frozen: true, fingerprint: fingerprint(stage) }));
 };

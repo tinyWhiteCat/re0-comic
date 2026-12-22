@@ -46,39 +46,45 @@ test('a single trial panel uses the submission threshold before a storyboard exi
   assert.equal(report.sourceSHA256, hash);
   assert.equal(report.storyboardSHA256, undefined);
   assert.deepEqual(report.nativeCrop, [1081, 608]);
-  assert.deepEqual(report.required, [2074, 1167]);
+  assert.deepEqual(report.required, [1672, 941]);
+  assert.deepEqual(report.target, [2074, 1167]);
   assert.equal(report.resolution.passed, false);
   const missingZoom = cli();
   assert.equal(missingZoom.status, 1);
   assert.match(missingZoom.stderr, /--zoom/);
   assert.equal(cli('--zoom', '1', '--storyboard').status, 1);
   assert.equal(cli('--zoom', '1', '--preflight').status, 1);
-  await save('panel.png', png(2074, 1167));
+  await save('panel.png', png(1672, 941));
+  assert.equal(cli('--zoom', '1.08').status, 0);
   assert.equal((await screenSampleCrop(file, '1280x720', 1.08)).resolution.passed, true);
-  assert.equal((await screenSampleCrop(file, '3840x2160', 1)).resolution.passed, false);
-  await save('panel.png', png(2074, 1166));
+  assert.equal((await screenSampleCrop(file, '3840x2160', 1)).resolution.passed, true);
+  await save('panel.png', png(1672, 940));
   assert.equal((await screenSampleCrop(file, '1280x720', 1.08)).resolution.passed, false);
 });
 
-test('submission checks both native edges after zoom and blocks undersized inserts even in a larger export', async context => {
+test('a native ImageGen panel passes at 1080p with zoom, but undersized crops and upscaled inserts fail', async context => {
   const { dir, save } = await fixture(context);
   const art = 'panel.png';
-  const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 2400, height: 1350 })));
+  const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 1672, height: 941 })));
   const main = { id: '01', art, artSha256, maxZoom: 1.25 };
   const file = path.join(dir, 'board.json');
   await save('board.json', { shots: [main] });
   const ok = storyboardCli(file);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.deepEqual(JSON.parse(ok.stdout).resolution, { passed: true, failures: [] });
-  const insert = { ...main, id: '01B', sourceCrop: [12, 30, 2399, 1350] };
-  const landing = { ...main, id: '01L', nativeSize: [2400, 1349] };
+  const report = JSON.parse(ok.stdout);
+  assert.deepEqual(report.resolution, { minimumNative: [1672, 941], passed: true, failures: [] });
+  assert.deepEqual(report.needsUpscale, ['01']);
+  assert.deepEqual(report.scenes[0].target, [2400, 1350]);
+  assert.equal(report.visualReview, 'required');
+  const insert = { ...main, id: '01B', sourceCrop: [1, 0, 1671, 941] };
+  const landing = { ...main, id: '01L', nativeSize: [1672, 940] };
   await save('board.json', { shots: [{ ...main, additionalFrames: [insert], landing }] });
   const rejected = storyboardCli(file);
   assert.equal(rejected.status, 2);
   assert.match(rejected.stderr, /不能送审/);
-  assert.deepEqual(JSON.parse(rejected.stdout).resolution, { passed: false, failures: [
-    { id: '01B', source: [2399, 1350], required: [2400, 1350], missingZoom: false },
-    { id: '01L', source: [2400, 1349], required: [2400, 1350], missingZoom: false },
+  assert.deepEqual(JSON.parse(rejected.stdout).resolution, { minimumNative: [1672, 941], passed: false, failures: [
+    { id: '01B', source: [1671, 941], required: [1672, 941], missingZoom: false },
+    { id: '01L', source: [1672, 940], required: [1672, 941], missingZoom: false },
   ] });
   const preflight = storyboardCli(file, '--preflight');
   assert.equal(preflight.status, 2);
@@ -86,7 +92,7 @@ test('submission checks both native edges after zoom and blocks undersized inser
   assert.equal(preflight.stdout, rejected.stdout);
 });
 
-test('the native floor survives a smaller preview, respects larger output and requires known zoom', async context => {
+test('output size and zoom affect the crop estimate only, and zoom still must be known', async context => {
   const { dir, save } = await fixture(context);
   const art = 'original.png';
   const artSha256 = await save(art, PNG.sync.write(new PNG({ width: 1920, height: 1080 })));
@@ -97,16 +103,36 @@ test('the native floor survives a smaller preview, respects larger output and re
   assert.equal(missing.resolution.failures[0].missingZoom, true);
   assert.equal((await screenStoryboardCrops(file, '1920x1080', 1)).resolution.passed, true);
   const bigger = await screenStoryboardCrops(file, '3840x2160', 1);
-  assert.deepEqual(bigger.resolution.failures[0].required, [3840, 2160]);
+  assert.equal(bigger.resolution.passed, true);
+  assert.deepEqual(bigger.scenes[0].target, [3840, 2160]);
   await save('board.json', { shots: [{ ...shot, maxZoom: 1.08 }] });
   const preview = await screenStoryboardCrops(file, '1280x720', 1);
   assert.deepEqual(preview.needsUpscale, []);
-  assert.deepEqual(preview.resolution.failures[0].required, [2074, 1167]);
+  assert.equal(preview.resolution.passed, true);
+  assert.deepEqual(preview.scenes[0].target, [1383, 778]);
   await save('board.json', { shots: [{ ...shot, sourceCrop: [0, 0, 820, 461], maxZoom: 1 }] });
   const cropped = await screenStoryboardCrops(file, '1280x720');
-  assert.deepEqual(cropped.resolution.failures[0].required, [1920, 1080]);
+  assert.deepEqual(cropped.resolution.failures[0].required, [1672, 941]);
   assert.deepEqual(cropped.priorityReview, ['01']);
   assert.deepEqual(cropped.scenes[0].risks, ['below720']);
+});
+
+test('cut and camera reports keep the same native floor while measuring tight crops', async context => {
+  const { dir, save, scene, plan } = await fixture(context);
+  const sha256 = await save('original.png', PNG.sync.write(new PNG({ width: 1672, height: 941 })));
+  await plan({ scenes: [{ ...scene, source: 'original.png', sha256 }] });
+  await save('cuts.json', { fps: 24, frames: 5, scenes: [
+    { id: '01', visualId: '01-0', art: 'original.png', sha256, frame: 0, endFrame: 5, maxZoom: 4 },
+  ] });
+  const cuts = await screenCutCrops(path.join(dir, 'cuts.json'), '1920x1080');
+  const camera = await screenCameraCrops(dir, '1920x1080');
+  for (const report of [cuts, camera]) {
+    assert.deepEqual(report.resolution, { minimumNative: [1672, 941], passed: true, failures: [] });
+    assert.equal(report.scenes[0].nativeCrop[0], 418);
+    assert.equal(report.visualReview, 'required');
+  }
+  assert.deepEqual(cuts.scaleAtLeast2x, ['original.png']);
+  assert.ok(camera.counts.horizontal2x > 0);
 });
 
 test('storyboard screening counts the single panel and distinguishes a planned zoom from an estimate', async context => {
@@ -204,6 +230,11 @@ test('storyboard review separates small panels from light upscaling using the un
   assert.deepEqual(result.scenes[1].nativeCrop, [1279, 720]);
   assert.deepEqual(result.scenes[1].risks, ['below720']);
   assert.deepEqual(result.scenes[2].risks, []);
+  const preflight = storyboardCli(file, '--preflight');
+  assert.equal(preflight.status, 0, preflight.stderr);
+  assert.deepEqual(JSON.parse(preflight.stdout), result);
+  assert.match(preflight.stderr, /1\/3.*03.*重点实看/);
+  assert.doesNotMatch(preflight.stderr, /不能送审|补足原图/);
 });
 
 test('a large output can require priority review without a low crop height', async context => {
@@ -269,7 +300,7 @@ test('cut screening follows the edit through additional poses and returns the ti
   assert.equal(report.sourcesSHA256, sourcesSHA256);
   assert.equal(report.cutCount, 3);
   assert.equal(report.artCount, 2);
-  assert.deepEqual(report.resolution.failures.find(f => f.id === '39a')?.required, [2560, 1440]);
+  assert.deepEqual(report.resolution.failures.find(f => f.id === '39a')?.required, [1672, 941]);
   assert.deepEqual(report.scaleAtLeast2x, ['39a']);
   const first = report.scenes[0];
   assert.deepEqual(first.source, [160, 90]);
@@ -338,7 +369,7 @@ test('ranks the tightest displayed crop and measures native and enhanced inputs 
   const report = await screenCameraCrops(dir, '240x135');
   assert.deepEqual(report.counts, { below720: 5, horizontal2x: 3, horizontal3x: 1 });
   assert.deepEqual(report.resolution.failures[0].source, [160, 90]);
-  assert.deepEqual(report.resolution.failures[0].required, [7680, 4320]);
+  assert.deepEqual(report.resolution.failures[0].required, [1672, 941]);
   assert.deepEqual(report.scenes[0], {
     id: '01', peakFrame: 2, seconds: 2 / 24,
     source: [160, 90], nativeCrop: [40, 23], nativeScaleX: 6,

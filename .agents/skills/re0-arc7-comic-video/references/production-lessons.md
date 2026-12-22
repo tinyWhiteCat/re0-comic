@@ -37,6 +37,8 @@
 
 按剧情应有的造型分组，服装、道具和伤势沿出场镜号复查。换装查原文时点，区分明写款式与画面补充。用同一张[当期定妆图](source-fidelity.md#共享素材与逐镜状态)核脸型、年龄、发际线、编发束点和衣扣。跨场并排看同角度的眼形、瞳仁大小和领口，幼年昴尤其要分清立领横扣与交叉系带。远景比同景深人物的身高，背影和局部只核可见特征。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
 
+同一角色隔场再出现，把首个清晰近景、中段和最后一次出场并排，按偏差查中间各镜。反复出场的魔兽缺采用图时，按前文形态和本节伤势定一幅看得清全身的参照。标明残留的羽毛、断尾等特征，分清画面取舍和原文要求。[第 67 节巨鼠与幼年昴](../../../../docs/productions/chapter070/section67/retrospective.md#分镜与台词)
+
 可用 `check-cast-review.ts` 列出当前分镜的主镜和 `additionalFrames`，含台词没提到角色的镜头。每表只核一个角色的一套造型。`art` 或 `image` 相对分镜 JSON，指向该版实际用图。送审前用待审版。
 
 ```bash
@@ -66,13 +68,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 
 ### 单幅试裁
 
+**分镜送审标准** 按[默认规格](production-defaults.md#当前默认规格)查运镜前的单幅原图，宽高至少 1672×941。成片按 1920×1080 输出。推近只改变取景和放大倍数，不提高原图下限。
+
 按[出图前规格](production-defaults.md#当前默认规格)选样。重要近景和大幅推近优先单画。有样图清单时，`shots` 只列已出图项，用 `--storyboard --preflight`，缺 `maxZoom` 就补实值。尚无清单时用下方 `--sample` 逐幅检查，须显式填 `--zoom`，固定全幅填 1。两种方式都用增强前的独立 PNG，拼图先去掉留白、分隔和裁边。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ```
 
-单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。所需宽、高分别取全高清与输出尺寸的较大值，乘最大推近倍数后向上取整。上例需要 2074×1167，1168×657 的图推近后只剩约 1081×608。像素不足就先减格、改为单画或调整取景再测。通过只代表这幅样图的像素足够。
+单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。上例中，`target` 为 2074×1167，仅表示推近 1.08 倍后无需放大就能铺满画幅的参考值。原图尺寸不足就减格或单画。尺寸达标但最紧取景发糊就减小推近或另画近景。
 
 ### 分镜原图验收
 
@@ -84,10 +88,12 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sto
 
 - `shots` 和 `additionalFrames` 逐幅填唯一 `id`、`art`、`artSha256`，后两项也可用 `image`、`imageSha256`。路径相对分镜 JSON，指向增强前的单幅 PNG。采用图经增强时按同镜号另列原图路径和哈希，保留冻结稿。未增强可用同一份分镜。新补画放进 `additionalFrames`，旧稿的 `landing` 已单独计入，勿重复登记。
 - 保留原始生成文件。拼图记 `sourceArt` 和 `sourceCrop: [左,上,宽,高]`，单幅原生尺寸记 `nativeSize: [宽,高]`。脚本按 PNG、已填的原生尺寸和裁格逐边取最小值。人工核来源，插值和超分后的尺寸不能当原生尺寸。
-- 逐幅填 `maxZoom`（至少 1），不推近填 1。`--zoom` 只补未填项。两者都缺时 `zoomSource` 为 `fullFrame`，只估算满幅，不能送审。`nativeCrop` 是等比铺满后的估算裁区，`target` 是覆盖本期输出所需的原图尺寸。`needsUpscale` 按放大倍数 `nativeScale` 降序列出需放大的镜号。
+- 逐幅填 `maxZoom`（至少 1），不推近填 1。`--zoom` 只补未填项。两者都缺时 `zoomSource` 为 `fullFrame`，只估算满幅，不能送审。`nativeCrop` 是等比铺满后的估算裁区，`target` 是无需放大就能覆盖输出画幅的参考尺寸。`needsUpscale` 按 `nativeScale` 降序列出镜号，只提示放大，推近后仍须实看。
 - **先查哪几幅** `priorityReview` 按放大倍数降序列出最紧取景下有效裁区高度不足 720 像素或横向至少放大 2 倍的镜号。逐幅看 `scenes[].risks`，汇总看 `shotCounts`，各项可能重叠。清单为空也可能未达送审标准。
 - `--preflight` 只在终端补充提示，报告与退出码不变。`fullFrameOnly` 列缺推近倍数的图，`scaleAtLeast2x` 列放大至少 2 倍的图。按最紧取景看眼睑、手指和剑刃，记实看依据。
-- **送审判定** `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 的镜号、有效尺寸 `source` 和所需尺寸 `required` 逐项补倍数或独立重画。仅推近过大时可在保持演出的前提下减小幅度。复检 `resolution.passed` 为真且原图与 PDF 实看通过后才能送审。
+- `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 查 `source` 和 `required`，补足原图或填齐倍数后复检 `resolution.passed`。旧报告缺 `resolution.minimumNative` 或下限不符时，直接重跑。
+
+**送审前** 实看原图与 PDF。缺推近倍数、来源不明或实看未通过时不送审。用户明确指定其他尺寸时，仅在指定范围按约定复核，保留默认报告和实测值。
 
 [第 64 节](../../../../docs/productions/chapter070/section64/retrospective.md#分镜清晰度)初稿有 54 幅低分辨率裁图。遇到同类问题，先试画单幅，按最紧取景复看后再批量出图。
 
@@ -106,7 +112,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --cut
 - **普通切镜表** `segments`、`list`、`visualShots` 或 `shots` 用上方命令，须配 `--sources`。逐段填 `maxZoom`，单调推拉也可填 `z0,z1` 或 `a,b`。段内有峰值时填实际最大倍数。
 - **`scenes` 成片计划** 每段必填 `art` 路径和 `sha256`，可直接用 `--cuts 计划.json 1920x1080 --root 本节目录`。每段从 `keys` 的三元组 `[倍率,水平百分比,垂直百分比]` 和 `maxZoom` 中取最大倍率，二者至少填一项。不传 `--sources` 时，原图默认相对计划文件。
 - **外部原图清单** 数组或 `records` 数组逐幅列 `key`、增强前的 PNG 路径 `source`、`sourceSha256`，可附 `sourceSize: [宽,高]`。路径默认相对清单，`--root` 可改根目录。普通切镜表用画号作 `key`。给 `scenes` 另配清单时用 `art` 路径作 `key`，哈希须一致。仅有增强图时标原图未核。
-- `intervals` 列各次入画，`peak` 标出推得最近的画段。切镜表和正式相机模式也输出 `resolution`，据此复查新增或改动的画段。`scaleAtLeast2x` 只标严重程度，放大不足两倍也可能不合格。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#清晰度和视线)的主清单漏了 18 幅补画，其中 7 幅只有 828 × 466。39a 推近后剩约 621 像素宽。37a 已有 1672 × 941，仍须改视线。
+- `intervals` 列各次入画，`peak` 标出推得最近的画段。切镜表和正式相机模式也输出 `resolution`，按同一原图下限查新增和改动的画段。`scaleAtLeast2x` 标出优先复看的画段，放大不足两倍也要实看。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#清晰度和视线)的主清单漏了 18 幅补画，其中 7 幅只有 828 × 466。39a 推近后剩约 621 像素宽。37a 已有 1672 × 941，仍须改视线。
 
 **实际运镜** 实测最紧裁切帧用视频版本目录。仅当正式相机对整幅 PNG 的 `1/zoom` 做 smoothstep 插值时用下列命令。预裁切、分层或其他插值按渲染器实际采样框换算回原图。
 
@@ -125,6 +131,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 - **原图已模糊** 先试减小推近幅度或[另画近景](../../../../docs/productions/chapter070/section37/retrospective.md#特写清晰度与字幕)。原生尺寸合格但细节仍糊时，可从原图做一次[增强对比](../../../../docs/productions/chapter070/section46/retrospective.md#右眼燃火街景与旋飞)。[第 47 节前三镜](../../../../docs/productions/chapter070/section47/retrospective.md#片头读音与画质)两倍超分后核羊人短角、眼火和裹足。[第 43 节](../../../../docs/productions/chapter070/section43/retrospective.md#清晰度运镜与切点)轻度锐化后核面具角尖、扶窗手和脚下支点。
 - **仅 PDF 模糊** 查缩图和压缩，按采用 PNG 尺寸重导回看稿。正式渲染直接读采用 PNG。[第 38 节清晰度对照](../../../../docs/productions/chapter070/section38/retrospective.md#清晰度与发布分镜稿)
+- **只在人物动时变糊** 先关掉人物层看整段底图，再查遮罩边缘和运镜。固定机位用 `--risk locked` [比较静止区的纹理](production-pipeline.md#固定机位的局部动作)。
 - **试渲时才糊** 查是否先缩图再推近。第 17 节边缘发虚源自虚化补边，改为原图满幅取景，复查手脚和道具有无出框。[画幅与超分处理](../../../../docs/productions/chapter070/section17/retrospective.md#合成残影画幅与运镜)
 - **实体融进雾里** 查原图透视线和透明通道。[第 26 节首镜外墙](../../../../docs/productions/chapter070/section26/retrospective.md#画幅与人物)的蓝雾画在原图里，沿透视补石缝和外墙，保留夜影，再核天际轮廓。
 - **仅 MP4 出现色块** 查编码。
@@ -144,7 +151,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 - **身体轮廓** 无字稿上从两侧髋部经膝、踝追到脚，悬空腿也要查。被人、衣摆或前景挡住时沿轮廓找去向，合理遮住就保留。缺画先核骨盆与双腿透视，别只补一只鞋。
 - **肩扛** 忽略衣纹，沿胸廓、腰背和骨盆看躯干怎样搭过肩头。头膝挤在同侧时换角度区分透视重叠和腰背折返。沿承重者两臂找托点，切远景也要接上。[第 57-A 节肩扛](../../../../docs/productions/chapter070/section57-A/retrospective.md#v3-肩扛与踢墙)
 - **成对多翼** 对照设定和不同角度，沿左右翼根分别数到翼尖，核连接位置和前后遮挡，避免翼根沿脊背排成一列。[第 55-A 节背翼](../../../../docs/productions/chapter070/section55-A/retrospective.md#第-06-镜的翅膀与第-25-镜的筒瓦) · [第 56-A 节六片虫翼](../../../../docs/productions/chapter070/section56-A/retrospective.md#卡夫马的六片虫翼)
-- **姿势** 小幅转动沿关节分层。握拳、翻掌、转身和大步移位补完整姿势与过渡帧。翻身查膝踝、靴尖和袖口。转身离场连看回头、转肩、迈步和脚尖朝向。伸臂沿肩、肘、腕追到指尖，显短时换角度查透视和指向。[第 15 节](../../../../docs/productions/chapter070/section15/retrospective.md#人物合成运镜与声画接点)
+- **姿势** 小幅转动沿关节分层。握拳、翻掌、转身和大步移位补完整姿势与过渡帧。翻身查膝踝、靴尖和袖口。转身离场连看回头、转肩、迈步和脚尖朝向。要表现连续走路时，按落脚声交替画承重腿，核脚掌贴地到蹬离的过程。伸臂沿肩、肘、腕追到指尖，显短时换角度查透视和指向。[第 15 节](../../../../docs/productions/chapter070/section15/retrospective.md#人物合成运镜与声画接点)
 - **同机位合成** 共用母图和运镜帧号，补齐移开后露出的背景。遮罩覆盖新旧轮廓，接缝放在稳定背景上，恢复前景遮挡。沿窗柱、窗台和地面核透视。换分辨率后复查同一组帧。[局部合成残影](../../../../docs/productions/chapter070/section17/retrospective.md#合成残影画幅与运镜)
 - **抠图** 手指像截断时，先比同帧画幅、原画遮挡和活动层遮罩，沿指尖、拇指根、手腕查到袖口。反差底上有粘连时，修发缝、飘带、指缝和袖缘。唇线或下巴被切平，从完整姿势补轮廓。回原景查[连续局部](production-pipeline.md#成片抽帧)，含接触、接稳、收手和两端切点。
 - **开关门** 叠看同机位开、关两图，核门扇数量、门框和铰链。不符时用同一张底图定门位，补齐门后背景，避免用矩形擦出另一张图。分离门扇、门洞和人物。绕铰链开合，半开看厚边、木纹、把手和投影的透视，门外地标保持原位。松手看掌缘与门板分开，接镜核门位。[第 56-B 节](../../../../docs/productions/chapter070/section56-B/retrospective.md#两扇门和人物边缘)
@@ -158,7 +165,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 **跌落和局部特写** 沿髋、膝、踝追到脚趾，沿肩、肘、腕追到指尖。落地后并排看前臂、肩和胸口的支点。只抬眼时保持肩肘位置，叠上最长的字幕查表情。[第 64 节第 47、48 镜](../../../../docs/productions/chapter070/section64/retrospective.md#第-48-镜的俯卧姿势)用侧面交代支点。[坦萨踩剑](../../../../docs/productions/chapter070/section64/retrospective.md#成片-v3-坦萨踩剑)时，对照邻镜大剑的护手定比例，按她的年龄画出小腿和脚。
 
-**跳跃** 关烟尘和震动，看脚尖蹬离、收膝、落地和缓冲。对齐躯干比肩、臂、膝，先补缺失的转肩、收腿或探脚姿势，再调速度。特写接全身核承重腿、脚尖和重心。参考[第 55-A 节后跃](../../../../docs/productions/chapter070/section55-A/retrospective.md#第三版的后跃与腾空)。收腿过早会漏掉蹬地，双膝过宽像跨步。原有反应镜要保留。
+**跳跃** 关烟尘和震动，看脚尖蹬离、收膝、落地和缓冲。落地后还有动作就补过渡姿势，例如跳起接咳嗽时的屈膝前倾。对齐躯干比肩、臂、膝，先补缺失的转肩、收腿或探脚姿势，再调速度。特写接全身核承重腿、脚尖和重心。参考[第 55-A 节后跃](../../../../docs/productions/chapter070/section55-A/retrospective.md#第三版的后跃与腾空)。收腿过早会漏掉蹬地，双膝过宽像跨步。原有反应镜要保留。
 
 **扑空** 连看双方轮廓最接近的一帧和前后画格，确认始终有间隙。加粗手指或加厚阴影后重查。[第 58-A 节跳跃](../../../../docs/productions/chapter070/section58-A/retrospective.md#按时间回看动作与特效)
 
@@ -180,13 +187,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 **多人抬担架** 侧看两杆是否贯通，沿同一杆核前后握点。比两人肘腕、步向和肩高，查杆端是否悬空、布面是否受重下沉。[担架实例](../../../../docs/productions/chapter070/section64/retrospective.md#抬担架)
 
-**抬手与挥手** 拍肩先看悬空的手，再查落手后指节遮挡。[第 59-B 节](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)玛德琳举项链漏画起手前的垂袖。米迪娅姆背身时肘在身后，宜小幅挥手。大幅挥别要让肩胸转向送行的人，按新角度核掌背和拇指，听前后两句定收势。
+**肩袖和手腕** 先画衣料受力最明显的中间姿势。抬手时从肩胛沿袖根追到肘窝，耸肩时让领口、前襟和搭在肩上的手一起动。挥手由肩肘带动，保留掌根与前臂的自然夹角。只有翻腕时才单独转腕。[第 67 节肩袖和手腕](../../../../docs/productions/chapter070/section67/retrospective.md#肩袖和手腕)
+
+**抬手与挥手** 拍肩、拍背先看手悬空时的完整轮廓，再看掌指贴合、袖口遮挡和收腕。特写和全景对齐手形，握拳补出半握。[第 59-B 节](../../../../docs/productions/chapter070/section59-B/retrospective.md#为什么修好了手还要返工)玛德琳举项链时，漏画的是起手前的垂袖。米迪娅姆背身时肘在身后，只宜小幅挥手。大幅挥别要让肩胸转向送行的人，按新角度核掌背和拇指，听前后两句定收势。
 
 **抓衣和换握** 布褶向受力点收拢。沿指尖、指节和长甲看遮挡，未撕裂时手指不能穿布。切回先接上旧抓点。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#为什么抓衣改了四轮)里玛德琳只在该角度揪紧衣领时露出右手拇指，另四指连同指节藏在衣褶后。张手、改握或换机位后重新判断。
 
 **双手展开或一抬一放** 从两侧肩膀沿肘腕各追到一只手，比掌心朝向和两侧拇指。平放时看清掌背，桌沿遮住一手时核手腕与前臂能否接上。展臂时并排看抬手、过渡、展臂和推近前一帧，再叠字幕。[昴护住雷姆](../../../../docs/productions/chapter070/section58-B/retrospective.md#抓衣和展臂)
 
-- **握姿和袖缘稳定** 手腕、活动件和挂件分层，握姿跟随前臂，手腕接回袖口。
+- **握姿和袖缘稳定** 手随前臂移动，腕部接回袖口。能独立摆动的挂件另分层。
 - **肘位或袖缘改变** 用含肩和衣襟的母图重画完整姿势，核前臂受哪层袖缘遮挡。只转前臂会把袖口留在原位。[第 51 节抬腕](../../../../docs/productions/chapter070/section51/retrospective.md#抬腕与袖口)
 
 | 动作 | 重点 |
@@ -199,12 +208,14 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 ### 同机位的人物反应
 
-- **点头** 补齐发丝后的底图，绕颈根转动。近、远地标都动查机位，只有发际旁跟动查遮罩。从起幅看到最低点和回摆，原速核接话。[连续帧量化](production-pipeline.md#固定机位的局部动作) · [第 58-A 节](../../../../docs/productions/chapter070/section58-A/retrospective.md#点头时的背景)
+- **转眼** 只移视线时固定眼角和眼睑，保留虹膜、瞳孔形状和眼内明暗，按光源核高光。转向时查瞳孔是否越过睑缘。全景看两眼是否同时望向目标。
+- **换眼睑** 抬眼或垂眼时若眼睑也跟着变，替换完整眼部，清掉旧睫毛和上睑线。连着眨眼时用 `--risk frames` 看[连续局部](production-pipeline.md#成片抽帧)，直到重新睁稳。[第 67 节眼部返修](../../../../docs/productions/chapter070/section67/retrospective.md#眼神和点头)
+- **点头** 小幅低头时让整颗头绕颈根转动，眼鼻嘴、发际和角一起动。抠净角叉、耳侧和发梢间的背景，补齐后颈、领口和墙面。透视变化大时重画低头姿势。近、远地标都动查机位，只有发际旁跟动查遮罩。从起幅看到最低点和回摆，原速核接话。[连续帧量化](production-pipeline.md#固定机位的局部动作) · [第 58-A 节](../../../../docs/productions/chapter070/section58-A/retrospective.md#点头时的背景)
 - **表情** 按实音排视线、换气和唇动。[第 59-B 节第 23 镜](../../../../docs/productions/chapter070/section59-B/retrospective.md#成片-v2-的五处返修)弗洛普听见问话收住笑，闭嘴找人，看见男孩才张嘴。吐气可先松下颌，再落肩颈和衣领。转头连颈肩、发梢重画。白气早于张口时关雾层查底图，清理所有复用处，复看开口、起雾、收口和余雾散去。[第 57-B 节白气](../../../../docs/productions/chapter070/section57-B/retrospective.md#先开口再呼气)
 - **面具下的视线** 逐个姿势对齐眼眶和视缝。瞳孔混入阴影时只调露出的眼部，保留面具边缘、伤痕和嘴角。连看换姿前后，缩回全幅辨目光朝向。
-- **眨眼** 只重画眼睑，固定眼角，保留两眼透视差，不压缩整眼或脸。睁眼到闭眼再睁眼，中间各补半闭，首尾接回母图。逐帧比眼部选区外的眉形、鼻梁、发丝和背景边缘。[第 50 节眨眼](../../../../docs/productions/chapter070/section50/retrospective.md#三处眨眼和散烟)
+- **眨眼** 单独眨眼时只重画眼睑，固定眼角，保留两眼透视差，不压缩整眼或脸。闭眼、睁眼途中各补半闭，首尾接回母图。逐帧比眼部选区外的眉形、鼻梁、发丝和背景边缘。[第 50 节眨眼](../../../../docs/productions/chapter070/section50/retrospective.md#三处眨眼和散烟)
 - **随动** 尾巴、衣摆和发束按可见轮廓分层，绕各自支点错开起落。转折处补帧，发梢不另添漂浮线条。人站定后发梢和裙摆可继续飘动。对齐头部核发际线、眼周有无拉伸。换景别查眉眼、发饰、握点与道具比例。[第 37 节狐尾与烟管](../../../../docs/productions/chapter070/section37/retrospective.md#成片动作与连续性)
-- **回摆** 主体移开和回摆共用同一张补景。草叶绕根部弯曲，落稳的物件随地面和镜头移动。[雪草、龙牙和马尾](../../../../docs/productions/chapter070/section58-B/retrospective.md#雪草龙牙和马尾) · [色块定位](production-pipeline.md#成片抽帧)
+- **回摆** 关掉人物层看动作前后。拱门变糊或砖缝偏移时，查补景是否中途切换、单独拉伸或多动了一次。[第 67 节看台与墙面](../../../../docs/productions/chapter070/section67/retrospective.md#静止背景) 草叶绕根部弯曲，落稳的物件随地面和镜头移动。[雪草、龙牙和马尾](../../../../docs/productions/chapter070/section58-B/retrospective.md#雪草龙牙和马尾) · [色块定位](production-pipeline.md#成片抽帧)
 
 保留无字短样，记录采用图、遮罩、时点与核验范围。字幕及邻镜按[画面与动效](quality-checklist.md#画面与动效)检查。
 
@@ -320,7 +331,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.
 
 ## 封面悬念与整套题字
 
-从本节已发生的危机、反转或人物选择取悬念，按原著控制揭示时点。[题字如何表现剧情](style-reference.md#封面与标题人物冲突与悬念) · [核定题与构图](quality-checklist.md#封面与简介)
+从本节已发生的危机、反转或人物选择取悬念，按原著控制揭示时点。按[定题流程](quality-checklist.md#封面与简介)先确认文字，之后再看[题字如何表现剧情](style-reference.md#封面与标题人物冲突与悬念)。
 
 - [第 47 节](../../../../docs/productions/chapter070/section47/retrospective.md#封面发布稿与交付)用路伊掀起街面呼应「绝境中的觉醒！？」。
 - [第 51 节](../../../../docs/productions/chapter070/section51/retrospective.md#交接与复核范围)用户选定「九神将，开战！」，两版都让双方表情和动作接点露在字外。

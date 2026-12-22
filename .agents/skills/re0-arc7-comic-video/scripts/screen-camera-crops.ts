@@ -30,6 +30,7 @@ const manifest = z.object({
 });
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 type Size = [number, number];
+const minimumNativeSize: Size = [1672, 941];
 
 async function pngSize(dir: string, name: string, expected: string): Promise<Size> {
   const bytes = await readFile(path.resolve(dir, name));
@@ -67,16 +68,16 @@ function pixelsAtZoom(pixels: number, zoom: number) {
   return Math.ceil(value - 2 * Number.EPSILON * value);
 }
 
-function resolutionCheck(width: number, height: number) {
+// Check each original before camera movement. Scaling to the delivery frame
+// belongs to the crop report and visual review, not the native-size floor.
+function resolutionCheck() {
   const failures: { id: string; source: Size; required: Size; missingZoom: boolean }[] = [];
-  const check = (id: string, source: Size, zoom: number, missingZoom = false) => {
-    const required: Size = [pixelsAtZoom(Math.max(1920, width), zoom), pixelsAtZoom(Math.max(1080, height), zoom)];
-    if (missingZoom || source[0] < required[0] || source[1] < required[1]) {
-      failures.push({ id, source, required, missingZoom });
+  const check = (id: string, source: Size, missingZoom = false) => {
+    if (missingZoom || source[0] < minimumNativeSize[0] || source[1] < minimumNativeSize[1]) {
+      failures.push({ id, source, required: [...minimumNativeSize], missingZoom });
     }
-    return required;
   };
-  return { check, report: () => ({ passed: failures.length === 0, failures }) };
+  return { check, report: () => ({ minimumNative: [...minimumNativeSize], passed: failures.length === 0, failures }) };
 }
 
 // Fit by cover before zooming. The limiting edge depends on the aspect ratio.
@@ -95,11 +96,11 @@ export async function screenSampleCrop(file: string, size: string, zoom: number)
   if (!Number.isFinite(zoom) || zoom < 1) throw Error('试裁须用 --zoom 指定最大推近倍数，固定全幅填 1。');
   const bytes = await readFile(file);
   const source = readPngSize(bytes, file);
-  const resolution = resolutionCheck(width, height);
-  const required = resolution.check(path.basename(file), source, zoom);
+  const resolution = resolutionCheck();
+  resolution.check(path.basename(file), source);
   return {
     sourceSHA256: sha256(bytes), width, height, ...estimate(source, width, height, zoom),
-    required, resolution: resolution.report(), visualReview: 'required',
+    required: [...minimumNativeSize], resolution: resolution.report(), visualReview: 'required',
     scope: '只核这幅试裁原图的像素。按播放尺寸看细节，送审前另用 --storyboard 核全稿。',
   };
 }
@@ -128,7 +129,7 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
     nativeSize: z.tuple([count, count]).optional(),
     sourceCrop: z.tuple([frame, frame, count, count]).optional(),
   });
-  const resolution = resolutionCheck(width, height);
+  const resolution = resolutionCheck();
   const fallback = zoom === undefined ? 1 : magnification.parse(zoom);
   const counts = { ...emptyCounts };
   const scenes = [];
@@ -142,7 +143,7 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
       Math.min(png[0], nativeSize?.[0] ?? png[0], sourceCrop?.[2] ?? png[0]),
       Math.min(png[1], nativeSize?.[1] ?? png[1], sourceCrop?.[3] ?? png[1]),
     ];
-    resolution.check(input.data.id, source, maxZoom, input.data.maxZoom === undefined && zoom === undefined);
+    resolution.check(input.data.id, source, input.data.maxZoom === undefined && zoom === undefined);
     const crop = estimate(source, width, height, maxZoom);
     const risks = cropRisks(height / crop.nativeScale, crop.nativeScale);
     for (const risk of risks) counts[risk]++;
@@ -161,7 +162,7 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
     scaleAtLeast2x: scenes.filter(s => s.risks.includes('horizontal2x')).map(s => s.id),
     fullFrameOnly: scenes.filter(s => s.zoomSource === 'fullFrame').map(s => s.id),
     visualReview: 'required',
-    scope: '按单幅原图、原生尺寸和裁格的较小值核算。fullFrame 缺倍数，仅供估算。仍须核实原图来源和画质。',
+    scope: '按单幅 PNG、原生尺寸和裁格的较小值核对推近前的尺寸。fullFrame 缺倍数，仅供估算。needsUpscale 只提示放大，仍须实看最紧取景。',
   };
 }
 
@@ -171,7 +172,7 @@ export async function screenCutCrops(file: string, size: string, sources?: strin
   const [width, height] = outputSize(size);
   const [edit, bytes] = await Promise.all([readFile(file), sources === undefined ? undefined : readFile(sources)]);
   const timeline = parseCuts(JSON.parse(edit.toString()), fps);
-  const resolution = resolutionCheck(width, height);
+  const resolution = resolutionCheck();
   const rows = z.array(z.object({
     key: id, source: id, sourceSha256: hash, sourceSize: z.tuple([count, count]).optional(),
   }));
@@ -206,7 +207,7 @@ export async function screenCutCrops(file: string, size: string, sources?: strin
       return { startFrame, endFrame, maxZoom, ...(visualId ? { visualId, shotId } : {}) };
     });
     const peak = intervals.reduce((a, b) => a.maxZoom >= b.maxZoom ? a : b);
-    resolution.check(id, pixels, peak.maxZoom);
+    resolution.check(id, pixels);
     scenes.push({ id, ...estimate(pixels, width, height, peak.maxZoom), peak, intervals });
   }
   scenes.sort((a, b) => b.nativeScale - a.nativeScale);
@@ -222,7 +223,7 @@ export async function screenCutCrops(file: string, size: string, sources?: strin
 
 export async function screenCameraCrops(dir: string, size: string) {
   const [width, height] = outputSize(size);
-  const resolution = resolutionCheck(width, height);
+  const resolution = resolutionCheck();
   const [visualBytes, timeBytes] = await Promise.all(
     ['visual/manifest.json', 'timeline.json'].map(name => readFile(path.join(dir, name))),
   );
@@ -270,7 +271,7 @@ export async function screenCameraCrops(dir: string, size: string) {
       const scale = width / (source[0] * ratio);
       for (const risk of cropRisks(source[1] * ratio, scale)) counts[risk]++;
     }
-    resolution.check(s.id, source, 1 / min);
+    resolution.check(s.id, source);
     const crop = (pixels: Size) => pixels.map(v => Math.round(v * min));
     const scale = (pixels: Size) => width / (pixels[0] * min);
     scenes.push({
@@ -295,7 +296,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ${command} --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25] [--preflight]
 ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源根目录] [--fps 24]
-逐幅核增强前的单幅 PNG 和哈希。最大推近后至少覆盖 1920×1080 和输出尺寸。逐幅填 maxZoom，固定全幅填 1，缺省用 --zoom。
+单幅原图在增强和运镜前至少 ${minimumNativeSize.join('×')}。1920x1080 是视频输出尺寸。推近倍数影响画质估算，不提高原图下限。
+逐幅核原图 PNG 和哈希，填 maxZoom，固定全幅填 1，缺省用 --zoom。
 --sample 须指定 --zoom，填增强前的单幅或裁格，尺寸不足返回 2。试裁不能替代全稿检查。
 --storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。切镜表和视频版本目录模式只报告估算或实测结果。
 priorityReview 列出最紧取景下裁区高度不足 720 像素或放大至少 2 倍的镜号。shotCounts 统计各项命中幅数。
@@ -322,26 +324,27 @@ scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --s
       if (values.sample) {
         report = await screenSampleCrop(input, size, Number(values.zoom));
         if (!report.resolution.passed) {
-          console.error(`试裁单幅仅有 ${report.source.join('×')}，需要 ${report.required.join('×')}。请先调整取景或出图规格。`);
+          console.error(`试裁单幅仅有 ${report.source.join('×')}，需要 ${report.required.join('×')}。请先减格或单独出图。`);
           process.exitCode = 2;
         }
       } else if (values.cuts) {
         report = await screenCutCrops(input, size, values.sources, values.root, values.fps === undefined ? undefined : Number(values.fps));
       } else if (values.storyboard) {
         report = await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom));
-        if (!report.resolution.passed) {
-          const { scenes, scaleAtLeast2x, fullFrameOnly, resolution } = report;
-          const notes = [`分镜暂不能送审。${resolution.failures.length} 幅原图尺寸不足或缺少最大推近倍数，详见 resolution.failures。`];
+        const { scenes, scaleAtLeast2x, fullFrameOnly, resolution } = report;
+        if (!resolution.passed) {
+          console.error(`分镜暂不能送审。${resolution.failures.length} 幅原图不足 ${minimumNativeSize.join('×')} 或缺少最大推近倍数，详见 resolution.failures。`);
+          process.exitCode = 2;
+        }
+        if (values.preflight) {
           const worst = scenes[0];
-          if (values.preflight && scaleAtLeast2x.length) notes.push(
+          if (scaleAtLeast2x.length) console.error(
             `放大至少 2 倍的原画有 ${scaleAtLeast2x.length}/${scenes.length} 幅。第 ${worst.id} 镜需放大约 ${worst.nativeScale.toFixed(2)} 倍，` +
-            `取景约 ${worst.nativeCrop.join('×')}。补足原图分辨率后按成片尺寸重点实看，镜号见 scaleAtLeast2x。`,
+            `取景约 ${worst.nativeCrop.join('×')}。按成片尺寸重点实看，镜号见 scaleAtLeast2x。`,
           );
-          if (values.preflight && fullFrameOnly.length) notes.push(
+          if (fullFrameOnly.length) console.error(
             `${fullFrameOnly.length} 幅仅按满幅估算，镜号见 fullFrameOnly。请填 maxZoom 或用 --zoom 指定缺省倍数，保持满幅填 1。`,
           );
-          console.error(notes.join('\n'));
-          process.exitCode = 2;
         }
       } else {
         report = await screenCameraCrops(input, size);

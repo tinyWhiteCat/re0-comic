@@ -13,7 +13,7 @@ const plan = {
   motion: { cheek: { rect: [8, 8, 8, 8], minMae: 10 } },
 };
 
-async function fixture(t: TestContext, moveRoof = false) {
+async function fixture(t: TestContext, roof: 'still' | 'shift' | 'blur' = 'still') {
   const dir = await mkdtemp(path.join(tmpdir(), 're0-locked-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const video = path.join(dir, 'locked shot.mkv');
@@ -24,7 +24,15 @@ async function fixture(t: TestContext, moveRoof = false) {
   for (let y = 0; y < 16; y++) {
     const start = 2 * 256 + y * 16 + 8;
     if (y >= 8) data.fill(y < 12 ? 80 : 120, start, start + 4);
-    else if (moveRoof) data.fill(122, start, start + 8);
+    else if (roof === 'shift') data.fill(122, start, start + 8);
+    else if (roof === 'blur') {
+      // The roof keeps the same mean, but its checkerboard contrast halves for one frame.
+      for (let x = 0; x < 8; x++) {
+        const sign = (x + y) % 2 ? 1 : -1;
+        data[start + x - 256] = data[start + x + 256] = 100 + 2 * sign;
+        data[start + x] = 100 + sign;
+      }
+    }
   }
   execFileSync('ffmpeg', [
     '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '16x16', '-i', 'pipe:0', '-c:v', 'ffv1', video,
@@ -41,7 +49,7 @@ test('measures the intermediate action against the first selected frame, includi
 });
 
 test('a moving background fails the CLI even with a moving subject and matching endpoints', async t => {
-  const { dir, video } = await fixture(t, true);
+  const { dir, video } = await fixture(t, 'shift');
   const file = path.join(dir, 'areas.json');
   await writeFile(file, JSON.stringify(plan));
   const script = fileURLToPath(new URL('./check-locked-shot.ts', import.meta.url));
@@ -52,6 +60,38 @@ test('a moving background fails the CLI even with a moving subject and matching 
   assert.equal(report.still.wall.passed, true);
   assert.deepEqual(report.still.roof, { ...plan.still.roof, peakMae: 22, peakFrame: 2, passed: false });
   assert.equal(report.motion.cheek.passed, true);
+});
+
+test('a brief loss of texture can pass MAE but fail an opt-in edge check', async t => {
+  const { video } = await fixture(t, 'blur');
+  const baseline = await checkLockedShot(video, plan);
+  assert.equal(baseline.passed, true);
+  assert.equal(baseline.still.roof.peakMae, 1);
+  const result = await checkLockedShot(video, {
+    ...plan, still: {
+      roof: { ...plan.still.roof, minEdgeRatio: 0.8 },
+      limit: { ...plan.still.roof, minEdgeRatio: 0.5 },
+      flat: { ...plan.still.wall, minEdgeRatio: 0.5 },
+    },
+  });
+  assert.deepEqual(result.still.roof.edges, {
+    weakest: 2, strongest: 4, weakestFrame: 2, strongestFrame: 1, ratio: 0.5,
+  });
+  assert.equal(result.still.roof.passed, false);
+  assert.equal(result.still.limit.passed, true);
+  assert.equal(result.still.flat.edges?.ratio, 0);
+  assert.equal(result.still.flat.passed, false);
+  assert.equal(result.motion.cheek.passed, true);
+  assert.equal(result.passed, false);
+
+  // An action may open on the blurred plate and only restore the sharp background at the end.
+  const restored = await checkLockedShot(video, {
+    ...plan, startFrame: 2, frameCount: 2,
+    still: { roof: { ...plan.still.roof, minEdgeRatio: 0.8 } },
+  });
+  assert.equal(restored.passed, false);
+  assert.equal(restored.still.roof.edges?.weakestFrame, 2);
+  assert.equal(restored.still.roof.edges?.strongestFrame, 3);
 });
 
 test('a frozen subject fails even when the static regions pass', async t => {
@@ -70,6 +110,9 @@ test('rejects absent controls, implicit thresholds, bad rectangles and truncated
   await assert.rejects(measure({ motion: {} }), /动作区/);
   await assert.rejects(measure({ motion: { eye: { rect: [4, 4, 1, 1] } } }), /minMae/);
   await assert.rejects(measure({ still: { wall: { rect: [4, 4, 1, 1] } } }), /maxMae/);
+  for (const minEdgeRatio of [0, 1.01]) {
+    await assert.rejects(measure({ still: { roof: { ...plan.still.roof, minEdgeRatio } } }), /minEdgeRatio/);
+  }
   await assert.rejects(measure({ still: { wall: { rect: [1, 1, 0, 1], maxMae: 0 } } }));
   await assert.rejects(measure({ motion: { eye: { rect: [15, 8, 2, 8], minMae: 1 } } }), /超出视频/);
   await assert.rejects(measure({ frameCount: 1 }));

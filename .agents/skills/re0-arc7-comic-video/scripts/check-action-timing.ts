@@ -29,6 +29,7 @@ const actions = z.array(z.strictObject({
   id: text, result: text, token: text, occurrence: z.int().positive().optional(),
   charIndex: frame.default(0), offsetMs: z.number().default(0),
   art: text.optional(), returnFrom: text.optional(), firstFrame: frame.optional(), visualId: text.optional(), basis: text.optional(),
+  firstFrameShotId: text.optional(),
   progress: z.array(beat).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
   foley: foley.optional(),
   followThrough: z.array(beat.extend({
@@ -36,6 +37,7 @@ const actions = z.array(z.strictObject({
   })).nonempty().optional(),
 }).refine(a => [a.art, a.firstFrame, a.visualId].filter(v => v !== undefined).length === 1,
   '每个动作须从 art、firstFrame、visualId 里选一项。')
+  .refine(a => !a.firstFrameShotId || a.firstFrame !== undefined, 'firstFrameShotId 只适用于实测 firstFrame。')
   .refine(a => !a.returnFrom || (a.art && a.returnFrom !== a.art), '回切须指定不同的 returnFrom 和 art。')
   .refine(a => a.basis || (a.firstFrame === undefined && a.offsetMs === 0), '实测首帧或有意错开词位时请在 basis 写明依据。')).nonempty();
 const visuals = z.object({
@@ -56,6 +58,7 @@ type FoleyStop = { visualId: string; cutFrame: number; last: number; deltaMs: nu
 
 // Time is in absolute seconds. Discard only floating point noise at an exact frame boundary.
 const displayFrame = (seconds: number, fps: number) => Math.ceil(seconds * fps - 1e-7) || 0;
+const inShot = (n: number, shot: Shot) => n >= shot.startFrame && n < shot.endFrame;
 
 function wordTime(shot: Shot, action: Action) {
   const { id, token, occurrence, charIndex } = action;
@@ -169,6 +172,9 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
   const checks = actions.parse(plan).map(a => {
     const shot = shots.find(s => s.id === a.id);
     if (!shot) throw Error('时间线缺少镜号 ' + a.id);
+    // A gesture can start inside the preceding shot while contact is on time.
+    const observed = a.firstFrameShotId ? shots.find(s => s.id === a.firstFrameShotId) : shot;
+    if (!observed) throw Error('时间线找不到 firstFrameShotId 指定的配音段 ' + a.firstFrameShotId);
     const { startFrame, endFrame } = shot;
     const tokenTime = wordTime(shot, a);
     const target = displayFrame(tokenTime + a.offsetMs / 1000, fps);
@@ -181,17 +187,24 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     const label = a.id + ' ' + a.result;
     if (first === undefined && a.visualId) throw Error(label + ' 在 visualShots 找不到画面段 ' + a.visualId);
     if (first === undefined) throw Error(label + ' 未使用指定结果图 ' + a.art);
-    if (tokenTime * fps < startFrame - 1e-7 ||
-        (!a.visualId && (first < startFrame || first >= endFrame)) ||
-        [displayFrame(tokenTime, fps), target].some(f => f < startFrame || f >= endFrame)) {
-      throw Error(label + ' 词位、计划或实测首帧越出本镜。');
+    if (tokenTime * fps < startFrame - 1e-7 || !inShot(displayFrame(tokenTime, fps), shot) || !inShot(target, shot)) {
+      throw Error(label + ' 词位或计划帧越出本镜。');
     }
-    const inRange = (n: number, acrossCut = false) =>
-      a.visualId || acrossCut ? n >= 0 && n < lastEnd : n >= startFrame && n < endFrame;
+    if (!a.visualId && !inShot(first, observed)) {
+      throw Error(label + ' 实测首帧越出配音段 ' + observed.id + '。');
+    }
     const sample = (n: number, reason: string, acrossCut = false) => {
-      if (inRange(n, acrossCut)) frames.push({ frame: n, purpose: label + ' · ' + reason });
+      if (n < 0 || n >= lastEnd) return;
+      if (acrossCut || a.visualId || observed !== shot || inShot(n, shot)) {
+        frames.push({ frame: n, purpose: label + ' · ' + reason });
+      }
     };
     sample(startFrame, '段首');
+    if (observed !== shot) {
+      const cut = first < startFrame ? startFrame : endFrame;
+      sample(cut - 1, '跨段前一帧');
+      sample(cut, '跨段首帧');
+    }
     if (target > startFrame) sample(Math.floor((startFrame + target - 1) / 2), '铺垫中段');
     for (const run of runs) if (run.frame > startFrame && run.frame < target) sample(run.frame, '铺垫换图或变焦');
     sample(target - 1, '计划前一帧');
@@ -233,7 +246,7 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     if (a.progress.at(-1)!.frame !== first) throw Error(label + ' 的 progress 末帧须与实测首帧一致。');
     const progressIntervals = [];
     for (const [i, stage] of a.progress.entries()) {
-      if (!inRange(stage.frame)) throw Error(label + ' 的 progress 帧号越界。');
+      if (stage.frame >= lastEnd || (!a.visualId && !inShot(stage.frame, observed))) throw Error(label + ' 的 progress 帧号越界。');
       const prev = a.progress[i - 1];
       if (prev) {
         const gap = stage.frame - prev.frame;
@@ -287,6 +300,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts --lis
 id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char,start}]，单位为全片绝对秒。
 画面与旁白分段不同时，结果随画面切入可用 visualId 查时间线 visualShots 的独立镜号和全片起始帧。
 同图裁切或局部动效用 firstFrame 和 basis 代替 art。重复词用从 1 起的 occurrence，词内按从 0 起的 charIndex 定位。
+起手与接触各有触发词时分列。只有实测 firstFrame 跨配音段时才加 firstFrameShotId，id 仍指触发词所在段。
+firstFrame 和 progress 均须在指定段内。脚本按输入帧号计算差值，实际首帧须看成片确认。
 渐变动作可加 progress[{frame,label}]，按全片帧号递增记录起点、中间状态和结果。末帧须与实测首帧一致。
 报告列出相邻阶段的帧差和秒数，并请求抽取各阶段和中点。动作是否连贯仍须看成片。
 followThrough[{frame,label}] 只记录首现之后的落点，可跨镜。范围依次取时间线或画面清单的 frames、音效表的 duration（秒）、最后一段末界。
@@ -300,8 +315,9 @@ unboundFoley 列出未绑定的拟音，缺实测起声时 first 为 null。未�
 foleyChecks[].stop 给出切点帧号和收声差值 deltaMs（负数为早）。收声不套用起声容差。未指定收声切点的拟音只核起声。
 --layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
 段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
-仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在配音段内，只有 visualId 的实测首帧可跨段。
-输出可直接交给 extract-review-frames.ts。checks[].deltaFrames 为实测首帧减目标帧，followThroughIntervals[].deltaFrames 为实测间隔减计划帧差。差异返回 2，输入错误返回 1。`;
+仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在触发词所在配音段内。
+输出可直接交给 extract-review-frames.ts。checks[].deltaFrames 为实测首帧减目标帧，负数为早，正数为晚。
+followThroughIntervals[].deltaFrames 为实测间隔减计划帧差。差异返回 2，输入错误返回 1。`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {

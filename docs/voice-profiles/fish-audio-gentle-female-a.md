@@ -1,6 +1,6 @@
 # fish温柔女声
 
-2026-12-11，用户将同稿对比中先播放的 A 命名为「fish温柔女声」，并保存为项目音色。试听方向偏雷姆的轻柔、沉静。制作新视频时，可提供档案中的样音供用户选择。 [Fish Audio 音色页](https://fish.audio/zh-CN/m/26c259f0f07247c98899ae4cfa1774be/)
+2026-12-11，用户将同稿对比中先播放的 A 命名为「fish温柔女声」，并保存为项目音色。试听方向偏雷姆的轻柔、沉静。提供试听前，先核对下方本地样音是否可用。 [Fish Audio 音色页](https://fish.audio/zh-CN/m/26c259f0f07247c98899ae4cfa1774be/)
 
 ## 合成参数
 
@@ -35,4 +35,4 @@ OPENROUTER_TTS_VOICE=26c259f0f07247c98899ae4cfa1774be \
   npm run voice:fish -- --text-file data/narration.txt --output data/narration-fish-a.mp3
 ```
 
-制作前让用户选定本期音色，记录模型、音色 ID 和用户选择的出处。可以同时提供 [MiMo 冰糖](mimo-bingtang-default.md) 的存档试听。
+完整分镜获批、进入配音阶段后，按[选声规则](../../.agents/skills/re0-arc7-comic-video/references/production-defaults.md#当前默认规格)核本期音色，记录模型、音色 ID 和选择依据。可以同时提供 [MiMo 冰糖](mimo-bingtang-default.md) 的存档试听。
