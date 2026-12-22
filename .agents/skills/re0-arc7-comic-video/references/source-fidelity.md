@@ -116,7 +116,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 ## 两次检查，各有范围
 
-1. **生成前** 倒查原文，逐镜核[五项信息](#每镜五项信息)，运行 [check-storyboard-sources.ts](#结构检查工具)。
+1. **生成前** 倒查原文，逐镜核[五项信息](#每镜五项信息)，运行 [check-storyboard-sources.ts](#结构检查工具)。遮图连读前后句。哪件事惹恼了对方？笑话说的是哪个东西或部位，做完动作会怎样？人物想借哪条规则达到什么目的？讲不清就按原文补前因。
 2. **生成后** 按[分镜验收](quality-checklist.md#分镜)实看。局部修订按[变更影响](execution.md#变更影响)复核，角色偏差查全节同一造型。台词含义、剧情或画面方案变动时重核原著，跨场景或调序时扩大范围。
 
 原著有变，先查受影响的锚点、状态和镜头，再更新版本和证据。用户确认只适用于原版本和原范围。
@@ -124,13 +124,13 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 ## 结构检查工具
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts data/productions/chapter070/sectionNN/storyboard.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json
 ```
 
-- **本版校对** 核原文哈希、锚点、行号、事件互引、状态、五项字段与 `reviewed` 文稿哈希。`--root ROOT` 指原文根目录。持续抓握或佩戴可设 [`compareVisible: true`](#逐镜状态检查)，无需上版。
-- **镜序** `additionalFrames` 的 `position` 为 `before` 排主镜前，`after` 或省略排后。同侧依序核 `sourceState` 和转场。旧稿带图的 `landing` 排最后。
-- **比版** 改口播或出图后加 `--previous 上版.json`，限同节。`visualDesign` 下 `settingsRevision`、`characters`、`overrides` 或 `references` 变化时按 `reusedArtReview` [查沿用图](production-lessons.md#跨镜道具与场景连续性)。
-- **口播** 按 `narrationReview` 连读新旧台词及前后各一镜口播，跳过无词画面。
-- **转场** 按 `transitionReview` 核两侧画面、机位、文稿和状态。`scenePrompt` 变而图未换时复看原图。
+- **本版校对** 核锚点、行号、事件互引、状态、五项字段及原文和 `reviewed` 文稿哈希。`--root` 指原文根目录。持续抓握或佩戴可设 [`compareVisible: true`](#逐镜状态检查)，无需上版。
+- `additionalFrames.position` 为 `before` 排主镜前，`after` 或省略排后。依序核 `sourceState` 和转场。带图的 `landing` 最后。
+- 改口播或出图后加 `--previous 同节上版.json`。`visualDesign` 的 `settingsRevision`、`characters`、`overrides` 或 `references` 有变按 `reusedArtReview` [查沿用图](production-lessons.md#跨镜道具与场景连续性)。
+- 首版起按 `dialogueReview` 查问答、多段引语。按 `narrationReview` 连读两版改句及前后各一镜口播。
+- `transitionReview` 查两侧画面、机位、文稿和状态。只改 `scenePrompt` 也看原图。
 
-`valid` 只验结构。另核原意、实图和比版提示，共用提示变动查受影响镜头。报告随稿，旧稿缺项不扩大批准范围。
+`valid` 只验结构。另核原意和实图。共用提示有变查受影响镜头。报告随稿，旧稿缺项不扩大批准范围。

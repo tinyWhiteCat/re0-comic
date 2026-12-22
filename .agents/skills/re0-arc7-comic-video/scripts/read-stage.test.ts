@@ -270,6 +270,26 @@ test('combined crop and feedback guidance distinguishes identifiers, camera keys
   assert.match(section(text, '成片终检'), /首次终检.*返修时.*变更和缺项/);
 });
 
+test('68 keeps speaker changes, profile comparisons and subtitle reveals visible across handoffs', async () => {
+  assert.match((await buildContext('plan')).text, /遮图连读.*惹恼.*规则.*目的/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  for (const step of [boards, await buildRole('dialogue')]) assert.match(step.text, /dialogueReview/);
+  for (const step of [boards, await buildRole('boards')]) {
+    assert.match(step.text, /同镜.*逐句核谁说、拍谁.*听者/);
+    assert.match(step.text, /转角.*鼻梁.*远侧眼睛/);
+  }
+  for (const step of [await buildContext('alignment', { after: ['voice'] }), await buildRole('timing')]) {
+    assert.match(step.text, /visualId.*holdThrough/);
+    assert.match(step.text, /笑点.*身份.*中英字幕.*拆句/);
+  }
+  for (const step of [await buildContext('review', { after: ['render'] }), await buildRole('cut-review')]) {
+    assert.match(step.text, /切前帧.*答话切入帧.*句中.*关键词.*听者.*双语字幕首显/);
+  }
+  for (const step of [await buildContext('covers'), await buildRole('cover-review')]) {
+    assert.match(step.text, /画幅底边.*256 px/);
+  }
+});
+
 test('section 61 review starts with dialogue and native drawing checks before recording and rendering', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /我、您、他.*人名.*双方各说的时间/);

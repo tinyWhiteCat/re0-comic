@@ -33,6 +33,39 @@ test('compatible source/shot fields validate without claiming semantic correctne
   const f = await fixture(), result = await f.check(); assert.equal(result.valid, true); assert.equal(result.semanticReview, 'not-automated');
   assert.equal('continuityReview' in result, false);
   assert.equal(f.board.shots[0].sourceNotes, 'Existing notes retained');
+  assert.deepEqual(result.dialogueReview, []);
+});
+
+test('first pass pairs a possible reply with the planned picture and cut without failing review', async () => {
+  const { board, check } = await fixture();
+  const [ask, end] = board.shots;
+  ask.narration = '怎么才能化开？总督认真答他，「心与冰并无关联。」';
+  Object.assign(ask, { transition: '切昴闭眼' });
+  end.narration = '「真是这样吗？！」';
+  for (const shot of board.shots) shot.sourceReview.checkedNarrationSha256 = textHash(shot.narration);
+  const result = await check();
+  assert.equal(result.valid, true);
+  assert.equal(result.semanticReview, 'not-automated');
+  assert.deepEqual(result.dialogueReview, [{
+    id: ask.id, reasons: ['问句后还有正文'], narration: ask.narration,
+    frameDescription: ask.frameDescription, transition: '切昴闭眼',
+  }]);
+});
+
+test('dialogue hints persist for unchanged shots, combine reasons and never waive a stale review', async () => {
+  const { board, check, file, root } = await fixture();
+  board.shots[0].narration = '“慢着。”\n“说吧。”';
+  board.shots[1].narration = '「真的?」「嗯。」';
+  for (const shot of board.shots) shot.sourceReview.checkedNarrationSha256 = textHash(shot.narration);
+  const prior = path.join(root, 'prior.json');
+  await writeFile(prior, JSON.stringify(board));
+  await check();
+  const result = await checkStoryboardSources(file, root, prior);
+  assert.deepEqual(result.dialogueReview.map(item => item.reasons),
+    [['同镜多段引语'], ['问句后还有正文', '同镜多段引语']]);
+  assert.deepEqual(result.narrationReview, { previous: [], current: [] });
+  board.shots[1].narration = '「真的?」「当然。」';
+  assert.equal((await check()).valid, false);
 });
 
 test('reference edits trigger reused art review even when both boards omit the settings revision', async () => {

@@ -25,11 +25,12 @@ const foley = z.array(z.strictObject({
   id: text, offsetMs: z.number().default(0), basis: text.optional(), stopBeforeVisualId: text.optional(),
 }).refine(f => f.offsetMs === 0 || f.basis, '拟音有意提前或延后时请写明 basis。')).nonempty();
 const beat = z.strictObject({ frame, label: text });
+const cue = z.strictObject({ token: text, occurrence: z.int().positive().optional(), charIndex: frame.optional() });
 const actions = z.array(z.strictObject({
-  id: text, result: text, token: text, occurrence: z.int().positive().optional(),
-  charIndex: frame.default(0), offsetMs: z.number().default(0),
+  id: text, result: text, ...cue.shape, charIndex: frame.default(0), offsetMs: z.number().default(0),
   art: text.optional(), returnFrom: text.optional(), firstFrame: frame.optional(), visualId: text.optional(), basis: text.optional(),
   firstFrameShotId: text.optional(),
+  holdThrough: cue.optional(),
   progress: z.array(beat).min(3, 'progress 至少要写出起点、中间状态和结果。').optional(),
   foley: foley.optional(),
   followThrough: z.array(beat.extend({
@@ -38,6 +39,7 @@ const actions = z.array(z.strictObject({
 }).refine(a => [a.art, a.firstFrame, a.visualId].filter(v => v !== undefined).length === 1,
   '每个动作须从 art、firstFrame、visualId 里选一项。')
   .refine(a => !a.firstFrameShotId || a.firstFrame !== undefined, 'firstFrameShotId 只适用于实测 firstFrame。')
+  .refine(a => !a.holdThrough || a.visualId, 'holdThrough 需要 visualId 提供画面段起止帧。')
   .refine(a => !a.returnFrom || (a.art && a.returnFrom !== a.art), '回切须指定不同的 returnFrom 和 art。')
   .refine(a => a.basis || (a.firstFrame === undefined && a.offsetMs === 0), '实测首帧或有意错开词位时请在 basis 写明依据。')).nonempty();
 const visuals = z.object({
@@ -60,18 +62,20 @@ type FoleyStop = { visualId: string; cutFrame: number; last: number; deltaMs: nu
 const displayFrame = (seconds: number, fps: number) => Math.ceil(seconds * fps - 1e-7) || 0;
 const inShot = (n: number, shot: Shot) => n >= shot.startFrame && n < shot.endFrame;
 
-function wordTime(shot: Shot, action: Action) {
-  const { id, token, occurrence, charIndex } = action;
+function wordTime(shot: Shot, { token, occurrence, charIndex }: z.infer<typeof cue>) {
+  const { id } = shot;
   if (shot.words && shot.chars) throw Error(id + ' 同一镜请只提供一套字级时码。');
   const words = shot.words ?? shot.chars?.map(({ char, start }) => ({ char, t: start }));
   if (!words?.length || words.some((w, i) => i > 0 && w.t < words[i - 1]!.t)) throw Error(id + ' 缺少按时间排列的逐字词位。');
   const chars = [...token];
+  // The entry cue defaults to index 0 in the schema. A hold defaults to the last character.
+  charIndex ??= chars.length - 1;
   if (charIndex >= chars.length) throw Error(id + ' 的 charIndex 超出触发词。');
   const starts = words.flatMap((_, i) => chars.every((c, k) => words[i + k]?.char === c) ? [i] : []);
   if (starts.length > 1 && occurrence === undefined) throw Error(id + ' 多次出现「' + token + '」，请指定 occurrence。');
   const start = starts[(occurrence ?? 1) - 1];
   if (start === undefined) throw Error(id + ' 找不到指定的「' + token + '」。');
-  return words[start + charIndex]!.t;
+  return { startTime: words[start]!.t, time: words[start + charIndex]!.t };
 }
 
 // Resolve the FIRST use, even when a flashback removes the picture and a later cut brings it back.
@@ -176,11 +180,12 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     const observed = a.firstFrameShotId ? shots.find(s => s.id === a.firstFrameShotId) : shot;
     if (!observed) throw Error('时间线找不到 firstFrameShotId 指定的配音段 ' + a.firstFrameShotId);
     const { startFrame, endFrame } = shot;
-    const tokenTime = wordTime(shot, a);
+    const { time: tokenTime } = wordTime(shot, a);
     const target = displayFrame(tokenTime + a.offsetMs / 1000, fps);
     const runs = a.art ? imageRuns(shot, parts.find(p => p.id === a.id), fps) : [];
     // A visual cut can precede the narration segment that contains the trigger word.
-    const first = a.visualId ? visualShots?.find(s => s.id === a.visualId)?.startFrame :
+    const visual = a.visualId ? visualShots?.find(s => s.id === a.visualId) : undefined;
+    const first = a.visualId ? visual?.startFrame :
       a.firstFrame ?? runs.find((r, i) =>
         r.art === a.art && (!a.returnFrom || runs[i - 1]?.art === a.returnFrom)
       )?.frame;
@@ -212,6 +217,23 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
     sample(first - 1, '首现前一帧', true);
     sample(first, '首次出现');
     sample(first + 1, '首现后一帧');
+    let holdCheck;
+    if (a.holdThrough && visual) {
+      // The entry offset never moves the spoken word through which the picture must remain.
+      const { startTime, time } = wordTime(shot, a.holdThrough);
+      const tokenStartFrame = displayFrame(startTime, fps), targetFrame = displayFrame(time, fps);
+      if (startTime * fps < startFrame - 1e-7 || targetFrame >= endFrame) {
+        throw Error(label + ' 的 holdThrough 词位越出本镜。');
+      }
+      if (targetFrame < target) throw Error(label + ' 的 holdThrough 早于计划入画帧。');
+      holdCheck = { tokenStartFrame, targetFrame, startFrame: visual.startFrame, endFrame: visual.endFrame,
+        matched: visual.startFrame <= targetFrame && targetFrame < visual.endFrame };
+      if (targetFrame - target > 1) sample(Math.floor((target + targetFrame) / 2), '计划入画到目标字之间的画面');
+      sample(tokenStartFrame, '「' + a.holdThrough.token + '」首字起音');
+      sample(targetFrame, '应保留画面的目标字');
+      sample(visual.endFrame - 1, '画面段末帧');
+      sample(visual.endFrame, '画面段结束后首帧');
+    }
     checkFoley(a.foley, first, label);
     // A repeated action can continue across narration segments and cuts.
     let previous = first;
@@ -241,6 +263,7 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
       fromLabel = stage.label;
     }
     const check = { ...a, tokenTime, targetFrame: target, firstFrame: first, deltaFrames: first - target,
+      ...(holdCheck && { holdCheck }),
       ...(a.followThrough && { followThroughIntervals }) };
     if (!a.progress) return check;
     if (a.progress.at(-1)!.frame !== first) throw Error(label + ' 的 progress 末帧须与实测首帧一致。');
@@ -283,7 +306,7 @@ export function checkActionTiming(timing: unknown, plan: unknown, manifest?: unk
       if (n < lastEnd) frames.push({ frame: n, purpose: id + ' · 待核首次换图' });
     }
   }
-  const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0 &&
+  const timingMatched = !cutConflicts.length && checks.every(c => c.deltaFrames === 0 && c.holdCheck?.matched !== false &&
     !c.followThroughIntervals?.some(i => i.deltaFrames !== undefined && i.deltaFrames !== 0)) && audio.every(c => c.matched);
   return { fps, timingMatched, visualReview: 'required', checks, frames, heldCuts: holds, cutConflicts,
     ...(sound && {
@@ -299,6 +322,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts --lis
 动作数组示例 [{"id":"22B","token":"捂着","result":"昴捂眼","art":"22B"}]
 id 是触发词所在配音段。逐字时码用 words[{char,t}] 或 chars[{char,start}]，单位为全片绝对秒。
 画面与旁白分段不同时，结果随画面切入可用 visualId 查时间线 visualShots 的独立镜号和全片起始帧。
+需保持同一画面到某个字时，在含 visualId 的动作里加 holdThrough，如 {"token":"无关联"}。只查同一配音段内的词，默认取末字起音，可指定 occurrence 和 charIndex。入画的 offsetMs 不移动这个词。
+checks[].holdCheck 核对目标帧是否落在画面段 [startFrame,endFrame) 内，漏掉目标帧会使 timingMatched 为 false。
 同图裁切或局部动效用 firstFrame 和 basis 代替 art。重复词用从 1 起的 occurrence，词内按从 0 起的 charIndex 定位。
 起手与接触各有触发词时分列。只有实测 firstFrame 跨配音段时才加 firstFrameShotId，id 仍指触发词所在段。
 firstFrame 和 progress 均须在指定段内。脚本按输入帧号计算差值，实际首帧须看成片确认。

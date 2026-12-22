@@ -27,7 +27,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-image-references.ts`、`check-cast-review.ts` | 按文件内容核对[候选任务的参考图](source-fidelity.md#核对出图参考)或[采用画稿的出场记录](production-lessons.md#按角色核出场图)。 |
 | 技能的 `scripts/check-title-layers.ts` | 核对题字图层、两份清单和系列片尾轮廓。见[片头片尾图层核对](#片头片尾图层核对)。 |
-| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现、拟音起声与指定收声切点](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
+| 技能的 `scripts/check-action-timing.ts` | 核[动作词、画面首现与停留、拟音起声与指定收声切点](#动作首帧与长镜头)，提示沿用上镜的换图，生成后续落点抽帧请求，查分层素材复用和环境声覆盖。 |
 | 技能的 `scripts/locate-feedback.ts`、`extract-review-frames.ts` | 按反馈版切镜表定位，再按帧号、词位或区间[抽取 PNG](#成片抽帧)，可跟随主体裁图、核时间戳和筛查[隔帧停跳](#平移时的隔帧停跳)。 |
 | 技能的 `scripts/build-ffconcat.ts` | [按累计帧数生成拼接清单](#恒定帧率分段合片)，或用 `--check` 单独检查成片视频包时序。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
@@ -231,6 +231,15 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 4. 画面单独分段且切入时结果就可见，用 `visualId` 代替 `art`，按时间线 `visualShots[{id,startFrame,endFrame}]` 查唯一画面段。跨段切镜时保留实测帧与计划帧的差值。段内多次揭示或回切时，按每次变化另选 `art` 或 `firstFrame`。
 
 重复词用从 1 起的 `occurrence`，词内位置用从 0 起的 `charIndex`。默认对齐触发字起音。动作的 `offsetMs` 和 `basis` 用于预先说明有意错开的时间和原因。计划帧仍须在触发词所在配音段内。跨段实测可按独立切镜 `visualId` 或局部动作的 [`firstFrameShotId`](#跨镜起手与接触) 定位。
+
+**答话要留到哪个字** 第 68 节第 13 镜里，昴提问，总督答「心与冰并无关联」。若决定让观众看到总督说到「联」，可按这段实音和字幕切点填写。
+
+```json
+[{"id":"13","token":"总督居然","result":"总督认真作答","visualId":"13B",
+  "offsetMs":-46,"basis":"随答话字幕切入总督近景","holdThrough":{"token":"无关联"}}]
+```
+
+`holdThrough` 只配合 `visualId` 使用，在同一配音段内找词。默认查末字起音对应的首帧，重复词另填 `occurrence`，指定其他字用 `charIndex`。`offsetMs` 只调整入画时机。目标帧落在画面段外时，`checks[].holdCheck.matched` 和 `timingMatched` 都为 `false`。例中画面从第 3071 帧切入，到第 3169 帧换景，应包含「联」的第 3154 帧。报告还会请求抽取入画到目标字之间的中点、画面段末帧和下一帧。按这些帧看导出片的构图和表情，连听到下一句。若有意提前切给听者，按实际表演选择停留位置，另查听者反应。
 
 **切点和无声反应** 按触发词分行，无声动作省略 `foley`。第 57-A 节第 22 镜在「低下头」的「下」字查塔莉塔低头，用 `firstFrame` 和 `basis` 标分层变化。再按「想杀你」用 `art` 查米迪娅姆张口。脚本补抽同段相邻计划帧的中点。连看两拍间的 3.5 秒，查第二人是否提前反应。[同框反应](../../../../docs/productions/chapter070/section57-A/retrospective.md#视频-v1-的动作时序)
 

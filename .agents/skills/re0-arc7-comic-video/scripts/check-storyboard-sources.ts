@@ -92,6 +92,22 @@ function checkContinuity(board: ObjectValue, fail: (scope: string, message: stri
   return review;
 }
 
+// Punctuation suggests places to listen again. A rhetorical question can be a single speaker.
+function dialogueReview(shots: ObjectValue[]) {
+  return shots.flatMap(shot => {
+    const narration = shot?.narration;
+    if (typeof narration !== 'string') return [];
+    const reasons: string[] = [];
+    if (/[?？][\s\S]*[\p{L}\p{N}]/u.test(narration)) reasons.push('问句后还有正文');
+    if (/[」”][\s\S]*[「“]/u.test(narration)) reasons.push('同镜多段引语');
+    if (!reasons.length) return [];
+    return [{
+      id: shot.id, reasons, narration, frameDescription: shot.frameDescription,
+      transition: shot.transition ?? shot.cue ?? shot.page?.cut ?? null,
+    }];
+  });
+}
+
 // An intervening silent drawing is not the setup for the next spoken line.
 function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
   const spoken = (frames: ObjectValue[]) => frames.flatMap(({ id, narration }) =>
@@ -291,7 +307,10 @@ export async function checkStoryboardSources(file: string, root = process.cwd(),
     ? { continuityReview: checkContinuity(board, fail) } : {};
   const comparison: Partial<Awaited<ReturnType<typeof compareTransitions>>> =
     previousFile && shotIds.size === shots.length ? await compareTransitions(file, board, previousFile) : {};
-  return { valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length, semanticReview: 'not-automated', issues, ...tracked, ...comparison };
+  return {
+    valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length,
+    semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(shots), ...tracked, ...comparison,
+  };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
@@ -300,6 +319,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } });
     if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS]
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
+dialogueReview 从首版起列出主镜口播中问句后还有正文或含多段引语的镜头。逐句对照画面和转场，人工判断是否换人。提示不影响 valid。
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。

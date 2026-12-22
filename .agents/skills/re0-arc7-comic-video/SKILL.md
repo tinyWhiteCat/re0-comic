@@ -32,8 +32,8 @@ npx tsx "$tools/read-stage.ts" plan
 | 阶段 | 交接要点 |
 | --- | --- |
 | `plan` | 核同一故事线的前节采用图与[设定集](../../../data/source-webp/chapter07/settings/README.md)，定[场景](references/execution.md#场景设计)与角色高光，按场次和轮次核[逐镜状态](references/source-fidelity.md#共享素材与逐镜状态)。批量绘制前[试裁单幅样图](references/production-lessons.md#单幅试裁)。 |
-| `storyboard` | [遮图读台词、静音看反应](references/quality-checklist.md#分镜)，核[全节造型](references/production-lessons.md#按角色核出场图)。改词或换图后[比对沿用内容](references/source-fidelity.md#结构检查工具)。[全稿原图验收](references/production-lessons.md#分镜原图验收)通过后经 Wormhole 送审，初审交完整稿。 |
-| `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕与[动作表](references/production-pipeline.md#动作首帧与长镜头)。等长补录核时码用 `--risk retakes`。 |
+| `storyboard` | [遮图读台词、逐句核画面和反应](references/quality-checklist.md#分镜)，核[全节造型](references/production-lessons.md#按角色核出场图)。改词或换图后[比对沿用内容](references/source-fidelity.md#结构检查工具)。[全稿原图验收](references/production-lessons.md#分镜原图验收)通过后经 Wormhole 送审，初审交完整稿。 |
+| `voice` → `alignment` | 核[片头合同](references/intro-contract.json)，冻结采用音后对齐双语字幕，按[动作表](references/production-pipeline.md#动作首帧与长镜头)核答话切入和停留。等长补录核时码用 `--risk retakes`。 |
 | `visuals` 与 `sound` | 共用时间线并行制作。难镜先[试渲](references/quality-checklist.md#对照时间线试渲)，按实际发声动作对拟音，分轨听对白停顿和切镜余响。 |
 | `render` → `review` | [核渲染输入](references/quality-checklist.md#渲染前核对)，对导出 MP4 做[终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)，记录实看、听审和复验范围。 |
 | `covers` | 按[素材范围](references/production-defaults.md#当前默认规格)定交付项。先发文字版封面主标题，等用户确认，已指定就沿用。定题且分镜获批后再做[封面和文案](references/quality-checklist.md#封面与简介)。[特殊题字](references/reading-guide.md#按问题打开专项)加 `--risk cover`。 |

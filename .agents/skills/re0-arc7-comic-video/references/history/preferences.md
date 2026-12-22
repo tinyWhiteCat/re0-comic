@@ -48,3 +48,4 @@
 - **第 12 节片尾确认边界**：[第 12 节复盘](../../../../../docs/productions/chapter070/section12/retrospective.md)确立首镜先明确作用对象与因果、掌击核肩肘腕与掌背路径及受力。用户确认了 `outro-review-v1` 的片尾单图与最后一镜右下角预览，V3 已交付；该确认仅覆盖该片尾资产与布局，不扩大为整片验收，具体坐标、淡入时长与音效数仅用于第 12 节复现。
 - **第 29 节桌图与第 32 节镜内动作**：古拉尔都市厅桌上地图统一采用 [P05 母图](../../../../../data/source-webp/chapter07/settings/props/02-gurall-world-map.md)，正反打按同一方位取景，解说字标另加图层（[第 29 节复盘](../../../../../docs/productions/chapter070/section29/retrospective.md)）。2026-11-30 用户认可[第 32 节](../../../../../docs/productions/chapter070/section32/retrospective.md)的镜内人物动作并希望后续常采用，交审分镜稿逐镜写明「镜内动作」或「运镜」。
 - **第 47 节片头与同场换机位**：片头仅收到语速或停顿反馈时保留当期指定完整口播，分别核词内连读、接篇名换气、整句语速和接正文留白（干声备份见[第 47 节 V4 采用干声](../../../../../docs/voice-profiles/mimo-bingtang-default.md#第-47-节-v4-片头参考)）；同场换机位按前后采用图核在场人物、站位与持有物（[第 47 节复盘](../../../../../docs/productions/chapter070/section47/retrospective.md)）。
+- **第 68 节原图与配音** 用户允许本节使用 1672×941 原图，成片仍输出 1920×1080。用户为本节选定 Fish 温柔女声，指定使用档案中的 OpenRouter 线路。两项选择仅限本节。

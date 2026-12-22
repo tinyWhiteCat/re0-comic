@@ -176,6 +176,56 @@ test('cross-shot measurements keep the planned cue and observed frames within th
   assert.throws(() => check({ offsetMs: 500 }), /越出本镜/);
 });
 
+test('68 checks the answer stays on screen through the specified word, not just its entry', () => {
+  const shots = [{ id: '13', startFrame: 2887, endFrame: 3169, chars: [
+    { char: '总', start: 127.976 }, { char: '督', start: 128.229 },
+    { char: '无', start: 130.969 }, { char: '关', start: 131.189 }, { char: '联', start: 131.389 },
+  ] }];
+  const entry = { id: '13', token: '总督', visualId: '13B', result: '总督回答', offsetMs: -46, basis: '随字幕切入' };
+  const plan = { ...entry, holdThrough: { token: '无关联' } };
+  const clip = (endFrame: number, startFrame = 3071) => ({ fps: 24, frames: 3169, shots,
+    visualShots: [{ id: '13B', startFrame, endFrame }] });
+  const correct = checkActionTiming(clip(3169), [plan]);
+  assert.ok(correct.timingMatched);
+  assert.deepEqual(correct.checks[0].holdCheck, {
+    tokenStartFrame: 3144, targetFrame: 3154, startFrame: 3071, endFrame: 3169, matched: true,
+  });
+  for (const f of [3070, 3071, 3112, 3144, 3154, 3168]) assert.ok(correct.frames.some(s => s.frame === f));
+  assert.ok(correct.frames.every(s => s.frame! < 3169));
+  const short = checkActionTiming(clip(3154), [plan]);
+  assert.equal(short.checks[0].deltaFrames, 0);
+  assert.equal(short.checks[0].holdCheck?.matched, false);
+  assert.equal(short.timingMatched, false);
+  assert.ok(short.frames.some(s => s.frame === 3153));
+  assert.ok(checkActionTiming(clip(3155), [plan]).timingMatched);
+  assert.equal(checkActionTiming(clip(3169, 3155), [plan]).checks[0].holdCheck?.matched, false);
+  assert.equal(checkActionTiming(clip(3072), [plan]).timingMatched, false);
+  const legacy = checkActionTiming(clip(3072), [entry]);
+  assert.ok(legacy.timingMatched);
+  assert.ok(!('holdCheck' in legacy.checks[0]));
+  assert.throws(() => checkActionTiming({ fps: 24, shots }, [plan]), /找不到画面段/);
+});
+
+test('holdThrough resolves a local word independently of the entry and rejects ambiguous or reversed plans', () => {
+  const shots = [{ id: 'A', startFrame: 5, endFrame: 30,
+    words: [...'前问答问答后'].map((char, i) => ({ char, t: [4.9, 5, 10, 21, 24, 29.5][i]! / 25 })) }];
+  const clip = { fps: 25, shots, visualShots: [{ id: 'B', startFrame: 10, endFrame: 22 }] };
+  const entry = { id: 'A', token: '问答', occurrence: 1, charIndex: 1, result: '回答', visualId: 'B' };
+  const check = (holdThrough: unknown) => checkActionTiming(clip, [{ ...entry, holdThrough }]);
+  const repeated = { token: '问答', occurrence: 2 };
+  assert.equal(check(repeated).timingMatched, false);
+  assert.ok(check({ ...repeated, charIndex: 0 }).timingMatched);
+  assert.ok(check({ token: '问答', occurrence: 1 }).timingMatched);
+  assert.throws(() => check({ token: '问答' }), /occurrence/);
+  assert.throws(() => check({ ...repeated, charIndex: 2 }), /charIndex/);
+  assert.throws(() => check({ token: '问', occurrence: 1 }), /早于计划/);
+  for (const token of ['前', '后']) assert.throws(() => check({ token }), /越出本镜/);
+  assert.throws(() => check({ token: '缺' }), /找不到/);
+  assert.throws(() => check({ ...repeated, offsetMs: 1 }), /offsetMs/);
+  assert.throws(() => checkActionTiming(clip, [{ ...entry, visualId: undefined, firstFrame: 10,
+    basis: '实看首帧', holdThrough: repeated }]), /需要 visualId/);
+});
+
 test('independent cuts need unique, ordered visuals and unambiguous word times', () => {
   const visual = { id: '22', startFrame: 8317, endFrame: 8812 };
   const cut = { id: '22B', token: '捂着', visualId: '22', result: '捂眼' };
