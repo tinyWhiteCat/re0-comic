@@ -7,6 +7,7 @@
 | 角色 | [角色设定图](characters/sheets/) | 正常、幼年、女装等变体按剧情选择。 |
 | 影狮子 · 基尔提拉乌 | [56 三视图与局部](characters/sheets/56-shadow-lion.webp) · [造型说明](characters/56-shadow-lion.md) · [资产清单](characters/56-shadow-lion.json) | 剑奴孤岛的剑斗兽。两只前脚为狮爪，两只后脚为分趾鹿蹄。狮脸红眼，一对扭角，两颗长獠牙，长尾末端有深色毛簇。 |
 | 昴 · 第18节旅行装 | [服装设定图](characters/sheets/subaru-guaral-section18.webp) | 米灰单层长袖、贴颈暗橙领巾、深棕裤和皮靴。 |
+| 托德 · 第 69 节剑奴孤岛军服 | [06A 三视图与表情](characters/sheets/06a-todd-island-69.webp) · [造型说明](characters/06a-todd-island-69.md) · [资产清单](characters/06a-todd-island-69.json) | 黑底红纹头巾，橙色低马尾，黑底红边军服。肩带从本人左肩斜到右腰，匕首挂在左腰。 |
 | 雷姆 · 第33节古拉尔便服 | [服装三视图](characters/sheets/rem-guaral-section33.webp) · [设定说明](characters/rem-guaral-section33.md) | 象牙白窄蓝边长衣、灰蓝褶裙，左前腰挂单包，右手持弯柄木杖。 |
 | 少年阿尔 · 第40节客栈装 | [新版三视图](characters/sheets/17a-al-child-v2.webp) · [设定说明](episodes/section40/README.md#阿尔) | 灰褐粗布蒙住鼻口，露出额头和眉眼。左上臂残端露在短袖下，右手空着。铁盔另画。 |
 | 玛德琳 · 第57-B节古拉尔雪战 | [25A 三视图与表情](characters/sheets/25a-madelyn-guaral-57b.webp) · [设定与图证](characters/25a-madelyn-guaral-57b.md) · [人物清单](characters/25a-madelyn-guaral-57b.json) | 天蓝色齐肩发、金眸、黑色双角和淡蓝金边裙装。交手、瓦砾中和医馆前庭分段对照。 |

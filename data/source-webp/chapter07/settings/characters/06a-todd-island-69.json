@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "collection": "chapter07-characters",
+  "id": "06a-todd-island-69",
+  "title": "托德 · 剑奴孤岛军服",
+  "image": "sheets/06a-todd-island-69.webp",
+  "notes": "06a-todd-island-69.md",
+  "mediaType": "image/webp",
+  "width": 1536,
+  "height": 1024,
+  "bytes": 1345276,
+  "sha256": "1b37dd6de4ac0ebaee125c44a786751b63898b78a0743e1883fd716bf4c02390",
+  "registeredOn": "2026-12-22",
+  "losslessFromPng": true,
+  "sourcePngSha256": "6b1ba473896c789edcf0bee21bfe83725bf22b886f98dcded32101e99ab289c0",
+  "source": {
+    "episode": "chapter070-section69",
+    "storyboardVersion": "v3",
+    "storyboardSha256": "2b0600e25df206860a7faa9647b85ae685eb4ad0727eac7b12615ed77726e221",
+    "references": [
+      {
+        "shot": "49",
+        "projectFile": "data/productions/chapter070/section69/storyboard-v3/art/49.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "0391692b675b45cf381f13d9f7b73fd7fc0708e3c23c4a12c3a91b3701be164e",
+        "use": "身材比例、军服、腰刀和靴子"
+      },
+      {
+        "shot": "48",
+        "projectFile": "data/productions/chapter070/section69/storyboard-v3/art/48.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "f10d282490de23f0e4b10d221ecd66a40d1d7a6faf85964600caec3fdd3e6b03",
+        "use": "初见时的亲切神情"
+      },
+      {
+        "shot": "50",
+        "projectFile": "data/productions/chapter070/section69/storyboard-v3/art/50.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "85f185718692a40f868ac70bf96def6b74e7cbaad2d679db86f989988e6f9844",
+        "use": "收起笑意的眼神"
+      },
+      {
+        "shot": "52",
+        "projectFile": "data/productions/chapter070/section69/storyboard-v3/art/52.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "224af7b07b3c09209a72d2b93e9a414cd82afb93b6f34394794c92e987b178be",
+        "use": "头巾结与低马尾"
+      },
+      {
+        "shot": "56",
+        "projectFile": "data/productions/chapter070/section69/storyboard-v3/art/56.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "0bf166cc071a81e2bea449029b405a85bb19acac2d8f9186bdb28e783c6c8c02",
+        "use": "正面衣领、肩带和护腕"
+      }
+    ]
+  },
+  "references": [
+    "source/novel/chapter070/69.md#L663",
+    "source/novel/chapter070/69.md#L679",
+    "source/novel/chapter070/69.md#L719",
+    "source/novel/chapter070/69.md#L811",
+    "source/novel/chapter070/23.md#L789",
+    "source/novel/chapter070/75.md#L583"
+  ]
+}
