@@ -11,6 +11,46 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('continuity checks follow the current outfit, distant props and visible support points across handoffs', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /设定集版本和前节采用图.*同期服装优先于通用立绘/);
+  assert.match(plan.text, /排除猜想.*反例/);
+  const boards = await buildContext('storyboard', { after: ['plan'], risks: ['references', 'cast'] });
+  assert.match(boards.text, /--forbid.*conflicts/);
+  assert.match(boards.text, /局部返修.*底图.*--require.*初绘.*--require.*返修请求/);
+  assert.match(boards.text, /幼年昴.*头肩比例.*肩宽/);
+  assert.match(boards.text, /排除.*反例/);
+  assert.match(boards.text, /跪卧.*接触阴影/);
+  assert.match(boards.text, /托腮.*粘连/);
+  assert.match((await buildRole('boards')).text, /拖步.*字幕.*脚底/);
+  assert.match((await buildRole('hands-props')).text, /首末次入画.*道具.*空鞘/);
+  const revision = await buildContext('storyboard', { after: ['plan', 'storyboard'], repair: true });
+  assert.match(revision.text, /同一道具.*首次、末次.*转手/);
+});
+
+test('review a moving split, dialogue timing, background continuity and the final cut before handoff', async () => {
+  const visual = await buildContext('visuals', { after: ['plan', 'storyboard'], risks: ['motion'] });
+  assert.match(visual.text, /斜分屏.*逐行.*最右一列/);
+  assert.match(visual.text, /清晰层和模糊层共用裁区.*右界填画幅宽度/);
+  const edit = await buildContext('visuals', { after: ['plan', 'storyboard', 'alignment'] });
+  assert.match(section(edit.text, '对照时间线试渲'), /片尾回切.*保留首次反应.*试删/);
+  assert.match((await buildContext('alignment')).text, /前句末字.*换字帧.*后句起音/);
+  const sound = await buildContext('sound', { after: ['voice'] });
+  assert.match(sound.text, /--ambience.*ambience\.byMaterial.*ambience\.overall\.percent.*ambience\.overall\.longestRun/);
+  assert.match((await buildRole('sound')).text, /有环境声加.*--ambience[\s\S]*ambience\.overall\.longestRun/);
+  assert.match(sound.text, /脚步.*撞击.*低频层/);
+  const render = await buildContext('render', { after: ['sound', 'visuals'] });
+  assert.match(render.text, /AAC.*跳样.*末包.*duration_ts/);
+  const review = await buildContext('review', { after: ['sound', 'render'] });
+  assert.match(review.text, /片尾回切.*定剪.*闪白.*拟音/);
+  assert.match((await buildRole('motion')).text, /斜分屏.*最右一列.*回切/);
+  const pack = await buildContext('package', { after: ['alignment', 'review', 'covers'] });
+  assert.match(pack.text, /check-speech-timing\.ts.*chars\[\]\.at.*release.*spoken/);
+  assert.match((await buildRole('release')).text, /单字.*末字起音.*收音/);
+  const delivery = await buildContext('delivery', { channel: 'wormhole', after: ['package'] });
+  assert.match(delivery.text, /实际选中值.*匿名取件页/);
+});
+
 test('trial crops, dialogue readback and visual continuity survive stage handoff and role-only reads', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /反问或笑话.*亲耳听到/);
@@ -226,8 +266,12 @@ test('native resolution is planned, checked on individual drawings and verified 
   assert.match(boards.text, /主画、裁格和补画.*禁止送审/);
   assert.match(boards.text, /插值和超分.*原生尺寸/);
   assert.match(boards.text, /resolution\.failures.*resolution\.passed/);
+  const rules = section(boards.text, '分镜原图验收');
+  assert.match(rules, /用户另定分镜尺寸.*保留默认报告.*storyboardSHA256.*补边不算原生像素/);
+  assert.match(rules, /只改 PDF 版面.*默认原图标准/);
+  assert.match(rules, /送审判定.*输入错误.*推近倍数.*实看/);
   const upload = await buildContext('delivery', { channel: 'wormhole' });
-  assert.match(upload.text, /分镜送审.*storyboardSHA256.*resolution\.passed.*不上传/);
+  assert.match(upload.text, /分镜送审.*默认或用户另定尺寸.*storyboardSHA256.*resolution\.passed.*不上传/);
   assert.match(upload.text, /storyboardSHA256.*--storyboard.*原图 JSON.*待审稿用图/);
   assert.match(upload.text, /旧报告缺 .*resolution\.minimumNative.*重新检查/);
 });
@@ -1127,7 +1171,7 @@ test('lesson lookup reads only selected guidance and any applicable defaults', a
     pronunciation: ['有限语音返修', /调整口播标点时核实际停顿/],
     sound: ['环境声与关键动作的瞬态', /同一时间窗对照最终混音和各单独声部/],
     outro: ['片尾放置与抽查', /右下角淡入/],
-    covers: ['封面悬念与整套题字', /题字沿用本任务指定的服务商或模型。两者都未指定时默认用 ImageGen/],
+    covers: ['封面悬念与整套题字', /题字.*为封面指定的服务商或模型.*未指定时默认用 ImageGen/],
   } as const;
   for (const [topic, [heading, check]] of Object.entries(cases)) {
     const result = await buildLesson(topic);
@@ -1231,7 +1275,7 @@ test('art roles read only the cover requirements while writers and package revie
   for (const role of ['cover', 'cover-review']) {
     const { text } = await buildRole(role);
     assert.match(text, /用户明确选定封面主标题后.*生成题字、两版封面和发布文案/);
-    assert.match(text, /题字沿用本任务指定的服务商或模型。两者都未指定时默认用 ImageGen/);
+    assert.match(text, /题字.*为封面指定的服务商或模型.*未指定时默认用 ImageGen/);
     assert.doesNotMatch(text, /遮住简介|候选标题/);
     assert.match(text, /1280×960.*1280×720/);
     assert.match(text, /右上角.*节号/);
@@ -1826,7 +1870,7 @@ test('an explicit channel survives --after delivery when the previous read cover
 test('reading one channel never hides the next channel or its evidence requirements', async () => {
   const gmail = await buildContext('delivery', { channel: 'gmail', after: ['delivery'] });
   assert.deepEqual(gmail.sections.map(s => s.topic), ['仅素材邮件', '完成交付']);
-  assert.match(gmail.text, /已授权收件人.*同一收件人、授权范围和 ZIP 哈希.*重寄/);
+  assert.match(gmail.text, /已授权收件人.*同一收件人、授权范围和 ZIP 哈希.*重寄.*单发沿用相同条件.*附件哈希/);
   assert.match(gmail.text, /仅封面时.*只附约定文件/);
   assert.match(gmail.text, /接口接受、已发送读回和收件箱确认/);
   assert.match(gmail.text, /接受回执可防重复发送.*收件端证据才能证明已收到/);

@@ -72,5 +72,6 @@ test('CLI reads multiple 57-A style manifests and an ambience timeline without r
   assert.deepEqual(report.materialReuse, [{ file: '21', count: 2, ids: ['tap', 'kick'] }]);
   assert.deepEqual(report.missingDetails, []);
   assert.equal(report.ambience.byMaterial[0].percent, 40);
+  assert.deepEqual(report.ambience.overall.longestRun, { startFrame: 0, endFrame: 96, seconds: 4 });
   assert.equal(cli('words.json', 'actions.json', '--aliases', alias).status, 1);
 });

@@ -338,7 +338,7 @@ unboundFoley 列出未绑定的拟音，缺实测起声时 first 为 null。未�
 相对画面有意错开的声音在绑定内写 offsetMs 和 basis。起声偏差超过半帧报差异。--list-reuse 音效表.json 单独列出复用素材供听审。
 切镜时须收声的拟音可写 foley:[{"id":"F12-2","stopBeforeVisualId":"13"}]。该事件实测最后有效样本 last（全片秒）须早于 visualShots 中指定画面段的首帧。
 foleyChecks[].stop 给出切点帧号和收声差值 deltaMs（负数为早）。收声不套用起声容差。未指定收声切点的拟音只核起声。
---layers 可重复传入。别名表把已核实的别名映射到同源素材编号。环境声按同材质的排程并集计时，均须复听。
+--layers 可重复传入。别名表把已核实的别名映射到同源素材编号。--ambience 按素材统计 ambience.byMaterial，合并所有环境声排程后报 ambience.overall.percent 和 ambience.overall.longestRun。听感另核。
 段首沿用上镜时核 heldCuts 的首次换图。切点另有 frame 时需与 at 相符，差异见 cutConflicts。
 仅回切时用 returnFrom 指定前一幅图。动作有意错开词位时预填 offsetMs 和 basis。计划帧须在触发词所在配音段内。
 输出可直接交给 extract-review-frames.ts。checks[].deltaFrames 为实测首帧减目标帧，负数为早，正数为晚。

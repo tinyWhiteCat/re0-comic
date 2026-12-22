@@ -11,9 +11,9 @@
 **变与不变**
 
 - **换位** 用同一观察者的视角，在两张草图上对齐前景和远处地标。沿原站位认出先后两个人，再找被推开的人去了哪里。[第 57-B 节前庭](../../../../docs/productions/chapter070/section57-B/retrospective.md#白衣换成了深色背心)用黑角和石拱对齐，雷姆的蓝发退到左下，弗洛普占据原来的位置。对照[下一节的补述](../../../../docs/productions/chapter070/section57-B/retrospective.md#分镜-v7-返修)，分清受击和倒地后的神情。
-- **损毁** 先对照原貌与损毁顺序。沿同一地标记初损、扩大、复原的边界、保留结构与镜号。按原件材质画残骸，标原位、移动、归位或出画。抛出后回看缺口，追到状态结束。[第 51 节](../../../../docs/productions/chapter070/section51/retrospective.md#瓦坡与四人走位)对照 01B、10C 檐线和缺口，孩子仍在原瓦列，瓦片数按采用稿核。
+- **损毁** 先对照原貌与损毁顺序，分清基座与跨街构件的材质，依地标辨远近。沿同一地标记初损、扩大、复原的边界、保留结构与镜号。按原件材质画残骸，标原位、移动、归位或出画。抛出后回看缺口，追到状态结束。[第 51 节](../../../../docs/productions/chapter070/section51/retrospective.md#瓦坡与四人走位)对照 01B、10C 檐线和缺口，孩子仍在原瓦列，瓦片数按采用稿核。
 - **门内视野** 用门柱和台阶区分相似的门洞。并排看受损前的设定、破损近景和后续远景，沿檐线核残梁、瓦片和基座。按剧情时点查片头、插叙、正文和末镜，放大门洞核遮挡后的可见范围。只改背景时查人物和建筑边缘的重影。[第 55-A 节](../../../../docs/productions/chapter070/section55-A/retrospective.md#城门内的树影)中，黑潮已经遮住树木，远景门内的绿色亮斑也要一起改。
-- **道具** 标支点、绑带、握持和遮挡，按持续受力、释放、落定核姿势和轮廓。特写先辨单件与成排物件，再用同景深的手掌或鞋底校长短厚薄。朝镜头伸出时按[机位和朝向](../../../../docs/productions/chapter070/section11/retrospective.md)核透视缩短。卡住或落地时看接触面、数量与朝向。受损后跟到残片落点。[第 17 节](../../../../docs/productions/chapter070/section17/retrospective.md#分镜与动作连续性)以门框、门环和门槛核动作接续。
+- **道具** 先辨单件与成排物件。并排放大同一道具首次看清、换手和再次入画的画面，用同景深的指宽、手掌或鞋底校长短厚薄。纸包染血后核折角与封口，手套改成赤手后复查指间的纸包。按持续受力、释放、落定核支点、绑带、姿势和遮挡。朝镜头伸出时按[机位和朝向](../../../../docs/productions/chapter070/section11/retrospective.md)核透视缩短。卡住或落地时看接触面、数量与朝向。受损后跟到残片落点。[第 17 节](../../../../docs/productions/chapter070/section17/retrospective.md#分镜与动作连续性)以门框、门环和门槛核动作接续。
 
 **按场景查接点**
 
@@ -35,7 +35,9 @@
 
 ### 按角色核出场图
 
-按剧情应有的造型分组，服装、道具和伤势沿出场镜号复查。换装查原文时点，区分明写款式与画面补充。用同一张[当期定妆图](source-fidelity.md#共享素材与逐镜状态)核脸型、年龄、发际线、编发束点和衣扣。跨场并排看同角度的眼形、瞳仁大小和领口，幼年昴尤其要分清立领横扣与交叉系带。远景比同景深人物的身高，背影和局部只核可见特征。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
+按剧情阶段分组，服装、道具和伤势沿出场镜号复查。查原著换装时点，区分明写款式与画面补充。同期采用图与通用立绘冲突时，查[实际传入图](source-fidelity.md#核对出图参考)。托德在孤岛湖岸登场时穿[第 69 节军服](../../../../data/source-webp/chapter07/settings/characters/06a-todd-island-69.md)，续场仍穿这身时沿用该图。特写只露头巾或护腕也要核纹样和扣数。
+
+对照[当期定妆图](source-fidelity.md#共享素材与逐镜状态)，同角度比脸型、眼形、瞳色、瞳仁大小和领口。放大辨发际线、发缝、辫道、束点与随动。幼年昴按 [01b](../../../../data/source-webp/chapter07/settings/characters/sheets/01b-subaru-child.webp) 看露额短发、上挑眼角和头肩比例，背影也核肩宽。分清立领横扣与交叉系带。远景用同景深人物校身高。[幼年昴](../../../../docs/productions/chapter070/section62/retrospective.md#幼年昴) · [少年阿尔](../../../../docs/productions/chapter070/section40/retrospective.md#人物与动作)
 
 同一角色隔场再出现，把首个清晰近景、中段和最后一次出场并排，按偏差查中间各镜。反复出场的魔兽缺采用图时，按前文形态和本节伤势定一幅看得清全身的参照。标明残留的羽毛、断尾等特征，分清画面取舍和原文要求。[第 67 节巨鼠与幼年昴](../../../../docs/productions/chapter070/section67/retrospective.md#分镜与台词)
 
@@ -78,11 +80,11 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ```
 
-单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。上例中，`target` 为 2074×1167，仅表示推近 1.08 倍后无需放大就能铺满画幅的参考值。原图尺寸不足就减格或单画。尺寸达标但最紧取景发糊就减小推近或另画近景。
+单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。上例中，`target` 为 2074×1167，仅表示推近 1.08 倍后无需放大就能铺满画幅的参考值。原图尺寸不足就减格或单画。尺寸达标但最紧取景发糊就减小推近或另画近景。用户另定分镜尺寸时，按[本期要求](#分镜原图验收)试裁。
 
 ### 分镜原图验收
 
-初审和重审都用全稿的原图清单。单图或样图清单通过不能代替全稿验收。按本期填写输出尺寸，图、裁格或运镜变更后重跑。
+初审和重审都核全稿，样图不能代替全稿。命令里的尺寸填成片输出尺寸，图、裁格或运镜变更后重跑。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --storyboard 原图分镜.json 1920x1080 --preflight > 分镜原图检查.json
@@ -93,9 +95,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sto
 - 逐幅填 `maxZoom`（至少 1），不推近填 1。`--zoom` 只补未填项。两者都缺时 `zoomSource` 为 `fullFrame`，只估算满幅，不能送审。`nativeCrop` 是等比铺满后的估算裁区，`target` 是无需放大就能覆盖输出画幅的参考尺寸。`needsUpscale` 按 `nativeScale` 降序列出镜号，只提示放大，推近后仍须实看。
 - **先查哪几幅** `priorityReview` 按放大倍数降序列出最紧取景下有效裁区高度不足 720 像素或横向至少放大 2 倍的镜号。逐幅看 `scenes[].risks`，汇总看 `shotCounts`，各项可能重叠。清单为空也可能未达送审标准。
 - `--preflight` 只在终端补充提示，报告与退出码不变。`fullFrameOnly` 列缺推近倍数的图，`scaleAtLeast2x` 列放大至少 2 倍的图。按最紧取景看眼睑、手指和剑刃，记实看依据。
-- `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 查 `source` 和 `required`，补足原图或填齐倍数后复检 `resolution.passed`。旧报告缺 `resolution.minimumNative` 或下限不符时，直接重跑。
-
-**送审前** 实看原图与 PDF。缺推近倍数、来源不明或实看未通过时不送审。用户明确指定其他尺寸时，仅在指定范围按约定复核，保留默认报告和实测值。
+- **默认报告** `--storyboard` 退出码 1 表示输入错误，2 表示原图不足或缺推近倍数。按 `resolution.failures` 查 `source` 和 `required`，补足原图或填齐倍数后复检 `resolution.passed`。旧报告缺 `resolution.minimumNative` 或下限不符时，重新检查。
+- **用户另定分镜尺寸** 保留默认报告，另存本期报告，记用户原话、适用范围、宽高和同一份 `storyboardSHA256`。逐幅列原生尺寸、补边、排版尺寸和最紧裁区。指定原图尺寸就核原图，指定交付图幅就核导出图。补边不算原生像素。只改 PDF 版面仍按默认原图标准。全部符合才记本期 `resolution.passed` 为真。
+- **送审判定** 按适用报告验收，另定尺寸只覆盖约定范围的像素要求。逐幅对照原图与 PDF，按成片尺寸看最紧取景。输入错误、缺推近倍数、来源不明或实看未通过时不送审。
 
 [第 64 节](../../../../docs/productions/chapter070/section64/retrospective.md#分镜清晰度)初稿有 54 幅低分辨率裁图。遇到同类问题，先试画单幅，按最紧取景复看后再批量出图。
 
@@ -165,9 +167,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 **扫腿接踢击** 先定第二次接触时头和支撑脚的位置，再倒推前一镜往哪边摔。连看扫踝、落地、收膝和再踢，按地标核哪条腿承重。前扑接仰躺要交代翻身，或重画前一镜的倒向。
 
-**跌落和局部特写** 沿髋、膝、踝追到脚趾，沿肩、肘、腕追到指尖。落地后并排看前臂、肩和胸口的支点。只抬眼时保持肩肘位置，叠上最长的字幕查表情。[第 64 节第 47、48 镜](../../../../docs/productions/chapter070/section64/retrospective.md#第-48-镜的俯卧姿势)用侧面交代支点。[坦萨踩剑](../../../../docs/productions/chapter070/section64/retrospective.md#成片-v3-坦萨踩剑)时，对照邻镜大剑的护手定比例，按她的年龄画出小腿和脚。
+**跌落和局部特写** 沿髋、膝、踝追到脚趾，沿肩、肘、腕追到指尖。跪地核膝、脚和撑地的手，俯卧看前臂、肩和胸口。仰卧时若地面截断身体，先换侧面或俯拍露出全身轮廓和接触阴影，再接同向近景。只抬眼时保持肩肘位置。拖步分清哪只脚承重、哪只脚擦地。叠最长字幕复查脚下和表情。[第 64 节第 47、48 镜](../../../../docs/productions/chapter070/section64/retrospective.md#第-48-镜的俯卧姿势)用侧面交代支点。[坦萨踩剑](../../../../docs/productions/chapter070/section64/retrospective.md#成片-v3-坦萨踩剑)时，对照邻镜大剑的护手定比例，按她的年龄画出小腿和脚。
 
-**跳跃** 关烟尘和震动，看脚尖蹬离、收膝、落地和缓冲。落地后还有动作就补过渡姿势，例如跳起接咳嗽时的屈膝前倾。对齐躯干比肩、臂、膝，先补缺失的转肩、收腿或探脚姿势，再调速度。特写接全身核承重腿、脚尖和重心。参考[第 55-A 节后跃](../../../../docs/productions/chapter070/section55-A/retrospective.md#第三版的后跃与腾空)。收腿过早会漏掉蹬地，双膝过宽像跨步。原有反应镜要保留。
+**跳跃** 关烟尘和震动，看脚尖蹬离、收膝、落地和缓冲。落地后还有动作就补过渡姿势，例如跳起接咳嗽时的屈膝前倾。对齐躯干比肩、臂、膝，先补缺失的转肩、收腿或探脚姿势，再调速度。特写接全身核承重腿、脚尖和重心。参考[第 55-A 节后跃](../../../../docs/productions/chapter070/section55-A/retrospective.md#第三版的后跃与腾空)。收腿过早会漏掉蹬地，双膝过宽像跨步。保留首次交代跳跃后果的反应，重复回放按[片尾回切](quality-checklist.md#对照时间线试渲)处理。
 
 **扑空** 连看双方轮廓最接近的一帧和前后画格，确认始终有间隙。加粗手指或加厚阴影后重查。[第 58-A 节跳跃](../../../../docs/productions/chapter070/section58-A/retrospective.md#按时间回看动作与特效)
 
@@ -179,7 +181,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 
 ### 手势与持物画法
 
-按角色自身左右，从同侧肩、肘、腕追到虎口和握点。并排看全身与前后近景，复用原帧也要查。握弓看手指能否包住弓把，[背刀](confirmed-cases.md#刀鞭与佩戴状态)看肩带与遮挡。[遮眼](confirmed-cases.md#身体受限与整体比例)时分清掌心悬在眉眼上方还是贴脸。有拟音时对照实际发声动作核起声。
+按本人左右沿肩肘腕查虎口和握点。全身与邻镜近景并排看，复用原帧也要查。多臂角色逐臂核支点。双拳托腮时辨清两侧手腕和指节，再查按桌的手。拔刀看握刀手和空鞘。握弓查手指能否包住弓把，[背刀](confirmed-cases.md#刀鞭与佩戴状态)查肩带与遮挡。[遮眼](confirmed-cases.md#身体受限与整体比例)辨掌心悬在眉上还是贴脸。拟音核发声动作和起声。
 
 **保持手势** 同伴起跑时，并排比未动的手。沿袖口查拇指根，按透视核掌纹、指腹、手背和指甲。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)塞西左手在 39a 和 39 都画反了。
 
@@ -281,9 +283,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts 434.
 | --- | --- |
 | 耳鸣拖到下一镜 | 先分清哪一次耳鸣应停、哪些环境声要延续。按[画面切点](production-pipeline.md#动作首帧与长镜头)核这一声的实测末样本，在切点前短淡出。对照分轨与最终 AAC，连听余响、底声和下一句起音。 |
 | 动作声盖住短音节 | 对照同一句的干声与混音，用短窗定位到字。只让重叠的背景声短暂退下，保留人声原有动态，听恢复处有没有跳变。[第 60 节水花](../../../../docs/productions/chapter070/section60/retrospective.md#水边的人声与动作) |
-| 停顿里有持续底声 | 从片头、句间和片尾各选一处，轮流关环境声、短拟音和配乐。留意风声以外的草叶、衣料、弓弦和琴槌。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#底声和成片复验)片头与片尾声源不同。[第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#配乐底声与喝酒拟音)屋顶有气流叠着饮酒声。 |
+| 停顿里有持续底声 | 用 [`--ambience`](production-pipeline.md#动作首帧与长镜头) 查 `ambience.overall.longestRun`。有连续段时，先听其中的对白停顿。对照片头、句间和片尾，轮流关环境声、短拟音和配乐，辨风声、草叶、衣料、弓弦和琴槌。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#底声和成片复验)片头与片尾声源不同。[第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#配乐底声与喝酒拟音)屋顶有气流叠着饮酒声。 |
 | 已定位到环境轨的沙沙声 | 用对白停顿、轻动作和强风各一段，同音量、频带和窗长比新旧频谱。频段和阈值随样本定。只调出问题的声层，核未改轨道和 AAC 中的换气、衣料与风声。[第 58-A 节环境音](../../../../docs/productions/chapter070/section58-A/retrospective.md#环境音) |
-| 不同动作都像刮擦 | 按[复用清单](production-pipeline.md#动作首帧与长镜头)合并别名与声层，串听衣料、握稳、脚步和撞击。[第 57-A 节](../../../../docs/productions/chapter070/section57-A/retrospective.md#风声和衣料声怎样区分)合并后查到 31 处衣料声，另有气流覆盖全片 84.26%。[第 56-A 节抽管](../../../../docs/productions/chapter070/section56-A/retrospective.md#抽管与点火拟音)没有碰撞，少用金属响。 |
+| 不同动作都像刮擦 | 按[复用清单](production-pipeline.md#动作首帧与长镜头)合并别名与声层，串听衣料、握稳、脚步和撞击。低频相似时单听落跟、拖步和重物触地，再带旁白听能否分辨。[第 57-A 节](../../../../docs/productions/chapter070/section57-A/retrospective.md#风声和衣料声怎样区分)合并后查到 31 处衣料声，另有气流覆盖全片 84.26%。[第 56-A 节抽管](../../../../docs/productions/chapter070/section56-A/retrospective.md#抽管与点火拟音)没有碰撞，少用金属响。 |
 | 掠过声像螺旋桨 | 缩短机械重复的风声，查撞击到离画之间有无第二个重音。墙体倒塌时先落闷响，碎石声可延续到下一镜，冰粒声轻收。[第 57-B 节全片拟音](../../../../docs/productions/chapter070/section57-B/retrospective.md#全片拟音) · [掠过声返修](../../../../docs/productions/chapter070/section57-B/retrospective.md#高速掠过) |
 | 一次接触像两次 | 先查素材尾部夹带的动作，再查环境声的短峰。[第 48 节](../../../../docs/productions/chapter070/section48/retrospective.md#成片-v3-局部返修)换掉带脚步的金属响。[第 17 节](../../../../docs/productions/chapter070/section17/retrospective.md#火焰声与片尾斧击抢位)删掉盖过命中声的木柴爆响，保留火焰底声。 |
 | 重击发闷，碎屑像电子颤音 | 单听撞击与共鸣，再逐层加回破裂和落地声。[第 57-A 节](../../../../docs/productions/chapter070/section57-A/retrospective.md#一脚带出三次受力)保留木屐触墙、脚下梁断瓦落、远端巨臂反折三拍，把瓦崩从 126 层减到 11 层，再听三处动作词。 |

@@ -296,10 +296,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ${command} --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ${command} --storyboard 原图分镜.json 1920x1080 [--zoom 1.25] [--preflight]
 ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源根目录] [--fps 24]
-单幅原图在增强和运镜前至少 ${minimumNativeSize.join('×')}。1920x1080 是视频输出尺寸。推近倍数影响画质估算，不提高原图下限。
+单幅原图在增强和运镜前默认至少 ${minimumNativeSize.join('×')}。1920x1080 是视频输出尺寸。推近倍数影响画质估算，不提高原图下限。
 逐幅核原图 PNG 和哈希，填 maxZoom，固定全幅填 1，缺省用 --zoom。
 --sample 须指定 --zoom，填增强前的单幅或裁格，尺寸不足返回 2。试裁不能替代全稿检查。
---storyboard 缺少倍数或像素不足时输出 resolution.failures 并以 2 退出，禁止送审。切镜表和视频版本目录模式只报告估算或实测结果。
+--storyboard 缺少倍数或未达默认像素标准时输出 resolution.failures 并以 2 退出。另定分镜尺寸按技能的「分镜原图验收」单独核对，仍须提供倍数。
+切镜表和视频版本目录模式只报告估算或实测结果。
 priorityReview 列出最紧取景下裁区高度不足 720 像素或放大至少 2 倍的镜号。shotCounts 统计各项命中幅数。
 复看顺序不影响送审判定，清晰度仍需按播放尺寸看图判断。
 --preflight 仅为 --storyboard 补充缺倍数和放大至少 2 倍的重点实看提示，不改变退出码。输入错误以 1 退出。
@@ -324,7 +325,7 @@ scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --s
       if (values.sample) {
         report = await screenSampleCrop(input, size, Number(values.zoom));
         if (!report.resolution.passed) {
-          console.error(`试裁单幅仅有 ${report.source.join('×')}，需要 ${report.required.join('×')}。请先减格或单独出图。`);
+          console.error(`试裁单幅仅有 ${report.source.join('×')}，默认规格需要 ${report.required.join('×')}。请先减格或单独出图。`);
           process.exitCode = 2;
         }
       } else if (values.cuts) {
@@ -333,7 +334,7 @@ scenes 自带 art、sha256 及推近倍数（keys 或 maxZoom）时可省略 --s
         report = await screenStoryboardCrops(input, size, values.zoom === undefined ? undefined : Number(values.zoom));
         const { scenes, scaleAtLeast2x, fullFrameOnly, resolution } = report;
         if (!resolution.passed) {
-          console.error(`分镜暂不能送审。${resolution.failures.length} 幅原图不足 ${minimumNativeSize.join('×')} 或缺少最大推近倍数，详见 resolution.failures。`);
+          console.error(`按默认规格暂不能送审。${resolution.failures.length} 幅原图不足 ${minimumNativeSize.join('×')} 或缺少最大推近倍数，详见 resolution.failures。`);
           process.exitCode = 2;
         }
         if (values.preflight) {

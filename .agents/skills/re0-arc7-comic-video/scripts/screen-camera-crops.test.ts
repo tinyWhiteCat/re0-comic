@@ -81,7 +81,7 @@ test('a native ImageGen panel passes at 1080p with zoom, but undersized crops an
   await save('board.json', { shots: [{ ...main, additionalFrames: [insert], landing }] });
   const rejected = storyboardCli(file);
   assert.equal(rejected.status, 2);
-  assert.match(rejected.stderr, /不能送审/);
+  assert.match(rejected.stderr, /按默认规格.*不能送审/);
   assert.deepEqual(JSON.parse(rejected.stdout).resolution, { minimumNative: [1672, 941], passed: false, failures: [
     { id: '01B', source: [1671, 941], required: [1672, 941], missingZoom: false },
     { id: '01L', source: [1672, 940], required: [1672, 941], missingZoom: false },

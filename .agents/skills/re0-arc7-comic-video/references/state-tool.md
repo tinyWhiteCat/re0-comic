@@ -4,7 +4,7 @@
 
 ## 一份状态与明确依赖
 
-按本轮范围查制作目录中的采用指针。分镜查 `current-storyboard.json`，成片查 `current-video.json`，封面查 `current-covers.json`，发布包查 `current-materials.json`。指针缺失或落后于本轮修改时，按[采用证据](execution.md#证据复用与交接)追溯清单、批准、文件哈希和回执。仅有候选文件不足以判定采用。
+在制作目录按[交付范围](delivery-and-publishing.md#交付范围与取件)找对应的采用指针。指针缺失或滞后时按[采用证据](execution.md#证据复用与交接)追溯清单、批准、文件哈希和回执。仅有候选文件不足以判定采用。
 
 沿指针的 `productionState` 找状态文件，未登记时查本节的 `production-state.json`。历史节只补有证据的阶段。需要新建状态时才在仓库根目录运行 `init`。
 
@@ -50,19 +50,19 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts run data
   "unresolvedIssues": [],
   "parametersChecked": true,
   "pronunciationChecked": true,
-  "actualListening": false,
+  "actualListening": true,
   "files": {
     "voice-plan.json": "实际SHA-256",
     "audio/manifest.json": "实际SHA-256"
   },
-  "details": ["audio/technical-review.json"]
+  "details": ["audio/listening-review.json"]
 }
 ```
 
 - 证据 JSON 单独保存，`files` 逐项列输入、输出及哈希。`details` 和第三方清单里的路径只作引用。需工具逐件复验的报告或素材，列入本阶段的输入或输出。
 - `freeze` 要求 `passed: true`、`unresolvedIssues` 为空且文件哈希相符。[后续用途限制](execution.md#变更影响)另记。默认发布包另做[验包](delivery-and-publishing.md#打包)。
 - `storyboard` 和 `covers` 需填 `userApproved: true` 和真实的 `approvalReference`。分镜引用覆盖当前完整稿的确认记录，局部重审时并列原批准版和修订页的确认。封面引用用户定题记录。只有用户要求审图时，才须另附当前成图的批准记录。定题不代表看过成图。
-- `voice` 要求 `parametersChecked` 和 `pronunciationChecked` 均为 `true`。仅做技术或识别检查时填 `actualListening: false`。仍有实质读音疑点时，按[配音验收](quality-checklist.md#配音)记录未解决项。
+- `voice` 要求 `parametersChecked` 和 `pronunciationChecked` 均为 `true`。`actualListening` 只记录是否实听，示例假设已听并留有记录。仅做技术或识别检查填 `false`。工具只查字段，按[配音验收](quality-checklist.md#配音)把必听未听项和实质读音疑点列入 `unresolvedIssues`，解决后再冻结。
 
 ```bash
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts freeze data/productions/chapter070/sectionNN/production-state.json voice audio/voice-review.json

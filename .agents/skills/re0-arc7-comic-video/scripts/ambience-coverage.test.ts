@@ -11,6 +11,7 @@ test('57-A overlapping beds count once per material, including fades and nested 
   ] };
   const original = structuredClone(input);
   assert.deepEqual(summarizeAmbience(input, timeline), {
+    overall: { frames: 192, seconds: 8, percent: 80, longestRun: { startFrame: 0, endFrame: 144, seconds: 6 } },
     ...timeline, totalFrames: 240, byMaterial: [
       { material: '气流', beds: 5, frames: 192, seconds: 8, percent: 80 },
       { material: '人群', beds: 1, frames: 48, seconds: 2, percent: 20 },
@@ -28,6 +29,27 @@ test('count only frame timestamps inside [from, to) and tolerate floating-point 
   assert.deepEqual(summarizeAmbience(input, { duration: 0.416667 }).byMaterial,
     [{ material: '气流', beds: 4, frames: 4, seconds: 0.17, percent: 40 }]);
   assert.deepEqual(summarizeAmbience({ ...timeline, beds: [] }).byMaterial, []);
+});
+
+test('a continuous bed spans switches of source, overlaps and neighbouring frame ranges', () => {
+  const beds = [bed(6, 10, 'room'), bed(2, 6, 'sea'), bed(0, 3, 'wind'), bed(1, 2, 'wind')];
+  const { byMaterial, overall } = summarizeAmbience({ ...timeline, beds });
+  assert.ok(byMaterial.every(s => s.percent < 50));
+  assert.deepEqual(overall, { frames: 240, seconds: 10, percent: 100,
+    longestRun: { startFrame: 0, endFrame: 240, seconds: 10 } });
+  beds[0].from += 1 / timeline.fps;
+  const gap = summarizeAmbience({ ...timeline, beds }).overall;
+  assert.equal(gap.frames, 239);
+  assert.deepEqual(gap.longestRun, { startFrame: 0, endFrame: 144, seconds: 6 });
+});
+
+test('skip empty display intervals and report the earliest longest run at its actual position', () => {
+  const summary = (...beds: ReturnType<typeof bed>[]) => summarizeAmbience({ ...timeline, beds }).overall;
+  assert.deepEqual(summary(), { frames: 0, seconds: 0, percent: 0, longestRun: null });
+  assert.deepEqual(summary(bed(1.001, 1.002)), summary());
+  const later = summary(bed(1, 2), bed(4, 6), bed(8, 10));
+  assert.deepEqual(later.longestRun, { startFrame: 96, endFrame: 144, seconds: 2 });
+  assert.equal(later.frames, 120);
 });
 
 test('reject invalid intervals, unknown material and inconsistent timelines', () => {

@@ -33,6 +33,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
 | 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard` 核单幅原生尺寸并估算裁区，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
+| 技能的 `scripts/check-speech-timing.ts` | [排版前](delivery-and-publishing.md#打包)按镜核对口播栏和字级起音。另有实测收音才能标口播结束。 |
 | 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
@@ -109,7 +110,9 @@ npx tsx "$tools/build-ffconcat.ts" 分段.json --check 成片.mp4
 3. 等长补录也会改变音节入点和字幕边界，按新实音更新相关 cue 及声音事件。画面与字幕时间未变时可复制视频流；字幕烧录起止改变时只重编相应段。合片核对视频包哈希、时间戳、实际帧数和段界，再按一致区间继承画面证据。第 28 节可参考 `render/check-patch-isolation.ts`。
 4. 对旁白、混音 WAV 分别逐样本比较补丁窗外的 PCM。再按有效采样时间对齐两版 AAC 解码结果，记录窗内外的差值 RMS、峰值和异常时点。局部重编时同时核复用 AAC 包的负载、时间戳、时长与标志。后续改版沿用已修正的读音时，按新时间线定位这些词，对照上一采用版的解码窗，登记实际一致范围。复看最终画面进出点与更新的字幕，并从最终 AAC 连听目标词、补丁接缝和邻句。无法试听时分别登记实看的画面和完成的音频技术检查。 [第 28 节成片复盘](../../../../docs/productions/chapter070/section28/retrospective.md#配音字幕与成片)
 
-声明时长与实解帧数分别核。选一段非整秒短样，将首末帧的呈现时间差加上末帧显示时长，与容器声明及对应音频样本的时长对照。恒定帧率下，N 帧应占 N / fps 秒，[按累计帧数定切点](#恒定帧率分段合片)。局部重编需要逐包保住解码顺序时，先检查原 I/P/B 与 B 参考帧，做一段等长试编。合片比较 PTS、DTS、包时长、标记及编码配置。复制 AAC 时核实未改包的字节及起始跳过样本信息。 [第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
+选非整秒短样，用末帧 PTS 减首帧 PTS 再加末帧时长，对照容器声明。恒定帧率按[实解总帧数除以帧率](#恒定帧率分段合片)核时长。局部重编要保住解码顺序时，查原 I/P/B 与 B 参考帧，等长试编后比较 PTS、DTS、包时长、标记及编码配置。[第 32 节封装与重编](../../../../docs/productions/chapter070/section32/retrospective.md#封装短样与局部重编)
+
+**AAC 尾部** 用 `ffprobe -v error -select_streams a:0 -show_entries stream=start_time,duration_ts,time_base,sample_rate 成片.mp4` 查音轨。核起点后，用 `duration_ts × time_base × sample_rate` 对照每声道计划有效采样数，另查起始跳样和末包有效时长。若尾差仅来自 MP4 时间刻度取整，将 `-movie_timescale` 设为能精确表示帧和采样时长的值，从完整源流重新封装，再核时长与流哈希。
 
 只改画面并原样复制 MP4 的整轨 AAC 时，新旧版各运行 `ffprobe -v error -select_streams a:0 -show_packets -show_data_hash sha256 -of json 成片.mp4`，再在文件名前加 `-ignore_editlist 1` 各查一次。按同一读法比新旧版的包时间戳、时长、标志、负载哈希和起始跳样，另比正常播放时整轨解码的 PCM。文件内偏移可以变。若两种读法包数不同，查编辑列表是否截去尾部短包。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)播放时读到 29,833 包，文件实际存了 29,834 包。
 
@@ -137,7 +140,7 @@ API 原音和采用音各留哈希，如 `sourceAudioSha256` 与 `audioSha256`�
 
 ### 补录后的口播时码
 
-[check-retake-timing.ts](../scripts/check-retake-timing.ts) 只读核对等长替换的整句、句首或句尾。首参用本轮导出所读的时间表副本。若在导出时才合入补录时码，先保存合入后的副本。[第 66 节初录表](../../../../docs/productions/chapter070/section66/retrospective.md#补录后的时码)仍保留旧值，用它只能复现差异。
+[check-retake-timing.ts](../scripts/check-retake-timing.ts) 只核有实测起止的等长补录，限整句、句首或句尾。首参用本轮导出已合入补录时码的时间表副本。[第 66 节初录表](../../../../docs/productions/chapter070/section66/retrospective.md#补录后的时码)仍保留旧值，用它只能复现差异。
 
 ```bash
 video=data/productions/chapter070/sectionNN/video-vN
@@ -145,7 +148,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-retake-timing.ts \
   "<本轮导出时间表.json>" "$video/fixes/edits.json" "$video/fixes/asr"
 ```
 
-- **导出时间表** 每个 `shots[]` 有 `id` 和 `captions[]`。每条字幕含中文 `zh`、显示起止 `start/end`、口播起止 `onset/release`，时间单位为秒。
+- **导出时间表** 每个 `shots[]` 有 `id` 和 `captions[]`。每条字幕含中文 `zh`、显示起止 `start/end`、口播起止 `onset/release`，时间单位为秒。发布稿另按同一版字级时间线的 `cues[]` 核[口播栏](delivery-and-publishing.md#打包)。
 - `edits.json` 是补录数组。每项填唯一 `id`、实际替换的显示稿 `zh`（含标点）、替换窗的全片起点 `start`、时长 `duration` 和补录音频 `sha256`。对齐目录的 `<id>.json` 提供同一 `id`、`sha256` 和片段内的 `chars[{start,end}]`。有裁头时用实际接入片段重新对齐，核两份记录的音频哈希一致。
 - **判读** 按发声区间定位。句首只重算起音，句尾只重算收音，整句两端都算。`voiceMs` 与 `expectedMs` 的替换端相差至少 1 毫秒返回 2，核实差异后更新副本再查。输入有误、跨句、只换句中或同一句多次替换返回 1，改按采用音逐句对齐。
 - **另行复听** 保留端沿用输入值，`subtitleMs` 只列显示时间。对照冻结原声核保留端，按新实音查读音、接缝、字幕和动作。包内页按[发布稿验收](quality-checklist.md#打包与交付)核对。
@@ -160,7 +163,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-phrase-gaps.ts 逐字�
 
 用配音段 `id` 查 `shots`，该段提供 `chars[{char,start,end}]` 或 `words[{char,t,end}]`，时刻单位为秒。脚本逐次匹配短语，计算下一字起音减前一字字尾，超过上限时返回 2。找不到短语、时码无效或缺字尾返回 1。字间隔检测需要逐字、互不重叠的起止时码。仅有字首或整词区间时回听实音，不用下一字起点充当前一字字尾。跨段短语按原录音完整意群连听。
 
-复核标记处及前后句，区分实际断词、自然停顿与对齐误差。按实音重排变化段，检查字幕、画面和拟音。即使间隙符合预期，也要听清实际措辞，逐句对照显示稿。[第 51 节「昴越看越怕」](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)
+连听前后句，逐句核显示稿，区分断词、自然停顿与对齐误差。两句紧连时，比前句末字收音、后句起音和实际换字帧。若提前上屏截断前句，只把这次切换移到后句起音，带字幕复查两句、画面和拟音。[第 51 节「昴越看越怕」](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)
 
 ## 片头片尾图层核对
 
@@ -202,6 +205,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/render-motion-preview.ts \
 返回输入尺寸 `inputSize`、估算的最紧裁区 `tightestInputCrop` 和横向放大倍数 `inputScaleX`。若输入增强图，数值只代表增强图。原生细节按[实际裁区](production-lessons.md#画面模糊与压缩块)另核。
 
 正式合成沿用这套单图方案时，先按目标比例准备画布，叠字前调用 [subpixelCameraFilter](../../../../scripts/lib/subpixel-camera.ts) 保留亚像素位移。同机位拆段时共用完整运镜的 `frameCount`，`frameOffset` 填各段相对运镜首帧的零基偏移。多关键帧或分层合成用各自的正式相机试渲。
+
+**斜分屏显影** 在原图标出分隔线两端。清晰层和模糊层共用裁区，每帧按运镜投影分隔线，逐行算交点。相邻格共用取整后的边界，按 `[左, 右)` 取列，最右格的右界填画幅宽度。整格转清时，格内共用显影进度。显影前、中、后沿斜线和四边查提前露出的清晰区、残余模糊带和白线。
 
 慢推、纵摇或回移出现停跳时，按源 PTS 对齐试渲与成片，沿固定地标追踪位移和方向，核两版的取样方法及动画进出点。[第 33 节运镜复盘](../../../../docs/productions/chapter070/section33/retrospective.md#运镜与扇子)
 
@@ -365,8 +370,8 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检�
 - `sourceReuse` 保留主素材 `file` 的原始统计。`materialReuse` 合并主素材、`layers` 和 `sources`。项可写编号或对象，对象按 `material`、`file`、`id` 取首个可用标识。数字与同值字符串合并，每个事件内同源只计一次。两表只列跨事件复用。
 - 外部分层用 `--layers`，每份清单传一次。`events` 按唯一 `id` 匹配，核可用的帧率、起点 `start` 和源文件名。同一事件的声层只写在音效表或一份分层清单中。
 - 核原录音哈希或合成记录后，用 `--aliases` 传同源映射，如 `{"leather":"cloth"}`。同一编号须指向同一素材，合成信号单独标识。成品哈希不能证明原录音同源。
-- `missingDetails` 标出既无声层也无来源记录，或有未标识项的事件。对照原清单补证。`layerCounts` 按层数降序，串听密集动作，留意颤音和多余起声。
-- `--ambience` 读取同版 `fps`、全长 `duration` 和 `beds[{material,from,to}]`，时间为秒。按同一 `material` 的排程取帧区间并集。覆盖比例含淡入淡出，不能据此判断可听时长或混音好坏。按[听审案例](production-lessons.md#环境声与关键动作的瞬态)比对同一时窗。
+- `missingDetails` 标出既无声层也无来源记录，或有未标识项的事件。对照原清单补证。`layerCounts` 按层数降序，串听密集动作，查颤音和多余起声。脚步与撞击听起来相似时，即使素材不同也试关低频层。按鞋底、地面和受力重选声音，带旁白复听轻重和步态。
+- `--ambience` 读取同版 `fps`、全长 `duration` 和 `beds[{material,from,to}]`，时间为秒。`ambience.byMaterial` 按素材统计，`ambience.overall` 合并所有声层的排程，含淡入淡出。`ambience.overall.longestRun` 给出最长连续段的起止帧（不含结束帧）和秒数，无覆盖帧时为 `null`。实际听感按[混音验收](quality-checklist.md#音效选材与混音)核对。
 
 长镜检查优先用 `visualShots`，缺省用 `shots`。只传时间线时列出超过 10 秒的候选。传入同时间线的恒定帧率视频后，每约半秒采样一次，排除底部四分之一，按各镜约 3 秒内最小的平均亮度变化排序。暗场、局部动作和频闪会影响排序，需按原速连看。[合并抽帧](#成片抽帧)
 

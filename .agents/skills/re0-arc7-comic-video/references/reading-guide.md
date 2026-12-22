@@ -35,17 +35,20 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 角色高光、多次发力、多人协作 | `--risk highlight`。分段或合稿用 `storyboard --risk parallel`，多镜动效返修用 `visuals --repair --risk parallel`。 |
 | 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 人物跨镜变样、补画或局部漏查 | `--risk cast` 用[出场表](production-lessons.md#按角色核出场图)核实际用图。`--risk continuity` 已含此项。 |
-| 怀疑漏用设定图 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)。 |
+| 怀疑漏用设定图或混入过期衣装 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)，有必用图时指定 `--require`，明确禁用的图加 `--forbid`。 |
 | 抬手、耸肩、左右手画反、握剑、抓衣、换握、挥手、展臂、抛接、抬担架、递物、遮眼或断袖 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
 | 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 转眼、双层眼皮、点头或头发边缘粘连 | `--risk face` 查眼神与头颈。微动作加 `--risk frames` 查连续帧。 |
 | 固定机位的背景晃动、忽糊忽清或人物冻结 | `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
 | 上一镜提前抬手、停顿没等完就动 | `--risk timing` 分查[跨镜起手与接触](production-pipeline.md#跨镜起手与接触)。 |
+| 斜分屏漏边 | `visuals --risk motion` 查[显影边界](production-pipeline.md#单镜运镜试渲)。 |
+| 片尾重复回切 | `visuals` [试剪两版](quality-checklist.md#对照时间线试渲)，`review` [连看定剪](quality-checklist.md#交片前连看)。 |
 | 快速换姿、边缘缺损或回摆跳色 | `review --risk frames` 查[连续抽帧](production-pipeline.md#成片抽帧)，拼图另存后用 `--verify` 核原帧。 |
 | 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项和动作间隔。 |
 | 指代不清、追问缺铺垫、转场突兀 | `--risk seams` 区分缺词、缺画和切点不准。`plan` 核问答和[重复台词的缘由](source-fidelity.md#本节只建立一次的资料)，`storyboard` 核反应和视线。 |
 | 断词、读音或片头连读 | 配音返修读 `voice --repair`，只查补录或裁接读 `--lesson pronunciation`，两者含同一套修法。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
-| 补录后核对时码 | `alignment --risk retakes` 或 `package --risk retakes` 核[等长替换的口播端点](production-pipeline.md#补录后的口播时码)，另查保留的原声和字幕。 |
+| 发布稿把起音写成口播时长 | `package` 导出前用 [check-speech-timing.ts](delivery-and-publishing.md#打包) 查单字、起音与实测收音。 |
+| 补录后核对时码 | 有实测起止的等长补录，用 `alignment --risk retakes` 或 `package --risk retakes` 核[替换端点](production-pipeline.md#补录后的口播时码)。其余按采用音重新对齐。 |
 | 抛接像慢动作、离手错拍 | `alignment` 查[动作间隔](production-pipeline.md#动作首帧与长镜头)，`review --risk frames` 查离手到落点的连续帧。 |
 | 画面提前、主体晚到、长镜停滞 | `alignment` 分列触发字，`visuals` 核 `heldCuts` 和[动作首帧](production-pipeline.md#动作首帧与长镜头)。叠化占去停顿时查[无字停顿](production-pipeline.md#无字停顿)。 |
 | 成片时码反馈 | 先用 `--risk frames` 按[反馈版取帧](production-pipeline.md#成片抽帧)，对白或接镜问题可加 `--risk seams`。定位后读对应阶段的返修说明。 |

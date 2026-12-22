@@ -35,6 +35,34 @@ test('reference matching is by file content for each selected job, independent o
   assert.deepEqual(JSON.parse(cli.stdout).checks.map((c: { missing: string[] }) => c.missing), [['blade.png'], []]);
 });
 
+test('an approved reference and a renamed obsolete costume can occur together in just one candidate', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 're0-costume-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, 'shots'));
+  for (const [file, content] of Object.entries({
+    'current.png': 'island', 'old.png': 'former', 'shots/copy.png': 'former', 'shots/pose.png': 'pose',
+  })) await writeFile(path.join(dir, file), content);
+  const jobs = [
+    { candidate: 'close', request: { referenced_image_paths: ['../current.png', 'copy.png', 'pose.png'] } },
+    { candidate: 'wide', input: { refs: ['../current.png', 'pose.png'] } },
+  ];
+  await writeFile(path.join(dir, 'jobs.json'), JSON.stringify(jobs));
+  const cli = fileURLToPath(new URL('./check-image-references.ts', import.meta.url));
+  const run = (...args: string[]) => spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), cli,
+    'jobs.json', '--base', 'shots', '--require', 'current.png', '--forbid', 'old.png', ...args],
+    { cwd: dir, encoding: 'utf8' });
+  const mixed = run();
+  assert.equal(mixed.status, 2, mixed.stderr);
+  const report = JSON.parse(mixed.stdout);
+  assert.equal(report.passed, false);
+  assert.deepEqual(report.checks[0].missing, []);
+  assert.deepEqual(report.checks[0].conflicts, ['copy.png']);
+  assert.deepEqual(report.checks[1].conflicts, []);
+  assert.equal(run('--candidate', 'wide').status, 0);
+  assert.equal(run('--forbid', 'current.png').status, 1);
+  assert.equal(run('--require', 'shots/copy.png').status, 1);
+});
+
 test('raw image generation requests keep their own reference paths and reject competing fields', () => {
   const file = fileURLToPath(import.meta.url);
   const request = { prompt: '街景', referenced_image_paths: [path.basename(file)], transparent_background: false };
@@ -47,6 +75,10 @@ test('raw image generation requests keep their own reference paths and reject co
     assert.throws(() => checkImageReferences({ ...request, ...extra }, [file]), /只用其中一个/);
   }
   assert.throws(() => checkImageReferences({ referenced_image_paths: file }, [file]), /referenced_image_paths/);
+  assert.throws(() => checkImageReferences({ request, input: request }, [file]), /只用其中一个/);
+  assert.throws(() => checkImageReferences({ ...request, input: request }, [file]), /只用其中一个/);
+  const wrapped = checkImageReferences({ request: { refs: [] }, references: [file] }, [file]);
+  assert.deepEqual(wrapped.checks[0]?.missing, [file]);
 });
 
 test('empty, unknown or ambiguous selections cannot pass', () => {
