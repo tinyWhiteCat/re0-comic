@@ -51,6 +51,53 @@ test('review a moving split, dialogue timing, background continuity and the fina
   assert.match(delivery.text, /实际选中值.*匿名取件页/);
 });
 
+test('section 82 readback catches missing context before art and keeps the mystery in the answer', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /生成前.*read-narration\.ts.*追问指哪件事.*核.*check-storyboard-sources\.ts/);
+  assert.match(plan.text, /原文锚点逐字照录.*改编对白.*转述/);
+  assert.match(plan.text, /比喻.*实际行动.*想要什么/);
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /dialogueReview.*nextSpoken.*镜尾问句/);
+  assert.match(section(board.text, '分镜', false), /为何这样答.*靠备注.*改完再读/);
+  const role = await buildRole('dialogue', { repair: true, risks: ['seams'] });
+  const instructions = section(role.text, '口播改写');
+  assert.match(instructions, /read-narration\.ts.*正常语速.*回避/);
+  assert.match(instructions, /听不懂.*--shot.*上下文/);
+  assert.match(instructions, /逐字引文照录.*改编对白.*转述/);
+  const cases = section(role.text, '镜头接缝与旁白衔接');
+  assert.match(cases, /08 .*家人.*求婚.*猜测/);
+  assert.match(cases, /09 .*出兵.*找昴和雷姆.*入伙/);
+  assert.match(cases, /14 .*行刺失败.*消息来源/);
+  assert.match(cases, /--from 12 --to 14.*知情.*第 12 镜/);
+  assert.match(cases, /化名.*求救.*孤立无援/);
+});
+
+test('the dialogue role reads each rewrite example once and leaves cut checks to the full seams guide', async () => {
+  const role = await buildRole('dialogue', { risks: ['seams'] });
+  const full = await buildContext('storyboard', { after: ['plan'], risks: ['seams'] });
+  const topic = risks.seams![1];
+  assert.equal(section(role.text, topic), section(full.text, topic, false));
+  assert.equal(role.text.match(/飞龙起飞/g)?.length, 1);
+  assert.doesNotMatch(role.text, /切点与画面反应|从实际切镜表扣掉/);
+  assert.match(section(full.text, '切点与画面反应'), /同镜多人.*求婚.*回头/);
+});
+
+test('section 82 separates hand direction, listener reactions and the final visible logo position', async () => {
+  const hands = await buildRole('hands-props', { risks: ['hands'] });
+  assert.match(hands.text, /合掌图.*起手.*左掌.*右手/);
+  const timing = await buildContext('alignment', { risks: ['seams'] });
+  assert.match(timing.text, /求婚.*回头.*合掌.*反叛军.*睁大眼睛/);
+  assert.match(timing.text, /转写.*短音.*干声/);
+  const render = await buildContext('render', { after: ['visuals', 'sound'] });
+  assert.match(render.text, /check-title-layers\.ts.*--expected-margin.*合成偏移/);
+  const titles = await buildContext('visuals', { risks: ['titles'] });
+  assert.match(titles.text, /--expected-margin 54 --offset-y 186.*只适用于这次合成/);
+  assert.match(titles.text, /movie.*不能直接套用命令.*compareOutro.*另核.*哈希/);
+  for (const stage of [render, await buildContext('review')]) {
+    assert.match(section(stage.text, '成片终检'), /字幕已退净.*显全后.*右侧与底部/);
+  }
+});
+
 test('plain spoken narration and dialogue are checked before storyboard handoff and on revision', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /整场讲顺.*常用词/);
@@ -1291,6 +1338,8 @@ test('art roles read only the cover requirements while writers and package revie
     assert.match(text, /题字.*为封面指定的服务商或模型.*未指定时默认用 ImageGen/);
     assert.doesNotMatch(text, /遮住简介|候选标题/);
     assert.match(text, /1280×960.*1280×720/);
+    assert.match(text, /只要一种画幅.*制作和验收仅限该版/);
+    assert.doesNotMatch(text, /交两张导出图/);
     assert.match(text, /右上角.*节号/);
     assert.doesNotMatch(text, /\| B站文案 \||tags|英文逗号/);
   }
@@ -1735,6 +1784,7 @@ test('a single-file handoff and a resend of a specific ZIP keep their original s
   assert.match(single.text, /单项交付保留旧包指针/);
   const gmail = await buildContext('delivery', { channel: 'gmail', repair: true, after: ['package'] });
   assert.match(gmail.text, /单发只核约定附件.*首次交付或换版取本轮已验清单.*旧版重寄取指定版记录/);
+  assert.match(gmail.text, /原件重寄.*原验收记录.*--strict-bilibili.*指定哈希/);
   assert.match(gmail.text, /整包改动后.*重新验包/);
   assert.match(gmail.text, /分镜送审只记待审和回执.*用户确认后更新采用版/);
   assert.match(gmail.text, /校验失败.*指定版重传.*核实原件/);

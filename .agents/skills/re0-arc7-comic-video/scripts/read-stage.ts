@@ -352,7 +352,9 @@ async function buildSelection(
       continue;
     }
     if (file === 'confirmed-cases.md') add(file, '版本与依据', section(text, '版本与依据'));
-    add(file, topic, section(text, topic));
+    // Dialogue writers need the rewrite examples. Only the full guide includes editing and timing.
+    const dialogueOnly = risk === 'seams' && options.mode === 'role' && stage === 'dialogue';
+    add(file, topic, section(text, topic, !dialogueOnly));
   }
   if (options.repair) {
     const execution = await load('execution.md');

@@ -48,14 +48,13 @@ const state = z.preprocess(value => typeof value === 'string' ? { value } : valu
   z.strictObject({ value: label, reason: label.optional(), hiddenBy: label.optional() }));
 
 // Track only the declared intervals. A close-up can hide an actor without changing their location.
-function checkContinuity(board: ObjectValue, fail: (scope: string, message: string) => void) {
+function checkContinuity(board: ObjectValue, frames: ObjectValue[], fail: (scope: string, message: string) => void) {
   const review: Array<{ key: string; from: string; to: string; reason: string }> = [];
   const plan = tracks.safeParse(board.visualDesign.continuityTracks);
   if (!plan.success) {
     fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值。');
     return review;
   }
-  const frames = storyboardFrames(board);
   const indices = new Map(frames.map((f, i) => [f.id, i]));
   for (const { key, from, to, compareVisible } of plan.data) {
     const start = indices.get(from), end = indices.get(to);
@@ -92,27 +91,37 @@ function checkContinuity(board: ObjectValue, fail: (scope: string, message: stri
   return review;
 }
 
-// Punctuation suggests places to listen again. A rhetorical question can be a single speaker.
-function dialogueReview(shots: ObjectValue[]) {
-  return shots.flatMap(shot => {
-    const narration = shot?.narration;
-    if (typeof narration !== 'string') return [];
+// Readback, dialogue hints and revision comparisons must agree on the next spoken line.
+export function spokenFrames(frames: ObjectValue[]) {
+  return frames.filter((frame): frame is ObjectValue & { id: string; narration: string } =>
+    typeof frame.narration === 'string' && !!frame.narration.trim());
+}
+
+function spokenLine({ id, narration }: { id: string; narration: string }) {
+  return { id, narration };
+}
+
+// A following line may be an answer, a deliberate evasion or a change of scene.
+function dialogueReview(frames: ObjectValue[]) {
+  return spokenFrames(frames).flatMap((shot, index, spoken) => {
+    const { narration } = shot;
     const reasons: string[] = [];
     if (/[?？][\s\S]*[\p{L}\p{N}]/u.test(narration)) reasons.push('问句后还有正文');
     if (/[」”][\s\S]*[「“]/u.test(narration)) reasons.push('同镜多段引语');
+    const next = /[?？][\s\p{P}]*$/u.test(narration) ? spoken[index + 1] : undefined;
+    if (next) reasons.push('镜尾提问，连读下一段口播');
     if (!reasons.length) return [];
     return [{
       id: shot.id, reasons, narration, frameDescription: shot.frameDescription,
-      transition: shot.transition ?? shot.cue ?? shot.page?.cut ?? null,
+      transition: shot.transition ?? null,
+      ...(next && { nextSpoken: spokenLine(next) }),
     }];
   });
 }
 
 // An intervening silent drawing is not the setup for the next spoken line.
 function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
-  const spoken = (frames: ObjectValue[]) => frames.flatMap(({ id, narration }) =>
-    typeof narration === 'string' && narration.trim() ? [{ id: String(id), narration }] : []);
-  const previous = spoken(before), current = spoken(after);
+  const previous = spokenFrames(before).map(spokenLine), current = spokenFrames(after).map(spokenLine);
   function passages(lines: typeof current, other: typeof current) {
     const indices = new Map(other.map((line, i) => [line.id, i]));
     const groups: (typeof current)[] = [];
@@ -131,10 +140,10 @@ function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
 }
 
 // A shot owns its outgoing transition. Compare by ID so inserted shots don't shift every later cut.
-async function compareTransitions(file: string, board: ObjectValue, previousFile: string) {
+async function compareTransitions(file: string, board: ObjectValue, previousFile: string, shots: ObjectValue[]) {
   const prior = JSON.parse(await readFile(previousFile, 'utf8'));
   if (prior?.episode && board.episode && prior.episode !== board.episode) throw Error('Cannot compare different episodes');
-  const before = storyboardFrames(prior, 'previous'), shots = storyboardFrames(board);
+  const before = storyboardFrames(prior, 'previous');
   const indices = new Map(before.map((s, i) => [s.id, i]));
   const digests = new Map<string, string | undefined>();
   async function digest(json: string, shot: ObjectValue) {
@@ -303,13 +312,14 @@ export async function checkStoryboardSources(file: string, root = process.cwd(),
       if (!nonempty(s[field]) || textHash(s[field]) !== r[checked]) fail(scope, `${field} is missing or changed since manual review`);
     }
   }
-  const tracked = board.visualDesign?.continuityTracks !== undefined && shotIds.size === shots.length
-    ? { continuityReview: checkContinuity(board, fail) } : {};
+  const frames = shots.length && shotIds.size === shots.length ? storyboardFrames(board) : [];
+  const tracked = board.visualDesign?.continuityTracks !== undefined && frames.length
+    ? { continuityReview: checkContinuity(board, frames, fail) } : {};
   const comparison: Partial<Awaited<ReturnType<typeof compareTransitions>>> =
-    previousFile && shotIds.size === shots.length ? await compareTransitions(file, board, previousFile) : {};
+    previousFile && frames.length ? await compareTransitions(file, board, previousFile, frames) : {};
   return {
     valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length,
-    semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(shots), ...tracked, ...comparison,
+    semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(frames), ...tracked, ...comparison,
   };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -319,7 +329,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } });
     if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS]
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
-dialogueReview 从首版起列出主镜口播中问句后还有正文或含多段引语的镜头。逐句对照画面和转场，人工判断是否换人。提示不影响 valid。
+dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句有后文时，nextSpoken 给出下一段有声口播，跳过无词画面。提示不影响 valid。
+先用 read-narration.ts 分镜.json 连读全稿，再核回答、回避和话题转向。是否听得懂仍须人工判断。
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。

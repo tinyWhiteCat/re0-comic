@@ -45,7 +45,8 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 片尾重复回切 | `visuals` [试剪两版](quality-checklist.md#对照时间线试渲)，`review` [连看定剪](quality-checklist.md#交片前连看)。 |
 | 快速换姿、边缘缺损或回摆跳色 | `review --risk frames` 查[连续抽帧](production-pipeline.md#成片抽帧)，拼图另存后用 `--verify` 核原帧。 |
 | 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项和动作间隔。 |
-| 指代不清、追问缺铺垫、转场突兀 | `--risk seams` 区分缺词、缺画和切点不准。`plan` 核问答和[重复台词的缘由](source-fidelity.md#本节只建立一次的资料)，`storyboard` 核反应和视线。 |
+| 台词费解、指代不清、玩笑或追问接不上 | [只读台词](#只读台词)。`--role dialogue --risk seams` 只加改稿示例，单独读 `--risk seams` 还含画面切点。`plan` 核问答和[重复台词的缘由](source-fidelity.md#本节只建立一次的资料)。 |
+| 转场突兀、反应过早 | `storyboard --risk seams` 核反应和视线，区分缺词、缺画和切点不准。 |
 | 断词、读音或片头连读 | 配音返修读 `voice --repair`，只查补录或裁接读 `--lesson pronunciation`，两者含同一套修法。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |
 | 发布稿把起音写成口播时长 | `package` 导出前用 [check-speech-timing.ts](delivery-and-publishing.md#打包) 查单字、起音与实测收音。 |
 | 补录后核对时码 | 有实测起止的等长补录，用 `alignment --risk retakes` 或 `package --risk retakes` 核[替换端点](production-pipeline.md#补录后的口播时码)。其余按采用音重新对齐。 |
@@ -53,7 +54,7 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 画面提前、主体晚到、长镜停滞 | `alignment` 分列触发字，`visuals` 核 `heldCuts` 和[动作首帧](production-pipeline.md#动作首帧与长镜头)。叠化占去停顿时查[无字停顿](production-pipeline.md#无字停顿)。 |
 | 成片时码反馈 | 先用 `--risk frames` 按[反馈版取帧](production-pipeline.md#成片抽帧)，对白或接镜问题可加 `--risk seams`。定位后读对应阶段的返修说明。 |
 | 运镜与表情 | `--lesson motion` 查表情和机位，`--risk motion` 查试渲与[隔帧停跳](production-pipeline.md#平移时的隔帧停跳)。 |
-| 试裁、送审或成片发糊 | `--risk image-quality` 随阶段选取。`plan` 只读单幅试裁，`storyboard` 和 `--role boards` 加载试裁与全稿验收。成片排查或单独读取时另含切镜表和实际运镜。 |
+| 试裁、送审或成片发糊 | `--risk image-quality` 随阶段选取。`plan` 只读单幅试裁，`storyboard` 和 `--role boards` 另含全稿验收。已读试裁时直接补读[分镜原图验收](production-lessons.md#分镜原图验收)。成片或单独读取还含切镜表和运镜。 |
 | 首尾题字或字幕遮挡 | `visuals` 查[布局和原图](style-reference.md#运镜字幕与片头片尾)，`--risk titles` 核[实际图层](production-pipeline.md#片头片尾图层核对)。 |
 | 耳鸣拖到下一镜、沙沙声、重击单薄或音轨偏移 | `sound` 查[分轨与复用](quality-checklist.md#音效选材与混音)。随切镜收声用 `stopBeforeVisualId`。区分[单个起声](production-pipeline.md#动作首帧与长镜头)和[抽窗对时](production-pipeline.md#小范围修复与验证)。`--lesson sound` 查 [measure-audio-window.ts](production-lessons.md#环境声与关键动作的瞬态) 同窗比对和听审案例。 |
 | 独立海报、分镜高清插画或改姿势 | `--risk illustration`。已选原图换画幅、排普通题字用 `covers`。 |
@@ -61,6 +62,21 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 送审、补交、附件超限或报错 | 按[交付范围](delivery-and-publishing.md#交付范围与取件)选渠道。分镜送审用 `delivery --channel wormhole` 取待审稿。上传或下载异常时单独读 `--risk transfer`。 |
 
 单独查 `continuity`、`image-quality`、`effects` 时，`--risk` 与同名 `--lesson` 选一个即可。
+
+## 只读台词
+
+在仓库根目录运行，替换分镜路径和镜号。
+
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+npx tsx "$tools/read-narration.ts" 分镜.json
+npx tsx "$tools/read-narration.ts" 分镜.json --shot 09
+npx tsx "$tools/read-narration.ts" 分镜.json --from 12 --to 14
+```
+
+- **首读** 从头读。只给试读者台词，不提示问题在哪一镜。请他指出第一处需要回读的原句，说说自己听成了什么意思。独自改稿时，在转折处停下复述。
+- **复读** `--shot` 带上前后各一段口播。跨镜铺垫用 `--from` 和 `--to` 读到追问处就停，包含两端。不指定起点就从头读，不指定终点就读到末尾。两种选法分开用，镜号须完整且有口播。
+- **输出** 按播放顺序列出 `narration`（旧稿读 `page.voice`），含有词子镜和收尾画面，跳过无词镜。只输出文本，不合成语音。读后再[核原著与结构](source-fidelity.md#两次检查各有范围)。报告只能提示复查位置，换场和无问号的转述也要听。
 
 ## 查具体步骤或前例
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkStoryboardSources, textHash } from './check-storyboard-sources.js';
+import { readNarration } from './read-narration.js';
 const dirs: string[] = [];
 afterEach(async () => { for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true }); });
 async function fixture() {
@@ -66,6 +67,79 @@ test('dialogue hints persist for unchanged shots, combine reasons and never waiv
   assert.deepEqual(result.narrationReview, { previous: [], current: [] });
   board.shots[1].narration = '「真的?」「当然。」';
   assert.equal((await check()).valid, false);
+});
+
+test('a question at the cut includes the next spoken line, even across silent inserts and a change of subject', async () => {
+  const { board, check } = await fixture();
+  const [ask, end] = board.shots;
+  ask.narration = '她问：「你来这里做什么？！」';
+  end.narration = '“谁告诉你的?”';
+  const reply = { id: '02A', position: 'before', page: { voice: '他没回答。「你听见了吗?」', cut: '停在门口。' } };
+  Object.assign(ask, { additionalFrames: [{ id: '01B' }, { id: '01C', narration: '  ' }] });
+  Object.assign(end, { additionalFrames: [reply] });
+  for (const s of board.shots) s.sourceReview.checkedNarrationSha256 = textHash(s.narration);
+  const result = await check();
+  assert.equal(result.valid, true);
+  assert.equal(result.semanticReview, 'not-automated');
+  assert.deepEqual(result.dialogueReview.map(s => s.id), ['01', '02A']);
+  assert.deepEqual(result.dialogueReview[0].nextSpoken, { id: '02A', narration: reply.page.voice });
+  assert.deepEqual(result.dialogueReview[1].nextSpoken, { id: end.id, narration: end.narration });
+  assert.equal(result.dialogueReview[1].transition, reply.page.cut);
+  ask.narration = '他问过路了吗？她摇摇头。「你要出门？」';
+  const stale = await check();
+  assert.equal(stale.valid, false);
+  assert.deepEqual(stale.dialogueReview[0].reasons, ['问句后还有正文', '镜尾提问，连读下一段口播']);
+});
+
+test('readback gives only spoken text, including indirect speech, in cut order before source review', () => {
+  const board = { shots: [
+    { id: 'a', narration: '  他问起了她的家人。 ', title: '原意', frameDescription: '看向门外',
+      additionalFrames: [
+        { id: 'pause', narration: '  ' }, { id: 'lead', position: 'before', page: { voice: '她突然停步。' } },
+        { id: 'b', narration: '她笑了。「怎么，想拿家人要挟我？」', page: { voice: '旧口播' } },
+      ], landing: { id: 'c', art: 'end.png', page: { voice: '她在开玩笑。' } } },
+    { id: 'd', narration: '他没笑。', sourceReview: { mustKeep: ['他很着急'] } },
+  ] };
+  const lines = ['她突然停步。', '他问起了她的家人。', '她笑了。「怎么，想拿家人要挟我？」', '她在开玩笑。', '他没笑。'];
+  assert.equal(readNarration(board), lines.join('\n'));
+  assert.equal(readNarration(board, { shot: 'b' }), lines.slice(1, 4).join('\n'));
+  assert.equal(readNarration(board, { shot: 'lead' }), lines.slice(0, 2).join('\n'));
+  assert.equal(readNarration(board, { shot: 'd' }), lines.slice(-2).join('\n'));
+  for (const shot of ['pause', 'missing']) assert.throws(() => readNarration(board, { shot }), /镜号/);
+  assert.throws(() => readNarration({ shots: [{ id: 'a' }] }), /未找到口播/);
+  assert.throws(() => readNarration({ shots: [{ id: 'a', narration: ['坏数据'] }] }), /口播须为文本/);
+});
+
+test('stop the first reading at a question without leaking a later explanation', () => {
+  const board = { shots: [
+    { id: '12', narration: '那件事还没完吧？', additionalFrames: [{ id: '12A' }] },
+    { id: '13', narration: '她转向窗外。' },
+    { id: '14', narration: '谁告诉你的？' },
+    { id: '15', narration: '他这才说起了那封信。' },
+  ] };
+  const setup = '那件事还没完吧？\n她转向窗外。\n谁告诉你的？';
+  assert.equal(readNarration(board, { from: '12', to: '14' }), setup);
+  assert.equal(readNarration(board, { to: '14' }), setup);
+  assert.equal(readNarration(board, { from: '14' }), '谁告诉你的？\n他这才说起了那封信。');
+  assert.equal(readNarration(board, { from: '13', to: '13' }), '她转向窗外。');
+  assert.throws(() => readNarration(board, { from: '15', to: '12' }), /播放顺序/);
+  assert.throws(() => readNarration(board, { from: '12A' }), /镜号/);
+  assert.throws(() => readNarration(board, { to: '14', shot: '12' }), /同用/);
+});
+
+test('read-narration CLI does not include directions, review hints or IDs in the reading', async () => {
+  const { board, file, check } = await fixture();
+  board.shots[0].narration = '谁要见我？';
+  board.shots[1].narration = '他没说。';
+  await check();
+  const script = fileURLToPath(new URL('./read-narration.ts', import.meta.url));
+  const run = (id: string) => spawnSync(process.execPath, ['--import', 'tsx', script, file, '--shot', id], { encoding: 'utf8' });
+  const result = run('01');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '谁要见我？\n他没说。\n');
+  const bad = run('03');
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stdout, '');
 });
 
 test('reference edits trigger reused art review even when both boards omit the settings revision', async () => {

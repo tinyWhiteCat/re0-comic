@@ -16,9 +16,11 @@
 
 原话停在半句或答非所问时，连读到下一次回应，核请求、代价和计策的用途。只补原著有据、人物当时已知的前因，保留刻意回避。重复台词逐次核缘由，再定眼神、嘴角和停顿。[第 60 节](../../../../docs/productions/chapter070/section60/retrospective.md#文森特的请求与米迪娅姆的道谢)米迪娅姆向阿尔先谢救命，提到死者后再谢安慰。分镜 V3 让她带着泪抬眼。
 
-术语影响决定时，先用前文所见解释。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#云龙和撤兵)先把「云龙」与云中白光联系起来，再讲普莉希拉猜测的两种可能。后文只供核实。
+术语用前文所见解释。[第 58-B 节](../../../../docs/productions/chapter070/section58-B/retrospective.md#云龙和撤兵)先把「云龙」与云中白光联系起来，再讲普莉希拉猜测的两种可能。后文只供核实。
 
 地图只标本段可证的地点、方位和用途。用来比较大小的地名留在解说里，补画的地貌和位置归入演出。
+
+续场对照前节成片末帧。只有归档图就标明成片待核。
 
 跨节道具回查此前采用的清晰特写。对照原文确认当前状态，同一状态共用参考。[第 59-B 节龙牙](../../../../docs/productions/chapter070/section59-B/retrospective.md#卡里昂的龙牙)参照第 58-B 节 01:10，分清本色与血迹、挂绳与配饰。
 
@@ -96,7 +98,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 | 字段 | 内容 |
 | --- | --- |
 | `sourceRefs` | 原文锚点字符串，含所引前文。 |
-| `mustKeep` | 事件、条件、因果、时序、指代和对白含义。非原话用转述。误会或接话记原词、听者理解与反应。逐项排除猜想时，每句配当事人已知的反例，未解的留作疑问。 |
+| `mustKeep` | 事件、条件、因果、时序、指代和对白含义。原文锚点逐字照录。改编对白保留原意和口气，转述注明是谁的意思。误会或接话记原词、听者理解与反应。逐项排除猜想时，每句配当事人已知的反例，未解的留作疑问。 |
 | `knowledge` | 适用的 `states` ID，分记说话人和听者的判断。回忆按当时所见所知。跨轮喊名字时，核谁在哪一轮报过名，再定听者的反应。 |
 | `visualRequirements` | 每项为对象，含 `description` 和 `basis`。原文明写（`explicit`）附非空 `sourceRefs` 数组。演出（`staging`）、用户要求（`user-direction`）和沿用采用图（`continuity`）用 `decisionReference` 字符串指向记录、反馈或参考图。演出须符合原著事实。 |
 | `forbiddenAdditions` | 本镜不得新增或提前的心理、结果、人物和道具。 |
@@ -118,7 +120,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 ## 两次检查，各有范围
 
-1. **生成前** 倒查原文，逐镜核[五项信息](#每镜五项信息)，运行 [check-storyboard-sources.ts](#结构检查工具)。遮图连读前后句。哪件事惹恼了对方？笑话说的是哪个东西或部位，做完动作会怎样？人物想借哪条规则达到什么目的？讲不清就按原文补前因。
+1. **生成前** 先用 `read-narration.ts 分镜.json` 遮图连读。哪件事惹恼了对方？玩笑指什么，动作有何后果？人物想借哪条规则达到什么目的？追问指哪件事？再对照原文核[每镜五项信息](#每镜五项信息)，改完更新哈希，运行 [check-storyboard-sources.ts](#结构检查工具)。
 2. **生成后** 按[分镜验收](quality-checklist.md#分镜)实看。局部修订按[变更影响](execution.md#变更影响)复核，角色偏差查全节同一造型。台词含义、剧情或画面方案变动时重核原著，跨场景或调序时扩大范围。
 
 原著有变，先查受影响的锚点、状态和镜头，再更新版本和证据。用户确认只适用于原版本和原范围。
@@ -129,10 +131,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json
 ```
 
-- **本版校对** 核锚点、行号、事件互引、状态、五项字段及原文和 `reviewed` 文稿哈希。`--root` 指原文根目录。持续抓握或佩戴可设 `compareVisible: true`，无需上版。
-- `additionalFrames.position` 为 `before` 排主镜前，`after` 或省略排后。依序核 `sourceState` 和转场。带图的 `landing` 最后。
-- 改口播或出图后加 `--previous 同节上版.json`。`visualDesign` 的 `settingsRevision`、`characters`、`overrides` 或 `references` 有变按 `reusedArtReview` 查沿用图（`--risk continuity`）。
-- 首版起按 `dialogueReview` 查问答、多段引语。按 `narrationReview` 连读两版改句及前后各一镜口播，跳过无词镜。
+- **本版校对** 核锚点、行号、事件互引、状态、五项字段、原文与 `reviewed` 稿哈希。`--root` 指原文根目录。持续抓握或佩戴可设 `compareVisible: true`，无需上版。
+- `additionalFrames.position` 设 `before` 排主镜前，`after`（默认）排后，带图 `landing` 最后。核 `sourceState` 和转场。
+- 改口播或出图后加 `--previous 同节上版.json`。`visualDesign.settingsRevision`、`characters`、`overrides` 或 `references` 有变按 `reusedArtReview` 查沿用图（`--risk continuity`）。
+- `dialogueReview` 提示问答与引语，`nextSpoken` 接镜尾问句。`narrationReview` 对读改句及前后各一镜口播。
 - `transitionReview` 查两侧画面、机位、文稿和状态。只改 `scenePrompt` 也看原图。
 
-`valid` 只验结构。另核原意和实图。共用提示有变查受影响镜头。报告随稿，旧稿缺项不扩大批准范围。
+`valid` 只验结构，另核原意和实图。改共用提示查受影响镜头。报告随稿，旧稿缺项不扩大批准范围。

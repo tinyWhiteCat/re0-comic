@@ -27,13 +27,11 @@
 
 ## 解说：原因接动作，冲突带情绪
 
-先把整场讲顺，再分镜。旁白用常用词，先讲人物的处境和目标，再讲行动。术语难懂时，先讲它指的是什么。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)省去「容器就是昴」这层解释，直接讲昴重伤昏迷，体内的诅咒相互牵制。
+先把整场讲顺，再分镜。用常用词说清人物的处境、目的、难处和行动。[第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)略去「容器就是昴」，直接讲昴重伤昏迷，体内的诅咒相互牵制。长句按语意拆开，短句像报动作就连起来讲，少用固定反问。
 
-用有原文依据的短对白接镜，保留人物口气，给反应留时间。压缩时保留提议和拒绝理由、引起误会的试探。从反问或笑话倒读，保留对方亲耳听到的原词和矛盾。独白后接回问句，听清问谁、谁还不知道答案。说清是谁在猜。先讲清难处再用比喻。
+保留提议和拒绝理由。从反问或笑话倒读，找对方亲耳听到的原词和矛盾。突然换题，先交代他怎样理解上句话。追问先讲明哪件事，答案可以留悬念。比喻容易听成实际行动时，直说人物想要什么。短对白保留人物口气，给反应留时间。
 
-遮图连读，把「我、您、他」换回人名。相邻两句指代换人，点名或引用原话。误会还要听清双方各说的时间。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#对白和动作衔接)昴说睡着前在魔都，塞西答的是他睡着时躺在哪张床上。
-
-按正常语速读一遍。长句绕口就按意思拆开，短句像逐镜报动作就连起来讲。次要动作点到为止，少用机械的「与此同时」和固定反问。润色后[对照原著](source-fidelity.md#两次检查各有范围)核动机、引语和转述。
+遮图连读，把「我、您、他」换回人名，可能指两人就点名。独白后接回原问题，分清谁在猜。误会核双方各说的时间。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#对白和动作衔接)昴说睡前在魔都，塞西答的是睡在哪张床上。[试读后核原意与引语](source-fidelity.md#两次检查各有范围)。
 
 ## 场景配乐
 
@@ -51,7 +49,7 @@
 
 ## 片尾放置与抽查
 
-透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右侧和底部留边。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
+透明画布常宽于字标。按缩放后可见的笔画、光晕和装饰定位，完全显影时核右侧和底部留边。字幕先退场，片尾就不用为它留空。用户要求先审图时，交效果单图与末镜合成图，获批后渲染。同范围批准可复用。[默认规格](production-defaults.md) · [成片终检](quality-checklist.md#成片终检) · [第 26 节片尾](../../../../docs/productions/chapter070/section26/retrospective.md#片尾与发布素材)
 
 - **布局** [第 12 节](../../../../docs/productions/chapter070/section12/retrospective.md)的字标位置、大小和淡入时长仅在该节获批。复做该版时查 `data/productions/chapter070/section12/approvals/outro-review-v1-user-approval.json`。
 - **源图** [第 50 节](../../../../docs/productions/chapter070/section50/retrospective.md#发布素材与交付) V2 与第 29 节 V2、V3 同用 `data/productions/chapter070/section02/video-v4-bingtang/overlays/outro-re0.png`，SHA-256 为 `873e0075319fde20f4b226fdacbf79603f851cec630f9089b3e5a013811b0aa1`。缺图时查 `data/productions/chapter070/section01/keyframes-v5/video/continuity/delivery/outro-re0.png` 或其他采用备份并核哈希，按当期时间线与已交付 MP4 核布局和淡入。

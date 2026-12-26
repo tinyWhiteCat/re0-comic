@@ -7,12 +7,12 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 遵守[项目约定](../../../AGENTS.md)，用 [humanizer-zh](../humanizer-zh/SKILL.md) 润色中文。按用户本轮要求确定范围，未指定项按[默认规格](references/production-defaults.md)。历史特例仅限原确认范围。
 
-指定 OpenAI 时用 `OPENAI_API_KEY` 直连官方 API。按[项目调用规则](../../../AGENTS.md#openai-模型调用)核渠道，OpenRouter 仅用于用户明确指定的范围，包括采用该渠道的声线档案。失败先[排查原接口](references/execution.md#外部模型与成片来源)，不自行换渠道。
+指定 OpenAI 时按[项目调用规则](../../../AGENTS.md#openai-模型调用)用 `OPENAI_API_KEY` 直连官方 API。选声与渠道授权分开核对，OpenRouter 仅用于用户明确授权的范围。失败先[排查原接口](references/execution.md#外部模型与成片来源)，不自行换渠道。
 
 ## 从哪一步开始
 
 - **新节** 从 `plan` 开始，读 `source/novel/chapter070/` 的本节及相关前文。首次运行或换环境先用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
-- **写解说或改台词** 读 `--role dialogue` 的[口播改写](references/agent-work.md#口播改写)。送审前遮住画面，按正常语速连读整场。听一遍就应明白谁在说、说的是什么、下一句为什么这样接。需要回读才能听懂的地方，改完再连读。
+- **写解说或改台词** 用 `--role dialogue` 读[口播改写](references/agent-work.md#口播改写)。出图前和送审前先[只读台词](references/reading-guide.md#只读台词)。接话不顺时加 `--risk seams` 看[改稿示例](references/production-lessons.md#镜头接缝与旁白衔接)。
 - **续做** 对照[摘要](templates/episode-brief.md#本轮接手位置)和[采用指针](references/state-tool.md#一份状态与明确依赖)，接着做首个待办阶段。
 - **返修** 有成片时码先用 `--risk frames` 在反馈版定位，再给受影响阶段加 `--repair`。
 - **独立海报或高清插画** 初绘和改稿读 `--risk illustration`。选图后制作封面走 `covers`。

@@ -32,6 +32,36 @@ test('outro comparison ignores transparent padding and uniform changes of size',
   assert.equal(result.difference, 0);
 });
 
+test('section 82 keeps the same artwork but moves the V4 mark down in the V5 overlay', () => {
+  const source = mark(2);
+  const layer = new PNG({ width: 1920, height: 1080 });
+  const x = layer.width - source.width - 54, y = layer.height - source.height - 240;
+  PNG.bitblt(source, layer, 0, 0, source.width, source.height, x, y);
+  layer.data[layer.data.length - 1] = 27; // Faint pixels outside the visible mark do not set the margin.
+  const legacy = compareOutro(source, layer);
+  assert.deepEqual(legacy.warnings, []);
+  assert.equal('placement' in legacy, false);
+  const high = compareOutro(source, layer, { expectedMargin: 54 });
+  assert.match(high.warnings.join(' '), /右边 54.*底边 240.*54/);
+  const fixed = compareOutro(source, layer, { expectedMargin: 54, offsetY: 186 });
+  assert.deepEqual(fixed.warnings, []);
+  assert.deepEqual(fixed.bounds, legacy.bounds);
+  assert.deepEqual(fixed.placement?.bounds, {
+    left: x, top: y + 186, width: source.width, height: source.height, marginRight: 54, marginBottom: 54,
+  });
+});
+
+test('placement checks both margins and detects clipping on the opposite edges', () => {
+  const source = mark(1), padded = mark(1, 12);
+  const shifted = compareOutro(source, padded, { expectedMargin: 5, offsetX: -4, offsetY: -5 });
+  assert.match(shifted.warnings.join(' '), /右边 4.*底边 5/);
+  assert.deepEqual(compareOutro(source, padded, { expectedMargin: 5, offsetX: -5, offsetY: -5 }).warnings, []);
+  const clipped = compareOutro(source, padded, { expectedMargin: 13, offsetX: -13, offsetY: -13 });
+  assert.match(clipped.warnings.join(' '), /裁切/);
+  assert.throws(() => compareOutro(source, padded, { expectedMargin: -1 }), /expected-margin/);
+  assert.throws(() => compareOutro(source, padded, { expectedMargin: 0, offsetY: 0.5 }), /偏移量/);
+});
+
 test('detects a replacement, an empty layer and a missing English line independently', () => {
   const source = mark(2);
   const missing = compareOutro(source, mark(1, 0, false));
