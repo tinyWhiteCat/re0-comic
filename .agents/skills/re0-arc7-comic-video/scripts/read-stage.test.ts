@@ -51,6 +51,19 @@ test('review a moving split, dialogue timing, background continuity and the fina
   assert.match(delivery.text, /实际选中值.*匿名取件页/);
 });
 
+test('plain spoken narration and dialogue are checked before storyboard handoff and on revision', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /整场讲顺.*常用词/);
+  assert.match(plan.text, /长句.*拆开.*短句.*连起来讲/);
+  const dialogue = await buildRole('dialogue', { repair: true });
+  assert.match(dialogue.text, /称呼、口气.*逐字引文照录/);
+  assert.match(dialogue.text, /说话人标签.*正常语速.*悬念.*回查上句.*前后句再读/);
+  for (const options of [{ after: ['plan'] }, { repair: true }]) {
+    const review = section((await buildContext('storyboard', options)).text, '分镜', false);
+    assert.match(review, /遮图.*正常语速.*听一遍.*谁做了什么.*改完再读/);
+  }
+});
+
 test('trial crops, dialogue readback and visual continuity survive stage handoff and role-only reads', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /反问或笑话.*亲耳听到/);
