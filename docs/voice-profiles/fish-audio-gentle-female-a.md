@@ -1,6 +1,8 @@
 # fish温柔女声
 
-2026-12-11，用户将同稿对比中先播放的 A 命名为「fish温柔女声」，并保存为项目音色。试听方向偏雷姆的轻柔、沉静。提供试听前，先核对下方本地样音是否可用。 [Fish Audio 音色页](https://fish.audio/zh-CN/m/26c259f0f07247c98899ae4cfa1774be/)
+2026-12-11，用户将同稿对比中先播放的 A 命名为「fish温柔女声」，并保存为项目音色。当时的试听参考了雷姆轻柔、沉静的语气。 [Fish Audio 音色页](https://fish.audio/zh-CN/m/26c259f0f07247c98899ae4cfa1774be/)
+
+帝国篇沿用第 88 节的这款音色录片头和旁白。雷姆等角色的对白与心声另用[角色音色表](arc7-fish-cast.json)中的专属音色。[Fish 分角色配音](../../.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
 
 ## 合成参数
 
@@ -28,11 +30,9 @@
 
 ## 使用
 
-在工作台的「声音与输出」选择「fish温柔女声」，再生成配音。用命令行合成时，显式指定音色 ID 和本期的实际口播输入。
+通用工作台可在「声音与输出」选择「fish温柔女声」。用命令行试录这款音色时，显式指定音色 ID。
 
 ```bash
 OPENROUTER_TTS_VOICE=26c259f0f07247c98899ae4cfa1774be \
   npm run voice:fish -- --text-file data/narration.txt --output data/narration-fish-a.mp3
 ```
-
-完整分镜获批、进入配音阶段后，按[选声规则](../../.agents/skills/re0-arc7-comic-video/references/production-defaults.md#当前默认规格)核本期音色，记录模型、音色 ID 和选择依据。可以同时提供 [MiMo 冰糖](mimo-bingtang-default.md) 的存档试听。

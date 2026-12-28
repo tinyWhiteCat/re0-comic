@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fishAudioModel, fishAudioVoiceA } from '../src/server/narration/fish-audio.js';
 import { introCacheMetadata, loadIntroContract, sha256, validateBingtangVoicePlan, validateIntroCache, validateIntroPlan, type IntroContract } from '../scripts/lib/re0-intro-contract.js';
 
 const policy: IntroContract = {
@@ -16,6 +17,46 @@ function fixture() {
   const verification = { policySha256: identity.policySha256, audioSha256: sha256(audio), method: 'raw-asr', literalBrandVerified: true, yuanZhuVerified: true, evidenceFile: 'intro-asr.json', evidenceSha256: sha256(evidenceBytes) };
   return { current, identity, evidenceBytes, verification, record: { text: current.groups[0].text, model: current.model, voice: current.voice, audioSha256: sha256(audio), selection: 'retained-identical-approved-intro', introContract: introCacheMetadata(identity, sha256(audio)) } };
 }
+
+describe('Fish Audio intro on OpenRouter', () => {
+  const current = { model: fishAudioModel, groups: [{ id: 'intro', voice: fishAudioVoiceA, text: policy.allowedSpeechTexts[1] }] };
+  const endpoint = 'https://openrouter.ai/api/v1/audio/speech';
+  const body = {
+    model: fishAudioModel, voice: fishAudioVoiceA, input: current.groups[0].text,
+    response_format: 'mp3', provider: { only: ['fish-audio'] },
+  };
+
+  it('allows preflight without a request but requires the actual flat request to reuse an intro', () => {
+    const { record, verification, evidenceBytes } = fixture();
+    const preflight = validateIntroPlan(current, policy);
+    const identity = validateIntroPlan(current, policy, undefined, { endpoint, body });
+    const withMetadata = (entry: typeof identity) => ({
+      ...record, model: entry.model, voice: entry.voice, introContract: introCacheMetadata(entry, sha256(audio)),
+    });
+    expect(() => validateIntroCache(preflight, withMetadata(preflight), audio, verification, evidenceBytes)).toThrow(/request context/);
+    expect(() => validateIntroCache(identity, withMetadata(identity), audio, verification, evidenceBytes)).not.toThrow();
+    expect(() => validateIntroCache(identity, withMetadata(preflight), audio, verification, evidenceBytes)).toThrow(/stale/);
+    expect(() => validateIntroCache(identity, withMetadata(identity), audio)).toThrow(/Independent intro content verification/);
+  });
+
+  it.each([
+    { input: policy.allowedSpeechTexts[0] }, { voice: 'other-speaker' }, { model: 'fish-audio/s3-pro' },
+    { response_format: 'wav' }, { provider: {} }, { provider: { only: ['fish-audio', 'other'] } },
+    { provider: { only: ['fish-audio'], order: ['other'] } }, { speed: 0.8 }, { messages: request.body.messages },
+  ])('rejects mismatched or additional request fields %j', change => {
+    expect(() => validateIntroPlan(current, policy, undefined, { endpoint, body: { ...body, ...change } })).toThrow(/Fish Audio/);
+  });
+
+  it('rejects a different endpoint, unsupported Fish model or legacy chat request even if the plan agrees', () => {
+    expect(() => validateIntroPlan(current, policy, undefined, { endpoint: request.endpoint, body })).toThrow(/endpoint/);
+    const model = 'fish-audio/s3-pro';
+    expect(() => validateIntroPlan({ ...current, model }, policy, undefined, { endpoint, body: { ...body, model } })).toThrow(/model/);
+    const chat = { ...request.body, model: fishAudioModel, audio: { format: 'mp3', voice: fishAudioVoiceA } };
+    expect(() => validateIntroPlan(current, policy, undefined, { endpoint, body: chat })).toThrow(/Fish Audio/);
+    expect(() => validateIntroPlan(current, policy, undefined, { endpoint: request.endpoint, body: chat })).toThrow(/endpoint/);
+    expect(() => validateIntroPlan(plan(), policy, undefined, { ...request, endpoint })).toThrow(/Fish Audio/);
+  });
+});
 
 describe('RE0 intro prevention', () => {
   it('loads the real repository contract and rejects the old Chinese intro', async () => {

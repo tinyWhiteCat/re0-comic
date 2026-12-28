@@ -42,7 +42,7 @@ export function storyboardFrames(board: ObjectValue, version: 'previous' | 'curr
 
 const label = z.string().trim().min(1);
 const tracks = z.array(z.strictObject({
-  key: label, from: label, to: label, compareVisible: z.boolean().optional(),
+  key: label, from: label, to: label, compareVisible: z.boolean().optional(), expectedValue: label.optional(),
 })).nonempty();
 const state = z.preprocess(value => typeof value === 'string' ? { value } : value,
   z.strictObject({ value: label, reason: label.optional(), hiddenBy: label.optional() }));
@@ -52,11 +52,11 @@ function checkContinuity(board: ObjectValue, frames: ObjectValue[], fail: (scope
   const review: Array<{ key: string; from: string; to: string; reason: string }> = [];
   const plan = tracks.safeParse(board.visualDesign.continuityTracks);
   if (!plan.success) {
-    fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值。');
+    fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值，expectedValue 须为非空文本。');
     return review;
   }
   const indices = new Map(frames.map((f, i) => [f.id, i]));
-  for (const { key, from, to, compareVisible } of plan.data) {
+  for (const { key, from, to, compareVisible, expectedValue } of plan.data) {
     const start = indices.get(from), end = indices.get(to);
     if (start === undefined || end === undefined || end < start) {
       fail('continuity:' + key, `请核对起止镜号和顺序（${from} → ${to}）。`);
@@ -73,7 +73,10 @@ function checkContinuity(board: ObjectValue, frames: ObjectValue[], fail: (scope
         continue;
       }
       const { value, hiddenBy, reason } = item.data;
-      if (previous !== undefined && value !== previous) {
+      if (expectedValue !== undefined && value !== expectedValue) {
+        fail(scope, `第 ${from} 至 ${to} 镜须保持「${expectedValue}」，本幅记为「${value}」。请核原文和区间终点。`);
+      }
+      if (expectedValue === undefined && previous !== undefined && value !== previous) {
         if (!reason) fail(scope, `状态从「${previous}」变为「${value}」，缺少变化原因 reason。`);
         else review.push({ key, from: frames[i - 1].id, to: id, reason });
       }
@@ -333,6 +336,7 @@ dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句�
 先用 read-narration.ts 分镜.json 连读全稿，再核回答、回避和话题转向。是否听得懂仍须人工判断。
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
+有明确依据且区间内不得变化时，设 expectedValue 核对首幅、子镜和遮挡期间的记录。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。
 按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
 narrationReview 按两版各自的口播顺序列出改动段落和前后各一镜有声台词。跳过无词画面，重叠或相邻段合并。请人工连读。

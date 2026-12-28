@@ -75,9 +75,9 @@ export function checkSpeechTiming(source: unknown, published: unknown) {
   };
 }
 
-const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-speech-timing.ts timeline.json shots.json
+const usage = `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-speech-timing.ts speech-timing.json shots.json
 按镜序、分句顺序和中文核对 shots[].{id,cues:[{zh,chars:[{at}],release?}]} 与 story[].{id,cues:[{zh,spoken}]}。
-at 是字级起音，release 是另核的收音，单位为秒。排版前可调用 formatSpeechTiming(cue) 生成 spoken。
+at 是字级起音，release 是实测收音，两者都用全片秒数。排版前可调用 formatSpeechTiming(cue) 生成 spoken。
 仅有起音时写「起音 07:06.126」或「首字起音 00:00.580 / 末字起音 00:02.920」。有收音才可写「00:00.580 – 00:03.000」。
 口播栏不符返回 2，输入不适用返回 1。只读，不核音频或 PDF。`;
 

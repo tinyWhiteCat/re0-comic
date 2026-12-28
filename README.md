@@ -46,6 +46,8 @@ npm start
 
 ## 工作流
 
+本节介绍通用网页工作台和命令行工具。工作台可为作品选择音色，帝国篇制作技能另按[角色音色表](docs/voice-profiles/arc7-fish-cast.json)配音。
+
 1. 新建作品，填写名称，选择 9:16 竖屏或 16:9 横屏。
 2. 批量导入 PNG/JPG/WebP 漫画图片，按文件选择顺序添加分镜。单文件最多 25 MB，图片最多 4000 万像素，一个作品最多 100 个分镜。
 3. 输入每个镜头的解说和 0.5–30 秒停留时长，使用箭头调整顺序，或确认删除分镜。
@@ -58,7 +60,7 @@ npm start
 
 ### 选择音色并生成配音
 
-工作台的备选包括 fish温柔女声、Gemini · Leda（清透亲切）和冰糖，也可选择服务端配置的 Fish Audio 或 Gemini 音色。冰糖使用小米 `mimo-v2.5-tts` 的预设音色和默认语速。新建作品后，先选择音色再生成配音。 [Fish 音色档案](docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](docs/voice-profiles/gemini-leda.md) · [冰糖音色记录](docs/voice-profiles/mimo-bingtang-default.md)
+工作台的备选包括 fish温柔女声、Gemini · Leda（清透亲切）和冰糖，也可选择服务端配置的 Fish Audio 或 Gemini 音色。冰糖使用小米 `mimo-v2.5-tts` 的预设音色和默认语速。[Fish 音色档案](docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](docs/voice-profiles/gemini-leda.md) · [冰糖音色记录](docs/voice-profiles/mimo-bingtang-default.md)
 
 服务端读取 `OPENROUTER_API_KEY`、`GEMINI_API_KEY` 和 `MIMO_API_KEY`，分别访问 `openrouter.ai`、`generativelanguage.googleapis.com` 和 `api.xiaomimimo.com`。也兼容已有云密钥绑定 `OPENROUTER_APIKEY` 和 `GEMINI_API_EKY`。本地可复制 `.env.example` 为 `.env`，填入所需密钥再重启服务。
 
@@ -153,17 +155,19 @@ npm run test:e2e
 
 ## Re:0 第七章漫画视频技能
 
-项目内置 [re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md)，将制作中确认的要求整理为后续各节可复用的流程：原著与解说衔接、彩色关键分镜及人体结构检查、已确认音色配音和读音修正、全片底部居中的双语字幕、逐镜缓慢推进、背景音乐与动作音效、右下角的 Re:0 风格片尾字标、封面简介、Wormhole视频链接和按授权发送的素材邮件交付。
+[re0-arc7-comic-video](.agents/skills/re0-arc7-comic-video/SKILL.md) 用于制作帝国篇解说视频。Agent 对照原著写稿，绘制彩色分镜，核对人物结构和连续性。成片按剧情安排运镜和动作，双语字幕固定在底部居中，片尾字标在右下角淡入。
 
-分镜送审时只请用户审稿，稿件包含编号彩图、逐镜台词、镜内动作或运镜说明、转场与预计时长。完整分镜获批、开始制作视频时，再确认本期旁白音色。用户已指定就沿用。可提供 [fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)、[Gemini · Leda（清透亲切）](docs/voice-profiles/gemini-leda.md) 和 [MiMo「冰糖」](docs/voice-profiles/mimo-bingtang-default.md) 供试听。同一版本和同一范围内已有的确认可沿用，实质性的图文修改需复核受影响内容。
+送审稿包含编号彩图、逐镜台词、镜内动作或运镜说明、转场与预计时长。同版同范围沿用已有确认，图文有实质改动时重审受影响部分。完整分镜获批并进入视频制作后才正式录音，无需用户选声。
+
+所有人声及补录一律用 Fish Audio。片头和旁白沿用第 88 节的[fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)。每名角色的对白和心声共用该角色独有的 voice ID，跨镜、跨节不变。新角色由 Agent 匹配音色，实听后登记采用。配乐、拟音和环境声用内置 Sound 分轨生成。[Fish 分角色配音](.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
+
+片头按[读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)连读 R、E 两个字母名和中文「零」。合成或复用前用 `scripts/check-re0-intro.ts` 核计划、读音映射和缓存标识。实听源音频和成片开场，只有请求和音频都相同时才可沿用原核验记录。
 
 每期完整制作默认交付视频和发布素材包。开始制作发布素材时，先给用户看文字版封面主标题，确认后再生成素材。本期已定题就直接沿用。素材包包含 `封面_4x3.png`、`封面_16x9.png`、`发布文案.txt` 和 `最终分镜稿.pdf`。两张封面共用获批主标题，分别适配构图。发布文案只提供一套 [B 站标题、简介和 tags](.agents/skills/re0-arc7-comic-video/references/production-defaults.md#b站发布文案)。标题突出系列标识和本节悬念，简介分段交代人物处境和看点，邀请观众讨论、支持系列。按最终混音核对配乐和音效，在简介末尾保留必要署名与许可。最终分镜稿使用成片采用并获批的完整图文版。其他制作资料按明确请求另附。 [默认规格](.agents/skills/re0-arc7-comic-video/references/production-defaults.md)
 
 用户于2026年11月15日确认通过 Wormhole 上传视频、通过 Gmail 发送素材。视频在新匿名会话下载并核对解密后文件的 SHA-256，核验后在聊天中发完整分享链接（有 `#` 解密片段时一并发出）。素材 ZIP 发到会话中已授权的邮箱。同一素材已有发送接受回执时复用回执，规则更新本身无需重发。平台限制、保留期和预览能力以当次实测为准。 [Wormhole](https://wormhole.app/) · [交付参考](.agents/skills/re0-arc7-comic-video/references/delivery-and-publishing.md)
 
-片头品牌直接念“RE0”，显示稿、实际口播和缓存复用按[独立读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)检查。`scripts/check-re0-intro.ts` 在合成或复用前校验计划、读音映射及缓存标识；源音频和成片开场另做真实声音核对。声线批准与片头内容、读法核对分别记录，相同请求及音频的有效检查可跨节复用。
-
-可以这样调用：
+调用示例
 
 ```text
 使用 $re0-arc7-comic-video 制作第七章第二节，先完成彩色分镜和解说稿。

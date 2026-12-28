@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { fishAudioModel, fishAudioVoiceA } from '../../../../src/server/narration/fish-audio.js';
 const cli = fileURLToPath(new URL('./production-state.ts', import.meta.url));
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -19,6 +20,12 @@ function fixture() {
     step.inputs = [stage + '.in']; step.outputs = [stage + '.out'];
     for (const file of [...step.inputs, ...step.outputs]) writeFileSync(path.join(dir, file), file);
   }
+  state.stages.voice.inputs.push('voice-plan.json');
+  writeFileSync(path.join(dir, 'voice-plan.json'), JSON.stringify({
+    episode: state.episode, model: fishAudioModel, groups: [
+      { id: 'intro', speaker: '旁白', voice: fishAudioVoiceA, displayText: 'RE 0，帝国篇原著解说。', text: 'R E 零，帝国篇原著解说。' },
+    ],
+  }));
   writeFileSync(stateFile, JSON.stringify(state));
   const configure = (stage: string, command: string[]) => { const j = JSON.parse(readFileSync(stateFile, 'utf8')); j.stages[stage].command = command; writeFileSync(stateFile, JSON.stringify(j)); };
   const freeze = (stage: string, overrides: Record<string, unknown> = {}) => {
@@ -31,6 +38,22 @@ function fixture() {
   const throughRender = () => { for (const s of ['storyboard', 'voice', 'alignment', 'visuals', 'sound', 'render']) assert.equal(freeze(s).status, 0, s); };
   return { dir, stateFile, run, freeze, throughRender, configure };
 }
+test('a character cannot inherit the narrator voice at run or freeze, even with matching evidence hashes', () => {
+  const f = fixture();
+  assert.equal(f.freeze('storyboard').status, 0);
+  const file = path.join(f.dir, 'voice-plan.json');
+  const plan = JSON.parse(readFileSync(file, 'utf8'));
+  plan.groups.push({ id: '01', speaker: '加菲尔', voice: fishAudioVoiceA, displayText: '走！', text: '走！' });
+  writeFileSync(file, JSON.stringify(plan));
+  const marker = path.join(f.dir, 'speech-started');
+  const args = [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(marker)},'bad')`];
+  f.configure('voice', args);
+  for (const result of [f.run('run', 'voice', '--', ...args), f.freeze('voice')]) {
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /加菲尔.*音色不符/);
+  }
+  assert.equal(existsSync(marker), false);
+});
 test('cannot execute rendering before reviewed voice; failed dependency never runs command', () => {
   const f = fixture(); assert.equal(f.freeze('storyboard').status, 0);
   const marker = path.join(f.dir, 'executed');
@@ -78,6 +101,29 @@ test('freeze deduplicates asset paths and check accepts legacy duplicates withou
   assert.deepEqual(JSON.parse(changed.stdout).stages[0].reasons, ['changed:storyboard.in']);
   assert.equal(f.run('check', 'voice').status, 2);
 });
+test('alignment freeze checks native cues before they reach motion and sound even with matching evidence hashes', () => {
+  const f = fixture();
+  assert.equal(f.freeze('storyboard').status, 0);
+  assert.equal(f.freeze('voice').status, 0);
+  const state = JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  state.stages.alignment.outputs.push('timeline.json', 'cues.tsv');
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  const cues = [{ zh: '松手。', en: 'Let go.', start: 0, end: 0.5 }];
+  writeFileSync(path.join(f.dir, 'timeline.json'), JSON.stringify({
+    fps: 24, frames: 24, shots: [{ id: '24', frame: 0, count: 24, cues }],
+  }));
+  const table = path.join(f.dir, 'cues.tsv');
+  writeFileSync(table, '24\t0\t13\t松手。\tLet go.\n');
+  const result = f.freeze('alignment');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /镜头 24.*退场帧.*check-cue-timing/);
+  assert.equal(JSON.parse(readFileSync(f.stateFile, 'utf8')).stages.alignment.frozen, undefined);
+  writeFileSync(table, '24\t0\t12\t松手。\tLet go.\n');
+  assert.equal(f.freeze('alignment').status, 0);
+  assert.equal(f.freeze('visuals').status, 0);
+  assert.equal(f.freeze('sound').status, 0);
+});
+
 test('voice edits invalidate downstream even after refreeze; independent covers remain valid', () => {
   const f = fixture(); f.throughRender(); assert.equal(f.freeze('covers').status, 0);
   writeFileSync(path.join(f.dir, 'voice.out'), 'new audio');

@@ -26,7 +26,7 @@
 
 用户随后明确纠正「开头应该念 RE 0 的字母和数字」。第 8 节 v6.1 文稿按此改为「RE 0，帝国篇原著解说。」节号和标题只上屏。当时拟用的 TTS 输入「R E 零，帝国篇原著解说。」在该次审稿时尚未合成或试听。
 
-用户对第 8 节 v3 的 4 秒片头回复“读法正确”。该版 TTS 输入为“R，E，零，帝国篇原住解说。”。显示稿仍为“RE 0，帝国篇原著解说。”。原WAV为 `data/productions/chapter070/section08/video-v3/audio/groups/intro.wav`，SHA-256 `a4e4a8912d7073e871c37f64fcc56c72c165b936d4a4394be6ea1f95f8aee7be`，确认见同节 `video-v3/audio/intro-pronunciation-approval.json`。该次确认只覆盖这段片头的发音。新节使用[本期选声](../production-defaults.md)和[片头合同](../intro-contract.json)，不能凭这次试听直接复用旧音轨。
+用户对第 8 节 v3 的 4 秒片头回复“读法正确”。该版 TTS 输入为“R，E，零，帝国篇原住解说。”。显示稿仍为“RE 0，帝国篇原著解说。”。原WAV为 `data/productions/chapter070/section08/video-v3/audio/groups/intro.wav`，SHA-256 `a4e4a8912d7073e871c37f64fcc56c72c165b936d4a4394be6ea1f95f8aee7be`，确认见同节 `video-v3/audio/intro-pronunciation-approval.json`。该次确认只覆盖这段片头的发音。新节使用[Fish 分角规则](../production-defaults.md)和[片头合同](../intro-contract.json)，不能凭这次试听直接复用旧音轨。
 
 ## 声音基线纠正
 

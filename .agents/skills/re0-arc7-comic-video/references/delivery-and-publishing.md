@@ -2,25 +2,25 @@
 
 ## 交付范围与取件
 
-仅制作或预览不外发。发送前核本轮文件、渠道和收件人，沿用仍有效的授权。定稿查对应指针，分镜用 `current-storyboard.json`，成片用 `current-video.json`，封面用 `current-covers.json`，整包用 `current-materials.json`。送审、试听和单发跳过整包的 `package` 和状态工具的 `delivery`。
+仅制作或预览不外发。发送前核本轮文件、渠道和收件人，沿用仍有效的授权。定稿查对应指针，分镜用 `current-storyboard.json`，成片用 `current-video.json`，封面用 `current-covers.json`，整包用 `current-materials.json`。送审、试听、单发和重传都跳过新包制作。
 
 | 范围 | 取件与交付 |
 | --- | --- |
 | 分镜送审 | 只请用户审稿，不附带选声问题。取当前待审版。按[原图验收](production-lessons.md#分镜原图验收)选默认或用户另定尺寸的本期报告。核 `storyboardSHA256` 与 `--storyboard` 原图 JSON 一致，逐镜比对待审稿用图。默认标准下，旧报告缺 `resolution.minimumNative` 或与 1672×941 不符就重新检查。确认适用报告的 `resolution.passed` 为真，原图与 PDF 实看通过。缺项或不通过不上传。按[初审或重审范围](quality-checklist.md#分镜)经 [Wormhole](#上传与核验) 送审。 |
 | 成片 | 取已验收的 MP4，默认经 [Wormhole 匿名回验](#上传与核验)，在聊天交完整取件链接。 |
-| 制作或更新发布包 | 确认包内版本与采用的成片、封面一致。缺包或不符时[打包](#打包)。默认用 [Gmail](#仅素材邮件)，获发件授权后发送。指定 Wormhole 时按该渠道回验。 |
+| 制作或更新发布包 | 仅新建或更新时[打包](#打包)，核包内版本与采用的成片、封面一致。默认用 [Gmail](#仅素材邮件)，指定 Wormhole 时按该渠道回验。 |
 | 单发定稿 | 单发双图 ZIP 时，只有采用版才更新封面指针，保留完整包指针。 |
 | 封面候选或试听 | 按本轮清单和方案编号核对待选稿或[短样](#短样交付)。 |
-| 过期、补交或追加渠道 | 按指定版哈希取原件，查该渠道回执。重传旧包时不换入后来单发的封面。 |
+| 过期、补交或追加渠道 | 按指定版哈希查原件与回执，缺件先找回。重传旧包时不换入后来单发的封面。 |
 
 [采用指针](state-tool.md#一份状态与明确依赖)缺失或滞后时查清单和验收记录。单渠道读 `delivery --channel wormhole` 或 `delivery --channel gmail`。页面更新或公开稿件复查另读[完成交付](#完成交付)全文。
 
 ## 打包
 
-1. **选版** 用获批分镜及已验收的成片、封面。内容与规格未变时按哈希复用已验 ZIP，改动另存新版。规则更新不触发重寄。
+1. **选版** 用获批分镜和已验收的成片、封面。内容与规格未变可复用已验 ZIP。新包走邮件时，导出前用样页估算整本大小，加上封面、文案和邮件编码开销。预计超限先试压副本嵌图，保留高清原包。实际大小按[发件步骤](#仅素材邮件)核验。
 2. **导出发布稿** 另存 PDF，去掉审阅标识，注明成片和分镜版本。保留审阅稿、批准依据和两稿哈希。按成片采用清单取主画和补画，保留原图像素尺寸。动效改变剧情画面时，从采用的无字片段取关键帧，必要时连列多帧，标镜号和实测时码。段首沿用上镜时，按[动作报告](production-pipeline.md#动作首帧与长镜头)的 `heldCuts[].firstChangeFrame` 查换图前后帧，值为 `null` 时查分层和运镜。跨镜字幕写到实际退场。
-   有实测起止的等长补录，先用 `check-retake-timing.ts` 核[替换端点](production-pipeline.md#补录后的口播时码)，保留端对照原声。其他补录按采用音重新对齐。画面和字幕各列起止。口播有实测收音才写区间，只有起音时单字列一次，多字分列首字和末字起音。
-   排版前运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-speech-timing.ts timeline.json shots.json`。用同一版时间线的 `shots[].cues[].chars[].at` 和可选的分句 `release`（全片秒数）核发布稿 `story[].cues[].spoken`，按镜号 `id`、句序与中文 `zh` 对应。可用 `formatSpeechTiming(cue)` 排版。退出 2 按 `issues` 查镜号和分句，退出 1 查输入。其他结构做等价检查。
+   若有补录，先按[对齐记录](quality-checklist.md#对齐)核采用音。实测起止的等长补录用 `check-retake-timing.ts` 核[替换端点](production-pipeline.md#补录后的口播时码)，保留端对照原声。画面和字幕各列起止。口播有实测收音才写区间，只有起音时单字列一次，多字分列首字和末字起音。
+   排版前运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-speech-timing.ts speech-timing.json shots.json`。按镜号 `id`、句序和中文 `zh`，用全片秒数 `shots[].cues[].chars[].at` 和可选的实测收音 `release` 核发布稿 `story[].cues[].spoken`。若字级起音 `start` 为配音段内秒数，先换算 `at = frame / fps + start`。字幕退场和末字起音都不能代替收音。可用 `formatSpeechTiming(cue)` 排版。退出 2 查 `issues`，退出 1 查输入。其他结构做等价检查。
 3. **查排版** 用 `pdfinfo`、`pdftotext -layout` 核页序、长镜末条字幕及时码。核换行和跨页续表的镜号、表头，孤行先收紧段距或行距。字体嵌入有变或显示不一时，用两种引擎核代表页、嵌入字体和中文提取。
 4. **打包前清点** 四份定稿在同一目录时，在仓库根目录运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --preflight-dir "<定稿目录>"`。分散存放时按应交清单逐件查。`preflightComplete` 只表示四份文件存在且非空。补齐后只把四份定稿放入 ZIP 根目录。
 5. **验包** 在仓库根目录运行下方命令。脚本查条目、CRC、封面尺寸、文案编码和 PDF 文件头。`--strict-bilibili` 核恰有一行匹配标题前缀和节号格式，且 `｜` 后紧跟非空白字符。`--expected-dir` 用四份同名定稿的目录，不用待验包的解压件，脚本逐件比对字节数和 SHA-256。定稿分散时省略此参数，按报告的 `files` 逐项核对。顶层 `bytes` 和 `sha256` 对应整包。
@@ -32,9 +32,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts --s
 
 ## 短样交付
 
-本期已选声线或音效按原范围沿用，复用录音核哈希。需用户试听选声或评价时，先提供真实可访问的试听入口，未收到就查链接和回执。
+内部试音由制作方核定。用户明确要求试听或对比时，先提供真实可访问的试听入口，未收到就查链接和回执。复用已采用的同一说话人录音须核范围和哈希。
 
-可用档案样音。制作对比短样时，旁白用相同文字和配乐，音效先听单轨，再配同段旁白和配乐，排除旧目标音效。标候选编号、源音和片段，区分官方预览与原始母带，留存来源和许可。
+Fish 旁白试听可用档案样音。制作对比短样时，旁白用相同文字和配乐，音效先听单轨，再配同段旁白和配乐，排除旧目标音效。标候选编号、源音和片段，区分官方预览与原始母带，留存来源和许可。
 
 ## 上传与核验
 

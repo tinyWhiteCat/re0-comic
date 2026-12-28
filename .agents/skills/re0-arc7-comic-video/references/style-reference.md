@@ -4,7 +4,7 @@
 
 ## 参考来源与确认边界
 
-按需查看下表。图稿批准范围查当期分镜和成片记录，试听范围查对应声线档案，如[冰糖](../../../../docs/voice-profiles/mimo-bingtang-default.md)。
+图稿批准范围查当期分镜和成片记录，配音按[角色音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)执行。
 
 | 制作内容 | 参考与看点 |
 | --- | --- |
@@ -14,8 +14,8 @@
 | 自然解说与情绪衔接 | [第 43 节开场](../../../../docs/productions/chapter070/section43/retrospective.md#片头连读与专名)用「昴一行人想变回原样，就得先陪奥尔巴特比一场」把人物目标接到对方的条件上。 |
 | 字幕与片头片尾实现 | 看[第 50 节片头](../../../../docs/productions/chapter070/section50/intro/README.md)的透明题字怎样接入正文字幕。[片尾字标](#片尾放置与抽查) |
 | 封面与标题 | 对照[第 30 节「自称英雄的人」](../../../../docs/productions/chapter070/section30/covers/README.md)两种画幅的构图、题字层次和右上角节号。 |
-| 已确认音色 | 对照[本期声线](production-defaults.md)的确认样音，连听两句的语速、语气、重音和换气。[冰糖干声](../../../../docs/voice-profiles/samples/re0-empire-arc-intro-approved.wav)和[当时参数](../../../../docs/voice-profiles/mimo-bingtang-default.md#已确认参数)仅供参考。 |
-| 已确认RE0连读 | 「RE 0 帝国篇原著解说」的连读和换气可听[冰糖 B 重录版](../../../../docs/voice-profiles/mimo-bingtang-default.md#当前片头口播)。复用须在本期批准范围内，按[片头合同](intro-contract.json)核声线、口播全文、请求及 WAV 哈希。 |
+| 角色声线 | [第 88 节 Fish 版](../../../../docs/productions/chapter070/section88/retrospective.md#成片-v3)只作旁白参考。各角色用本人采用干声比对，连听同场接话，核声线、语气和换气。 |
+| 已确认RE0连读 | 片头「RE 0 帝国篇原著解说」按[片头合同](intro-contract.json)核读音，比较[第 47 节的连读与停顿](../../../../docs/productions/chapter070/section47/retrospective.md#片头读音与画质)。旧版只参考节奏。 |
 
 ## 彩图：动画插画质感与可读的动作
 
@@ -37,7 +37,7 @@
 
 曲目数随剧情定。现场演奏单独成轨，按听者位置调远近。旁白停顿时可稍抬旋律，语气转折处给反应和动作声留空间。[声音时间线](execution.md#声音时间线)
 
-第 21 节用《Lord of the Land》带出兹克尔，战败后换《Angevin》，转到古拉尔困守。宴会先听席间交谈，讲到琴弦才引入《Teller of the Tales》的拨弦，席声渐静。舞姬开口前收琴，留出切镜的轻金属声。采用记录见 `data/productions/chapter070/section21/video-v1/audio/` 下的 `sound-plan.json` 和 `mix-report.json`。
+[第 21 节](../../../../source/novel/chapter070/21.md)的宴会先听席间交谈，讲到琴弦才引入拨弦，席声渐静。舞姬开口前收琴，留出切镜的轻金属声。参考这些进出点，按本节剧情另写配器和节奏。[第 48 节配乐](../../../../docs/productions/chapter070/section48/retrospective.md#成片-v4-配乐) · [第 50 节配乐与拟音](../../../../docs/productions/chapter070/section50/retrospective.md#配乐底声与喝酒拟音)
 
 ## 运镜、字幕与片头片尾
 
@@ -59,8 +59,8 @@
 - **海报参考** 只借鉴构图时可按新画幅重排。[第 57-B 节海报](../../../../docs/productions/chapter070/section57-B/posters/README.md)中，用户喜欢 V6 的低机位和近景对手。动作修订可看 V8，人物特写可看 V4。
 - **标题** 自拟时可借鉴《猎人》的悬念感，词间不加 x，画里的交叉发卡可保留。第 3 节「无法原谅的人」既指昴无法原谅路伊，也指雷姆无法接受昴抛下孩子。双行标题要贴合当期冲突。用户认为「他只想道歉／她只想离开」生硬。
 - **参考** 出图前实际查看用户提供或本项目已采用的 1–3 张同系列封面，记笔势、主副字层级、色彩、人像重心和标识留边。聊天截图加记来源和可见范围。[封面清单](quality-checklist.md#封面与简介)
-- **题字讲哪一段** 用户指定在字上表现剧情时，先写清底图选哪一幕、哪个字的哪一笔变成什么。底图可留在同一时刻，让笔画呼应另一幕。[第 60 节「毁灭与新生」](../../../../docs/productions/chapter070/section60/retrospective.md#封面题字与发布素材)画坦萨回头，红琉璃城从「毁灭」的断笔间崩塌，「生」的撇锋化成拉起昴的手。单看题字，再看两版缩图。若只见水花看不清握腕，放大握点、收掉周围碎浪，复查字形。
-- **构图** 两种比例共用主标题和故事重心，题字位置随画幅调整。[第 57-B 节](../../../../docs/productions/chapter070/section57-B/retrospective.md#发布素材-v2)用同一插画，16:9 沿冰面横排，4:3 在右下分两行，避开触冰的指尖和靴子。第 14 节用米白刷字和朱红笔势呼应面具与火光，4:3 标题居中靠下，16:9 放左下。该节仅分镜明确获批，视频和封面为已交付修改版。
+- **题字讲哪一段** 用户指定在字上表现剧情时，先写清底图选哪一幕、哪个字的哪一笔变成什么。底图可留在同一时刻，让笔画呼应另一幕。[第 60 节「毁灭与新生」](../../../../docs/productions/chapter070/section60/retrospective.md#封面题字与发布素材)画坦萨回头，红琉璃城从「毁灭」的断笔间崩塌，「生」的撇锋化成拉起昴的手。单看题字，再看所需画幅的缩图。若只见水花看不清握腕，放大握点、收掉周围碎浪，复查字形。
+- **构图** 做双版时，两种比例共用主标题和故事重心，题字位置随画幅调整。[第 57-B 节](../../../../docs/productions/chapter070/section57-B/retrospective.md#发布素材-v2)用同一插画，16:9 沿冰面横排，4:3 在右下分两行，避开触冰的指尖和靴子。第 14 节用米白刷字和朱红笔势呼应面具与火光，4:3 标题居中靠下，16:9 放左下。该节仅分镜明确获批，视频和封面为已交付修改版。
 - **单字返修** [第 13 节](../../../../docs/productions/chapter070/section13/retrospective.md)两版都画昴与埃布尔隔火对峙，题字参考第 6、8 节截图。局部放大「神」、拉长指定竖画后，核邻字、节号、底图和整行重心。
 
 ## 使用与维护

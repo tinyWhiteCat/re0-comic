@@ -1,0 +1,138 @@
+[
+  {
+    "speaker": "旁白",
+    "voice": "26c259f0f07247c98899ae4cfa1774be",
+    "title": "fish温柔女声",
+    "direction": "沿用第 88 节的温柔女声。片头和转述清楚自然，给对白留出空间。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "艾米莉娅",
+    "aliases": [
+      "艾米莉亚",
+      "爱蜜莉雅"
+    ],
+    "voice": "8a87dbe43b2240d3b90a4b6c1557fb84",
+    "title": "小沫2",
+    "direction": "清澈真诚。安慰时放轻，做决定时收稳句尾。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "佩特拉",
+    "voice": "c45cfee333d140189cdc36e36d241c5e",
+    "title": "桃桃｜软萌俏皮少女音",
+    "direction": "明亮轻快，问话干脆，紧张时仍咬清字。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "米迪娅姆",
+    "aliases": [
+      "米迪亚姆"
+    ],
+    "voice": "75de42d9e8bb4f88ae58315d89c47e4d",
+    "title": "清亮自然女声·口语解说与生活分享",
+    "direction": "开朗直率，反应快，笑意落在接话上。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "埃布尔",
+    "aliases": [
+      "埃布爾"
+    ],
+    "voice": "429c3e7467444254b8fd2b713a66b65a",
+    "title": "沉稳温暖男声-小明",
+    "direction": "低沉克制，指令简短，质问时压住情绪。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "奥托",
+    "voice": "ef862f611a3a4d51919b0881dc7520c1",
+    "title": "知性思辨 · 科普解说播客 | Thoughtful Explainer & Podcast",
+    "direction": "思路清楚，讲条件时重音分明，着急时接得快。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "加菲尔",
+    "voice": "6cd1ff0b5de0466da930c1993629704a",
+    "title": "TDKpro",
+    "direction": "年轻、有冲劲。挑衅时语尾扬起，出拳时短促爆发，受伤后气息发紧。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "41aafb356afe4d46925ab37fbb588c79"
+    ]
+  },
+  {
+    "speaker": "玛德琳",
+    "voice": "b75f86c7fe7a4e3099b9e7081b231f75",
+    "title": "清澈灵动少女音｜清新甜美·青春活力",
+    "direction": "少女声清澈灵动，平时说话舒展，挑衅时带点不屑。出招前稍顿，落字干脆。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "2d5239fcbd1442bf8d972dccab34ec0b"
+    ]
+  },
+  {
+    "speaker": "卡夫马",
+    "aliases": [
+      "卡夫马·伊鲁克斯",
+      "卡夫马・伊鲁克斯"
+    ],
+    "voice": "6f1ca7031e964896905e5a46c5b2da4c",
+    "title": "专业本男声",
+    "direction": "敬语咬字清楚，句尾收稳。面对强敌先克制，受伤后喘息渐重，不刻意压低嗓音。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "3ebbc3083add43d68aef50815e561316"
+    ]
+  },
+  {
+    "speaker": "昴",
+    "aliases": [
+      "菜月昴",
+      "菜月·昴",
+      "菜月・昴"
+    ],
+    "voice": "4094f6cef28a452f933eeaa670b93e52",
+    "title": "徐达的暖阳磁性男声",
+    "direction": "明快有起伏，玩笑和危急时的语气要拉开。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "雷姆",
+    "aliases": [
+      "蕾姆"
+    ],
+    "voice": "822da156d6474fca904d3f326a5b0794",
+    "title": "xiang830",
+    "direction": "清晰轻柔，警惕时略收紧，保留停顿。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "拉姆",
+    "voice": "b0d7d508768d47eb93240f36ef01871d",
+    "title": "知性女声｜知识讲解·讲课说课·人文播客·情感电台",
+    "direction": "冷静利落，讽刺轻描淡写。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "弗洛普",
+    "voice": "a34f82c1a3db445981c4a64bd57e1957",
+    "title": "温柔随性男声",
+    "direction": "热情健谈，称呼亲切，话尾松弛。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "罗兹瓦尔",
+    "voice": "9bd91e4e733f47ccb0f6d984ee374427",
+    "title": "温柔沉稳的男声",
+    "direction": "从容，适当拖长关键词，节奏有意留悬念。",
+    "status": "candidate"
+  },
+  {
+    "speaker": "法兰黛莉卡",
+    "voice": "bcc4e6d8aa44413ebfb32d675aa3f7bb",
+    "title": "温润知性女声·深度叙事与解说",
+    "direction": "温和稳重，礼貌，语气有分寸。",
+    "status": "candidate"
+  }
+]

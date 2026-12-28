@@ -22,7 +22,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 
 | 入口 | 能力与限制 |
 | --- | --- |
-| `scripts/check-re0-intro.ts` | 核片头计划、实际请求和缓存身份。选择冰糖时加 `--check-body` 核全组默认参数、禁 `style` 与正文禁重复片头。 [片头检查](#片头读法与缓存检查) |
+| `scripts/check-re0-intro.ts` | 核对片头计划、实际请求和缓存身份。[片头检查](#片头读法与缓存检查) |
 | 技能的 `scripts/read-stage.ts`、`search-errors.ts` | 按阶段、岗位或风险读取规则，按阶段和问题检索历史案例。 [按需阅读指南](reading-guide.md) |
 | 技能的 `scripts/production-state.ts`、`check-storyboard-sources.ts`、`check-caption-layout.ts`、`check-release-package.ts` | 分别校验阶段依赖和证据绑定、分镜原著来源哈希和锚点、ASS 布局、时间重叠及[无字停顿](#无字停顿)、发布 ZIP 条目与完整性。剧情与画面对应仍按[原著校对](source-fidelity.md)审查。 |
 | 技能的 `scripts/check-image-references.ts`、`check-cast-review.ts` | 按文件内容核对[候选任务的参考图](source-fidelity.md#核对出图参考)或[采用画稿的出场记录](production-lessons.md#按角色核出场图)。 |
@@ -32,6 +32,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/build-ffconcat.ts` | [按累计帧数生成拼接清单](#恒定帧率分段合片)，或用 `--check` 单独检查成片视频包时序。 |
 | 技能的 `scripts/render-motion-preview.ts` | 用单图和相机起止参数[试渲短片](#单镜运镜试渲)，估算最紧裁区。 |
 | 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard` 核单幅原生尺寸并估算裁区，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
+| 技能的 `scripts/check-cue-timing.ts` | 按[采用时间线核双语字幕](#双语字幕与时间线)的文字、首显和退场帧。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
 | 技能的 `scripts/check-speech-timing.ts` | [排版前](delivery-and-publishing.md#打包)按镜核对口播栏和字级起音。另有实测收音才能标口播结束。 |
 | 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
@@ -40,8 +41,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和人物动作。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
-| `src/server/mimo-tts.ts` | 工作台冰糖语音的服务入口。独立制作先核可用的合成脚本和真实请求，旧版 MiMo CLI 参数见[语音接口记录](../../../../docs/mimo-tts.md)。 |
-| `npm run voice:fish`、`npm run voice:gemini` | 按完整意群输入稿件。选择 Fish 音色时明确设置 `OPENROUTER_TTS_VOICE`。Gemini 的 Leda 归档候选用 `--profile leda`，其他 Gemini 音色显式指定 `--model` 和 `--voice`。 [Fish 音色档案](../../../../docs/voice-profiles/fish-audio-gentle-female-a.md) · [Leda 音色档案](../../../../docs/voice-profiles/gemini-leda.md) |
+| `npm run voice:fish` | 按[分角计划](#fish-分角色配音)逐组传入 Fish 音色，首次试录、长录和补录共用同一入口。 |
 | 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
 
 ## 第一节已有输入的复现顺序
@@ -52,23 +52,55 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 
 优先复用配置入口。按[中断与迁移](execution.md#中断与迁移)核本期计划、旧工具和写入范围，特别查镜号格式、镜数、首尾设置、音效编号及 `root` 拼接后的绝对路径。口播别名和显示文本分开。旧 `prepare-chapter-expressive.ts` 的 `speechText` 仅调整标点和空白，接入词组别名需要单独实现 `pronunciationOverrides`。
 
+## Fish 分角色配音
+
+先按说话人拆稿。旁白读解说、引语前的提示和转述。直接对白、心声、画外喊话和角色笑声交给本人。镜头拍着听者时仍按实际发声者分配。同镜两人接话就写两组，交叠的喊声各录一轨，按实音排间隔。镜号、角色名和表演说明不读进正文。
+
+**维护音色表**　先查[跨节音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)，按人物身份归并译名和化名，冒名者另列。无名角色用跨镜稳定的称呼。首见角色由制作方从 [Fish 普通话音色库](https://api.fish.audio/model?language=zh&licensed=true&page_size=100)匹配未占用的音色，写入 `speaker`、可选的 `aliases`、`voice`、`title`、`direction` 和 `status`。用户否决的音色 ID 记入该角色的 `rejectedVoices`，换声和补录时都要避开。按 `https://fish.audio/zh-CN/m/{voice}/` 回查来源。音色库的许可标签不能代替实际用途核验。
+
+`candidate` 表示预选。用首句和相邻对话试录，遮图能辨人，性格、年龄感和当场情绪贴合，才由制作方改为 `adopted`，记录采用节号与听审依据。未通过就换一个未占用的 Fish 候选，重建受影响的计划。已采用音色跨节固定。旧版全篇同声的录音只可按身份复用，不能把旧旁白剪成角色台词。
+
+**生成本节计划**　在本节忽略目录保存台词，`episode` 与阶段状态一致。每组写独立的 `id`、`speaker`、字幕原文 `displayText` 和实际口播 `text`，正文用 `shotIds` 关联分镜。下面是结构示例。
+
+```json
+{
+  "episode": "chapter070-sectionNN",
+  "groups": [
+    {"id":"intro","speaker":"旁白","displayText":"RE 0，帝国篇原著解说。","text":"R E 零，帝国篇原著解说。"},
+    {"id":"01a","shotIds":["01"],"speaker":"奥托","displayText":"你听见了吗？","text":"你听见了吗？"},
+    {"id":"01b","shotIds":["01"],"speaker":"加菲尔","displayText":"听见了。","text":"听见了。"}
+  ]
+}
+```
+
+在仓库根目录执行。`--check` 校验台词表并补齐模型和音色。只在新版本目录生成计划，保留已冻结版本。
+
+```bash
+d=data/productions/chapter070/sectionNN/video-vN
+npm run --silent voice:fish -- --plan "$d/lines.json" --check > "$d/voice-plan.json"
+```
+
+**逐组录音**　通过[片头预检](#片头读法与缓存检查)后，按[首批实听](quality-checklist.md#配音)试录，逐组传入 `--group`。现有项目客户端通过 OpenRouter 调用 `fish-audio/s3-pro:free`，仅路由到 Fish Audio。沿用有效的渠道授权，凭据留在环境中。分角模式按计划逐组传 ID，忽略环境默认音色。每组限 4000 字符，超长按完整意群拆开。输出 MP3 旁保存同名的 `.mp3.request.json`，只含实发端点和请求体。补录指定原组号和新输出路径，不覆盖原音。
+
+```bash
+npm run voice:fish -- --plan "$d/voice-plan.json" --group 01a --output "$d/01a.mp3"
+```
+
+`--check` 和逐组录音都检查片头、重复组号、缺失说话人、音色冲突和已填 ID。录音和[阶段工具](state-tool.md#执行与证据)还要求计划包含模型及每组音色。逐句对照获批稿核漏句、归属和表演，不能仅凭结构检查认定通过。
+
 ## 音画实现要点
 
 ### 片头读法与缓存检查
 
-合成或复用前，对照用户指定的片头口播全文检查实际请求。只调整读法、语速或停顿时，保留指定口播的全部词句。默认使用[片头合同](intro-contract.json)。本节指定文案与默认稿不同时，留存本节规则，并用 `--policy` 指向该文件。请求 JSON 记录 `{ endpoint, body }`，认证信息由服务传入。以下为冰糖的全组校验示例。
+合成或复用前核对[片头合同](intro-contract.json)。改读法或停顿时保留片头全文。用本节自定合同时，给分组、合成和片头检查命令都加 `--policy "$d/intro-contract.json"`。
 
 ```bash
-npx tsx scripts/check-re0-intro.ts \
-  --check-body \
-  --plan data/productions/chapter070/sectionNN/video-vN/mimo-plan.json \
-  --direction data/productions/chapter070/sectionNN/video-vN/voice-direction.json \
-  --request-context data/productions/chapter070/sectionNN/video-vN/tts/records/intro-request.json
+npx tsx scripts/check-re0-intro.ts --plan "$d/voice-plan.json" --direction "$d/voice-direction.json"
 ```
 
-Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存实际请求，按本期计划核片头和正文的口播、模型、音色与参数。
+声线配置的 `groups` 中保留唯一的 `intro`，`displayText` 和 `speechText` 分别对照显示稿和实际口播。合成前先验计划，按上例把 `--group` 改成 `intro`，输出到 `"$d/intro.mp3"`。实发后给检查命令加 `--request-context "$d/intro.mp3.request.json"`。保存脱敏的实际请求 `{ endpoint, body }`，核模型、`voice`、`input`、MP3 格式和 Fish 单一供应商。不要记录请求头。
 
-检查 MiMo 缓存时，在上例中追加 `--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
+检查 Fish 片头缓存时，同时传 `--request-context`、`--cache-record`、`--cache-audio` 和独立的 `--content-verification`。缓存身份 `identitySha256` 绑定规则版本、显示稿、口播稿、模型、声线及实际合成参数。实际音频哈希、缓存身份和独立内容证据都须匹配。参数说明可用 `npx tsx scripts/check-re0-intro.ts --help` 查看。
 
 内容核对可存 `tts/records/intro-content-verification.json`，字段包括 `policySha256`、`audioSha256`、`method`、`literalBrandVerified`、`yuanZhuVerified`、`evidenceFile`、`evidenceSha256`。`policySha256` 使用检查器输出的规范化规则哈希。`evidenceFile` 可用绝对路径，或相对内容记录的路径。独立证据须绑定可复核的原始结果和音频哈希。
 
@@ -78,7 +110,7 @@ Fish Audio 或 Gemini 用 `--plan` 和 `--direction` 校验片头计划。另存
 
 ### 其他音画要求
 
-- MiMo 不提供逐词时间。正式字幕从冻结的采用音频另行对齐。第 28 节的 `alignment/align-ctc.ts --only <镜号或 intro>` 可更新一组，依赖本地 ONNX 模型和 `sherpa-onnx-node`，需先检查模型、运行库和配置路径。逐组缓存核模型、脚本、实际音频与显示稿、口播稿。对齐结果由 `alignment/build-subtitles.ts` 组成字幕；`alignment/audit-timing.ts` 用独立识别结果检查实音锚点。
+- Fish 合成不返回逐词时间。正式字幕从冻结的采用音频另行对齐。第 28 节的 `alignment/align-ctc.ts --only <镜号或 intro>` 可更新一组，依赖本地 ONNX 模型和 `sherpa-onnx-node`，需先检查模型、运行库和配置路径。逐组缓存核模型、脚本、实际音频与显示稿、口播稿。对齐结果由 `alignment/build-subtitles.ts` 组成字幕；`alignment/audit-timing.ts` 用独立识别结果检查实音锚点。
 - 第 28 节的 `render/render-video.ts` 接受 `--root`、`--jobs` 和 `--sample`。它读取本节时间线、相机计划、图层、ASS 和混音，按段合成，字幕在运镜后烧录。布局尺寸、样式和取样参数按本期实际计划。第 28 节的渲染和校验脚本属于本节工作区，迁移前检查其中相对路径、缓存键和帧率。
 - `render/verify-video.ts --frames` 会从当前渲染清单定位 MP4、核文件哈希、解码和抽帧。要查样片，渲染和验收都传同一个 `--sample` 值。输出当前版本报告后，再按[终检清单](quality-checklist.md#成片终检)实看声画。
 
@@ -132,7 +164,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-audio-offset.ts 混音
 
 识别漏字或置信度低时，按[有限语音返修](execution.md#有限语音返修)核词位、候选和补录次数。用户指定读音时，记录语音组、词位和带声调的拼音，其他位置按语义判断。
 
-沿用所选声线和合成参数。句末收声不全可带一句后文试录，裁掉辅助句后核目标句完整性。在实测无有效语音的停顿处裁接，保留换气和下一词的轻起音。等长替换时以原窗样本数为准，仅裁静音，必要时在尾部补静音，记录裁掉和补入的样本数。
+沿用原说话人的 Fish 音色和合成参数。句末收声不全可带一句后文试录，裁掉辅助句后核目标句完整性。在实测无有效语音的停顿处裁接，保留换气和下一词的轻起音。等长替换时以原窗样本数为准，仅裁静音，必要时在尾部补静音，记录裁掉和补入的样本数。
 
 若接缝后的词变得含混，用同长短窗对比原音和接回后的音。切点已落进下一词的轻起音时，把接点前移到安全的位置，复核起音的原采样及实际字幕入点。 [第 48 节补录](../../../../docs/productions/chapter070/section48/retrospective.md#成片-v2-配音与字幕)
 
@@ -440,7 +472,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-contact.ts \
 
 ## 固定机位的局部动作
 
-仅用于机位、光线稳定的区间。静止区选靠近动作边缘的屋脊或窗框等纹理，动作区选脸颊或眼睑。避开字幕、闪光、烟雾和无关遮挡。有意推拉或平移时，若有到位原图和逐帧等比缩放、平移参数，用[落稳后的局部比对](#落稳后的局部比对)查支点。其他情况另渲固定机位短样。
+仅用于机位、光线稳定的区间。从起手前取到收势后。`still` 选动作边缘附近的窗棂等背景纹理，同框邻人应静止时另框脸部或衣领。`motion` 框住应动的眼睑、脸颊或手指。避开字幕、闪光、烟雾和无关遮挡。有意推拉或平移时，若有到位原图和逐帧等比缩放、平移参数，用[落稳后的局部比对](#落稳后的局部比对)查支点。其他情况另渲固定机位短样。
 
 下面是[第 58-A 节点头](../../../../docs/productions/chapter070/section58-A/retrospective.md#点头时的背景)的 1920 × 1080 单镜示例。存为 `regions.json`，在仓库根目录运行。输入换成整片时，给镜内起点加上该镜全片起始帧。
 
@@ -464,7 +496,21 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-locked-shot.ts 片段.
 - 每帧与起始帧逐像素比较，按区域求平均绝对灰度差（0–255）。`peakMae` 是区间峰值，`peakFrame` 是首次达到峰值的比较帧。静止区峰值不超过 `maxMae`，动作区峰值不低于 `minMae`。阈值按同机位静止段的编码波动与目标动作幅度选，示例数字仅适用于该样本。
 - 查短暂变糊时，在近、远两处纹理框加 `minEdgeRatio`（0 < 值 ≤ 1）。`edges.ratio` 是各帧横纵相邻像素平均绝对灰度差的最小值除以最大值。低于阈值或全段无纹理时不通过。对照 `edges.weakestFrame` 和 `edges.strongestFrame` 排除遮挡。整段都糊时仍须与母图比细节。
 - [第 67 节第 12 镜](../../../../docs/productions/chapter070/section67/retrospective.md#静止背景)对单镜取 `startFrame: 0`、`frameCount: 202`。拱门选区 `{"rect":[608,192,128,166],"maxMae":1.5,"minEdgeRatio":0.85}` 的比值从 V2 的 0.565 变为 V3 的 0.992。选框需避开经过拱门下方的爪子。
-- 按峰值帧回看连续局部，排除光影变化。动作区变化过小，查是否误用了定格帧。背景异常查[点头与遮罩](production-lessons.md#同机位的人物反应)，动作自然度仍要原速判断。
+- 回看峰值帧前后，排除光影和遮挡。邻人和背景一起偏，查机位。只有邻人跟动，重分人物层。纹理突然变糊，查[补景切换](production-lessons.md#同机位的人物反应)。动作区变化过小，先核选框，再查是否误用定格帧。修后用同一组有效选框复测，原速看动作是否自然。
+
+## 双语字幕与时间线
+
+自动核对的条件见[冻结对齐](state-tool.md#执行与证据)。要查逐条差异和留白，或输出改名、有多版时，在仓库根目录指定实际采用的两份文件。
+
+```bash
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cue-timing.ts timeline.json cues.tsv
+```
+
+- `timeline.json` 含 `fps`、`frames` 和有序的 `shots`。每个配音段记 `id`、全片起帧 `frame`、帧数 `count` 和 `cues`。字幕的 `start`、`end` 用段内秒数，乘帧率四舍五入后加 `frame`。可跨画面切点，但不能越过所属配音段。双语正文用 `zh`、`en`。
+- `cues.tsv` 无表头，每行依次为段号、全片首显帧、退场帧、中文、英文，制表符分隔。首帧为 0，退场帧不显示该条。脚本逐行核顺序、帧号和原文，不核音轨。
+- 独立运行时，`inputs` 列两份输入哈希，`gaps` 列段内相邻字幕的空档。`afterCue` 从 1 起算，`gapFrames` 是下一条首显帧减本条退场帧，允许为零。实际停顿另听录音。[第 88 节](../../../../docs/productions/chapter070/section88/retrospective.md#成片-v3)第 24 镜笑点前空了 6 帧，第 31 镜转折前空了 7 帧。
+
+[动作检查](#动作首帧与长镜头)和[发布稿口播栏](delivery-and-publishing.md#打包)用全片秒数。各脚本的 `shots` 结构不同，按用途导出，保留原时间线。
 
 ## 无字停顿
 

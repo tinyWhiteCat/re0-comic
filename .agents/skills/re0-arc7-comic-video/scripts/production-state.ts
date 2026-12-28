@@ -164,11 +164,23 @@ const main = async () => {
     }
     return record.approvalReference;
   };
+  async function checkVoiceInputs() {
+    const plans = step.inputs.filter(file => path.basename(file) === 'voice-plan.json');
+    const policies = step.inputs.filter(file => path.basename(file) === 'intro-contract.json');
+    if (plans.length !== 1 || policies.length > 1) {
+      throw Error('voice.inputs 需要一份 voice-plan.json，可附一份本节 intro-contract.json');
+    }
+    const { readFishPlan } = await import('../../../../scripts/lib/fish-cast.js');
+    await readFishPlan(local(plans[0]), {
+      episode: state.episode, policyFile: policies[0] && local(policies[0]), requireAdopted: command === 'freeze',
+    });
+  }
   if (command === 'run') {
     if (rest[0] !== '--' || !rest[1]) throw Error('Expected -- COMMAND [ARGS...]');
     if (!step.command || JSON.stringify(step.command) !== JSON.stringify(rest.slice(1))) throw Error('Configure the exact command array in this stage before run');
     if (!(await inspect(stage)).length) { console.log(JSON.stringify({ stage, skipped: true, reason: 'frozen-files-unchanged' })); return; }
     if (stage === 'covers') await approvedTitleReference();
+    if (stage === 'voice') await checkVoiceInputs();
     const result = spawnSync(rest[1], rest.slice(2), { stdio: 'inherit', shell: false });
     if (result.error) throw result.error;
     if (result.status !== 0) throw Error(`Command failed: ${result.status ?? result.signal}`);
@@ -188,6 +200,18 @@ const main = async () => {
     throw Error('Cover review must reference the same title approval as the generation input');
   }
   if (stage === 'voice' && (evidence.parametersChecked !== true || evidence.pronunciationChecked !== true || typeof evidence.actualListening !== 'boolean')) throw Error('Voice parameters, pronunciation review and listening scope required');
+  if (stage === 'voice') await checkVoiceInputs();
+  if (stage === 'alignment') {
+    const named = (name: string) => step.outputs.filter(file => path.basename(file) === name);
+    const timelines = named('timeline.json'), tables = named('cues.tsv');
+    // Only the unambiguous native pair is inferred. Other exports can have different time bases.
+    if (timelines.length === 1 && tables.length === 1) {
+      const { checkCueTiming } = await import('./check-cue-timing.js');
+      const [timing, table] = await Promise.all([timelines[0], tables[0]].map(file => readFile(local(file), 'utf8')));
+      const report = checkCueTiming(JSON.parse(timing), table);
+      if (!report.passed) throw Error(`字幕与时间线核对失败（${report.issues.length} 处）。${report.issues[0]} 运行 check-cue-timing.ts 查看全部差异。`);
+    }
+  }
   const inputs: Record<string, string> = {}, outputs: Record<string, string> = {};
   for (const [files, into] of [[step.inputs, inputs], [step.outputs, outputs]] as const) for (const file of files) {
     const actual = await hash(file); if (evidence.files[file] !== actual) throw Error(`Evidence not bound to current file: ${file}`); into[file] = actual;

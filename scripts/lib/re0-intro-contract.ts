@@ -38,6 +38,23 @@ export const stableJson = (value: unknown): string => JSON.stringify(canonicalVa
 export const sha256 = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
 export const identitySha256 = (identity: IntroIdentity): string => sha256(stableJson(identity));
 
+// Mirror the flat request in src/server/narration/fish-audio.ts, including the provider lock.
+const fishEndpoint = 'https://openrouter.ai/api/v1/audio/speech';
+const fishModel = 'fish-audio/s3-pro:free';
+function validateFishRequest(context: unknown, model: string, voice: string, speechText: string) {
+  const request = object(context, 'Fish Audio request context');
+  if (request.endpoint !== fishEndpoint) throw new Error('Fish Audio requires the OpenRouter speech endpoint');
+  if (model !== fishModel) throw new Error(`Fish Audio requires model ${fishModel}`);
+  const body = object(request.body, 'Fish Audio request body');
+  if (body.model !== model || body.voice !== voice || body.input !== speechText) {
+    throw new Error('Fish Audio request model, voice or input differs from the current intro plan');
+  }
+  const expected = { model, input: speechText, voice, response_format: 'mp3', provider: { only: ['fish-audio'] } };
+  if (stableJson(body) !== stableJson(expected)) {
+    throw new Error('Fish Audio requires response_format mp3, provider.only [fish-audio] and no extra parameters');
+  }
+}
+
 export async function loadIntroContract(file: string | URL = new URL('../../.agents/skills/re0-arc7-comic-video/references/intro-contract.json', import.meta.url)): Promise<IntroContract> {
   const parsed = object(JSON.parse(await readFile(file, 'utf8')), 'Intro contract');
   for (const name of ['version', 'displayText', 'sourceRequirement']) string(parsed[name], `Contract ${name}`);
@@ -83,12 +100,16 @@ export function validateIntroPlan(planValue: unknown, policy: IntroContract, dir
     const context = object(requestContext, 'Actual synthesis request context');
     string(context.endpoint, 'Actual synthesis endpoint');
     const body = object(context.body, 'Actual synthesis body');
-    const audio = object(body.audio, 'Actual synthesis audio parameters');
-    if (body.model !== model || audio.voice !== voice) throw new Error('Actual synthesis request model or voice differs from the CURRENT plan');
-    string(audio.format, 'Actual synthesis audio format');
-    if (!Array.isArray(body.messages) || body.messages.length !== 1) throw new Error('Actual synthesis request must contain one exact assistant utterance');
-    const message = object(body.messages[0], 'Actual synthesis utterance');
-    if (message.role !== 'assistant' || message.content !== speechText) throw new Error('Actual synthesis request speech differs from the CURRENT plan');
+    if (model.startsWith('fish-audio/') || context.endpoint === fishEndpoint || body.model === fishModel) {
+      validateFishRequest(context, model, voice, speechText);
+    } else {
+      const audio = object(body.audio, 'Actual synthesis audio parameters');
+      if (body.model !== model || audio.voice !== voice) throw new Error('Actual synthesis request model or voice differs from the CURRENT plan');
+      string(audio.format, 'Actual synthesis audio format');
+      if (!Array.isArray(body.messages) || body.messages.length !== 1) throw new Error('Actual synthesis request must contain one exact assistant utterance');
+      const message = object(body.messages[0], 'Actual synthesis utterance');
+      if (message.role !== 'assistant' || message.content !== speechText) throw new Error('Actual synthesis request speech differs from the CURRENT plan');
+    }
   }
   const without = (value: ObjectValue, keys: string[]): ObjectValue => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
   const identity: IntroIdentity = {
@@ -114,6 +135,9 @@ export async function readIntroContentVerification(file: string) {
 }
 
 export function validateIntroCache(identity: IntroIdentity, recordValue: unknown, audioBytes: Uint8Array, verificationValue?: unknown, evidenceBytes?: Uint8Array): void {
+  if (identity.model.startsWith('fish-audio/')) {
+    validateFishRequest(identity.synthesisParameters.requestContext, identity.model, identity.voice, identity.speechText);
+  }
   const record = object(recordValue, 'Intro cache record');
   const metadata = object(record.introContract, 'Intro cache introContract metadata');
   // Selection flags describe history; they never authorize reuse by themselves.

@@ -1,6 +1,6 @@
 # Gemini · Leda（清透亲切）
 
-2026-12-11，用户认为对比试听最后播放的一段音色相对不错，要求加入备选。它在合辑约 13.5 秒处开始，试的是清透、亲切的普通话声线，演绎方向参考艾米莉亚。正式配音前，由用户选择本期声线。
+2026-12-11，用户认为对比试听最后播放的一段音色相对不错，要求加入备选。它在合辑约 13.5 秒处开始，试的是清透、亲切的普通话声线，演绎方向参考艾米莉亚。通用工作台保留这款音色。帝国篇制作技能统一用 [Fish 分角色配音](../../.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)。
 
 ## 合成参数
 
@@ -27,7 +27,7 @@
 
 ## 使用
 
-在工作台「声音与输出」选择「Gemini · Leda（清透亲切）」。正式制作时把本期实际口播稿传给命令行。
+可在通用工作台「声音与输出」选择「Gemini · Leda（清透亲切）」，也可在命令行指定试听稿。
 
 ```bash
 npm run voice:gemini -- --profile leda --text-file data/narration.txt --output data/narration-gemini-leda.wav

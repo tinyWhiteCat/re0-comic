@@ -9,7 +9,7 @@
 | 选阶段 | 见 [SKILL.md](../SKILL.md)。`--help` 列入口，`plan --stats` 只看篇幅和章节。 |
 | 续做 | `storyboard --after plan` 跳过同会话已读的策划说明。多阶段用逗号分隔。只看统计、岗位、专项或心得不算读过阶段。新会话或规则更新后重读。 |
 | 返修 | 当前阶段或岗位加 `--repair`。后续阶段用 `--after visuals+repair` 跳过已读的 `visuals --repair`。写成 `--after visuals,repair` 只跳过基础说明和[通用返修规则](execution.md#变更影响)。 |
-| 岗位 | `--role hands-props --risk hands` 读交接、本岗和手势说明。岗位不接 `--after`。`sound` 阶段管拟音与混音，`--role sound` 还管配音，已含读音和补录上限。裁接见下表。 |
+| 岗位 | `--role hands-props --risk hands` 读交接、本岗和手势说明。岗位不接 `--after`。`sound` 阶段管[配乐、音效生成](execution.md#声音时间线)与混音，`--role sound` 还管配音，已含读音和补录上限。裁接见下表。 |
 | 专项 | 阶段或岗位可加多个 `--risk`。`--after` 保留显式指定的专项。单独读一个或多个 `--risk` 或一个 `--lesson` 时，只能另加 `--stats`。 |
 | 单渠道 | `delivery --channel wormhole` 或 `delivery --channel gmail`。`--after delivery` 只跳过共用规格与取件说明。换渠道时重新指定，核相应操作和回执。 |
 
@@ -31,15 +31,17 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | --- | --- |
 | 高差、跨层视线、路线与指向 | `plan` 或 `storyboard` 加 `--risk scene`。场景岗读 `--role continuity --risk scene`。 |
 | 轮回、回忆、换位、造型、道具或场景接不上 | `plan` 或 `storyboard` 加 `--risk continuity`，按场次、事件或道具查此前采用图。 |
-| 口播、设定图或转场改动 | `storyboard --repair`。改口播或出图后用 [check-storyboard-sources.ts](source-fidelity.md#结构检查工具) 加 `--previous 上版.json`。只改词也要比版。 |
+| 口播、设定图或转场改动 | `storyboard --repair`。有上版时用 [check-storyboard-sources.ts](source-fidelity.md#结构检查工具) 加 `--previous 上版.json`，只改词也要比版。 |
 | 角色高光、多次发力、多人协作 | `--risk highlight`。分段或合稿用 `storyboard --risk parallel`，多镜动效返修用 `visuals --repair --risk parallel`。 |
 | 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 人物跨镜变样、补画或局部漏查 | `--risk cast` 用[出场表](production-lessons.md#按角色核出场图)核实际用图。`--risk continuity` 已含此项。 |
-| 怀疑漏用设定图或混入过期衣装 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)，有必用图时指定 `--require`，明确禁用的图加 `--forbid`。 |
+| 怀疑漏用设定图或混入过期衣装 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)，脚本至少指定一张 `--require`，可另加 `--forbid`。只有禁用图时直接核请求。 |
 | 抬手、耸肩、左右手画反、握剑、抓衣、换握、挥手、展臂、抛接、抬担架、递物、遮眼或断袖 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)。 |
 | 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 转眼、双层眼皮、点头或头发边缘粘连 | `--risk face` 查眼神与头颈。微动作加 `--risk frames` 查连续帧。 |
-| 固定机位的背景晃动、忽糊忽清或人物冻结 | `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
+| 固定机位的背景晃动、邻人跟动、忽糊忽清或人物冻结 | 分层试做时用 `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
+| 角色串声、漏配、同人换声 | `voice` 对照[分角计划](production-pipeline.md#fish-分角色配音)和实际请求，返修读 `voice --repair`。 |
+| 换声后字幕还用旧时点 | `alignment` 先核采用音，按[字幕时间线](production-pipeline.md#双语字幕与时间线)查差异。 |
 | 上一镜提前抬手、停顿没等完就动 | `--risk timing` 分查[跨镜起手与接触](production-pipeline.md#跨镜起手与接触)。 |
 | 斜分屏漏边 | `visuals --risk motion` 查[显影边界](production-pipeline.md#单镜运镜试渲)。 |
 | 片尾重复回切 | `visuals` [试剪两版](quality-checklist.md#对照时间线试渲)，`review` [连看定剪](quality-checklist.md#交片前连看)。 |
@@ -58,7 +60,7 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 首尾题字或字幕遮挡 | `visuals` 查[布局和原图](style-reference.md#运镜字幕与片头片尾)，`--risk titles` 核[实际图层](production-pipeline.md#片头片尾图层核对)。 |
 | 耳鸣拖到下一镜、沙沙声、重击单薄或音轨偏移 | `sound` 查[分轨与复用](quality-checklist.md#音效选材与混音)。随切镜收声用 `stopBeforeVisualId`。区分[单个起声](production-pipeline.md#动作首帧与长镜头)和[抽窗对时](production-pipeline.md#小范围修复与验证)。`--lesson sound` 查 [measure-audio-window.ts](production-lessons.md#环境声与关键动作的瞬态) 同窗比对和听审案例。 |
 | 独立海报、分镜高清插画或改姿势 | `--risk illustration`。已选原图换画幅、排普通题字用 `covers`。 |
-| 封面与发布稿 | `covers` 先定[素材范围](production-defaults.md#当前默认规格)。先发文字标题等用户确认，再生成素材。新做特殊题字用 `covers --risk cover`，修改已有题字用 `covers --repair --risk cover`。只要封面图时跳过文案和打包。整包用 `package` 核 ZIP 内四份定稿。 |
+| 封面与发布稿 | `covers` 先定[素材范围](production-defaults.md#当前默认规格)。标题未定才[提文字方案](quality-checklist.md#封面与简介)。新做特殊题字用 `covers --risk cover`，修改已有题字用 `covers --repair --risk cover`。只要封面图时跳过文案和打包。整包用 `package` 核 ZIP 内四份定稿。 |
 | 送审、补交、附件超限或报错 | 按[交付范围](delivery-and-publishing.md#交付范围与取件)选渠道。分镜送审用 `delivery --channel wormhole` 取待审稿。上传或下载异常时单独读 `--risk transfer`。 |
 
 单独查 `continuity`、`image-quality`、`effects` 时，`--risk` 与同名 `--lesson` 选一个即可。

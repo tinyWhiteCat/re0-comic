@@ -11,6 +11,54 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('88 raises costume, dialogue and held poses before drawing, including incremental handoffs', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /前次返修.*当期采用图.*实际请求/);
+  assert.match(plan.text, /鞠躬.*保持到哪句.*正反打/);
+  assert.match(plan.text, /continuityTracks.*expectedValue/);
+  assert.match(plan.text, /笑点.*原话.*输赢.*目标/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /出图前.*check-image-references/);
+  assert.match(boards.text, /草图.*末镜.*悬念/);
+  assert.match(boards.text, /transitionReview.*反打.*起身.*松手/);
+  assert.match((await buildRole('boards')).text, /鞠躬.*保持到哪句/);
+});
+
+test('88 rehearses recording, timing and occlusion before reuse and checks delivery constraints early', async () => {
+  for (const step of [await buildContext('voice'), await buildRole('sound')])
+    assert.match(step.text, /首批实听.*接话.*吞字.*多读.*音色漂移.*长录/);
+  for (const step of [await buildContext('alignment', { after: ['voice'] }), await buildRole('timing')]) {
+    assert.match(step.text, /check-cue-timing\.ts/);
+    assert.match(step.text, /起身.*松手.*答话/);
+  }
+  const trial = await buildContext('visuals', { after: ['alignment'] });
+  assert.match(trial.text, /批量套用前.*隐藏活动层.*收手后.*断线/);
+  assert.match(trial.text, /静止邻人、背景和动作区/);
+  assert.match(trial.text, /眨眼.*眼睑序列帧/);
+  const details = await buildContext('visuals', { risks: ['action', 'locked'] });
+  assert.match(details.text, /手掠过脸.*指缝/);
+  assert.match(details.text, /只有邻人跟动.*重分人物层/);
+  assert.match((await buildContext('covers')).text, /草图.*256 px.*最低笔锋/);
+  assert.match((await buildContext('package', { after: ['covers'] })).text, /导出前.*估算.*邮件编码开销.*高清原包/);
+});
+
+test('voice preflight precedes recording and distinguishes reuse', async () => {
+  const voice = section((await buildContext('voice', { after: ['storyboard'] })).text, '配音');
+  assert.match(voice, /check-re0-intro\.ts[\s\S]*首批实听/);
+  assert.match(voice, /复用.*听原录音/);
+});
+
+test('incremental stages distinguish subtitle timing, rendered holds and published speech times', async () => {
+  const alignment = await buildContext('alignment', { after: ['voice'] });
+  assert.match(alignment.text, /alignment\.outputs.*各有且仅有一份.*timeline\.json.*cues\.tsv.*自动核对/);
+  assert.doesNotMatch(alignment.text, /--clean-holds/);
+  const render = await buildContext('render', { after: ['alignment'] });
+  assert.match(render.text, /恒定整数帧率.*百分秒.*--clean-holds/);
+  const pack = await buildContext('package', { after: ['covers'] });
+  assert.match(pack.text, /check-speech-timing\.ts speech-timing\.json shots\.json/);
+  assert.match(pack.text, /段内秒数.*at = frame \/ fps \+ start/);
+});
+
 test('continuity checks follow the current outfit, distant props and visible support points across handoffs', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /设定集版本和前节采用图.*同期服装优先于通用立绘/);
@@ -309,7 +357,7 @@ test('render checks the subtitle inputs actually used and delegates the same rev
 
 test('voice plan, cache proof and retake endpoints have distinct verification scopes', async () => {
   const voice = await buildContext('voice');
-  assert.match(voice.text, /复用 MiMo 缓存.*实际请求.*独立内容证据/);
+  assert.match(voice.text, /复用 Fish 缓存.*实际请求.*独立内容证据/);
   assert.match(voice.text, /429.*credit_balance_exhausted.*停止重试.*短期限流/);
   const { text } = await buildContext('package', { risks: ['retakes'] });
   const audit = section(text, '补录后的口播时码');
@@ -505,15 +553,15 @@ test('voice repair checks the retry budget before recording and distinguishes pl
   assert.match(voice.text, /无安全接点.*核余量.*补录/);
   assert.match(voice.text, /实质读音疑点.*unresolvedIssues.*暂不冻结/);
   for (const context of [voice, await buildRole('sound')]) {
-    assert.match(context.text, /冰糖加 `--check-body`.*缓存.*身份.*音频.*内容证据/);
+    assert.match(context.text, /check-re0-intro\.ts.*缓存.*身份.*音频.*独立内容证据/);
   }
 });
 
 test('the storyboard and its delivery do not prompt for narration before video production', async () => {
   for (const stage of ['plan', 'storyboard']) {
     const { text } = await buildContext(stage);
-    assert.match(text, /从策划到送审、待审都不问音色/);
-    assert.match(text, /完整分镜获批.*进入视频制作后才问本期音色.*已指定就沿用.*选定后再正式录音/);
+    assert.match(text, /说话人.*换人拆组.*Fish.*不问音色/);
+    assert.match(text, /完整分镜获批.*进入视频制作后才正式录音.*冻结人声后对齐/);
     assert.doesNotMatch(text, /fish温柔女声|Gemini Leda|MiMo 冰糖/);
   }
   const delivery = await buildContext('delivery', { channel: 'wormhole', after: ['storyboard'] });
@@ -524,14 +572,18 @@ test('the storyboard and its delivery do not prompt for narration before video p
   }
 });
 
-test('voice context requires an episode-specific choice without unrelated graphics or material mail', async () => {
+test('Fish casting is automatic across episodes, including separate roles and resuming from boards', async () => {
   const r = await buildContext('voice');
   for (const view of [r, await buildContext('voice', { after: ['storyboard'] }), await buildRole('sound')]) {
-    assert.match(view.text, /完整分镜获批.*进入视频制作后.*主 Agent 再问本期音色.*已指定就沿用.*未选定不正式配音/);
+    assert.match(view.text, /完整分镜获批.*进入视频制作后.*Fish Audio.*自动分角.*不问用户选声/);
+    assert.match(view.text, /fish温柔女声.*对白.*心声.*补录.*arc7-fish-cast\.json.*独用.*跨镜跨节/);
+    assert.match(view.text, /换人拆组.*新角色.*实听/);
+    assert.doesNotMatch(view.text, /Gemini|MiMo|冰糖|--check-body|再问本期音色|未选定不正式配音/);
   }
-  assert.match(r.text, /fish温柔女声/);
-  assert.match(r.text, /Gemini Leda（清透亲切）/);
-  assert.match(r.text, /MiMo 冰糖/);
+  assert.match(r.text, /正式录音前.*voice-plan\.json.*speaker.*voice.*同一人/);
+  assert.match(r.text, /首批实听.*每个说话人.*遮图辨人/);
+  assert.match((await buildRole('dialogue')).text, /逐句标.*speaker.*角色原话/);
+  assert.match((await buildContext('voice', { repair: true })).text, /补录沿用该说话人的 Fish 音色/);
   assert.match(r.text, /最多两次额外/);
   assert.doesNotMatch(r.text, /原著对应与校对|素材邮件|封面与标题：|v5全28镜|^## 家具/m);
   assert.equal(r.sections.some(s => s.topic === '封面与标题：人物冲突与悬念'), false);
@@ -627,6 +679,36 @@ test('audition instructions are available before asking for voice or sound feedb
     if (stage !== 'delivery') assert.doesNotMatch(r.text, /^## 仅素材邮件/m, stage);
   }
 });
+test('Sound covers scoring and effects across planning, handoff and repair separately from Fish voices', async () => {
+  const plan = await buildContext('plan');
+  const role = await buildRole('sound');
+  for (const { text } of [plan, role]) {
+    assert.match(text, /配乐和音效.*内置 Sound.*audiogen:generate-audio.*分轨生成.*人声用 Fish/);
+  }
+  assert.match(plan.text, /角色高光.*配乐转折.*动作声/);
+  assert.match(role.text, /剧情转折.*接触帧.*反差/);
+  assert.doesNotMatch((await buildContext('voice')).text, /audiogen:generate-audio/);
+
+  for (const options of [{}, { after: ['plan', 'voice', 'alignment'] }, { repair: true }]) {
+    const timeline = section((await buildContext('sound', options)).text, '声音时间线');
+    assert.match(timeline, /audiogen:generate-audio.*generate_audio.*原创.*拟音.*环境声/);
+    assert.match(timeline, /力度.*材质.*距离.*起势.*接触.*余响/);
+    assert.match(timeline, /批量生成前.*高光.*人声.*原速.*冲击不足/);
+  }
+});
+
+test('highlights stay in the final listening pass even after the mixing guide is skipped', async () => {
+  const handoff = await buildContext('review', { after: ['sound', 'render'] });
+  assert.match(handoff.text, /高光镜号.*漏听/);
+  assert.match((await buildRole('cut-review')).text, /高光.*配乐转折.*动作落点.*冲击力/);
+  for (const stage of ['render', 'review']) {
+    const all = await buildContext(stage);
+    assert.match(section(all.text, '分轨与成片听审'), /高光.*反差.*冲击力.*对白清楚/);
+    const next = await buildContext(stage, { after: ['sound'] });
+    assert.match(next.text, /最终 AAC.*覆盖全部高光段/);
+  }
+});
+
 test('sound and final review include listening checks without pulling them into visual work', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /每集正式成片默认包含按剧情编排的配乐/);
@@ -893,7 +975,7 @@ test('handoffs keep the same bounds when only the role or remaining stage is rea
     assert.match(view.text, /起势前一帧.*收稳后一帧.*片头片尾.*可用帧/);
   }
   for (const view of [await buildContext('voice'), await buildRole('sound')]) {
-    assert.match(view.text, /OpenRouter.*明确渠道授权.*不能由选声推定/);
+    assert.match(view.text, /OpenRouter.*明确渠道授权.*不能由指定 Fish 推定/);
   }
   for (const after of [[], ['package']]) {
     const mail = await buildContext('delivery', { channel: 'gmail', after });
@@ -1271,7 +1353,7 @@ test('each role loads its own guidance, applicable defaults, and the shared hand
     assertDistinctInstructions(await buildRole(role, { repair: true, risks: Object.keys(risks) }));
   }
   const soundRole = await buildRole('sound');
-  assert.match(soundRole.text, /voice: 冰糖/);
+  assert.match(soundRole.text, /voice:fish.*--plan.*--check.*speaker.*voice/);
   assert.match(soundRole.text, /18 LUFS/);
 
   const boardsWithRisk = await buildRole('boards', { risks: ['bandage'], repair: true });
@@ -1375,7 +1457,7 @@ test('incremental --after deduplicates sections already loaded in prior stages a
   const repairVoice = await buildContext('voice', { repair: true });
   assert.equal(repairVoice.sections.some(s => s.topic === '有限语音返修'), true);
   const incrementalSound = await buildContext('sound', { after: ['voice'] });
-  assert.ok(incrementalSound.skipped.includes('style-reference.md · 表格行「已确认音色」'));
+  assert.ok(incrementalSound.skipped.includes('style-reference.md · 表格行「角色声线」'));
   const rereadReview = await buildContext('review', { after: ['review', 'review'], repair: true });
   assert.equal(rereadReview.skipped.filter(item => item === 'execution.md#证据复用与交接').length, 1);
   assert.match(rereadReview.text, /前序阶段（review）/);
@@ -1757,7 +1839,7 @@ test('58-B keeps terminology, noise and voice licensing checks available at thei
 
 test('previews, final recording and retransmission stay within their respective approval scopes', async () => {
   const voice = await buildContext('voice', { after: ['storyboard'] });
-  assert.match(voice.text, /正式录音前.*获批完整稿.*选声记录.*短样交付.*试听/);
+  assert.match(voice.text, /正式录音前.*获批完整稿.*说话人.*用户要求试听时才.*短样交付/);
   assert.match(voice.text, /冻结前.*原音和制作副本.*哈希/);
   const delivery = await buildContext('delivery', { after: ['package'], channel: 'gmail' });
   assert.match(delivery.text, /新包超限.*无损优化或重导.*指定原件重传.*保留原包.*另存新版.*重新验包.*哈希/);
@@ -1987,7 +2069,7 @@ test('combined guidance distinguishes camera models, measured results and timing
   assert.match(text, /同时间线的恒定帧率视频.*低变化段/);
   assert.match(text, /同图内变化.*firstFrame.*basis.*逐渐显形要看完整过程.*可用 .*progress/);
   assert.match((await buildContext('alignment')).text, /共用一张.*动作表.*导出.*只取支持的字段/);
-  assert.match((await buildContext('voice')).text, /check-re0-intro\.ts.*--plan.*--check-body/);
+  assert.match((await buildContext('voice')).text, /check-re0-intro\.ts.*--plan voice-plan\.json.*--direction/);
   assert.match((await buildRole('motion')).text, /逐渐显形.*#连续动作与人物轮廓/);
 });
 

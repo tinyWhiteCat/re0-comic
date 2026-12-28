@@ -37,6 +37,35 @@ test('compatible source/shot fields validate without claiming semantic correctne
   assert.deepEqual(result.dialogueReview, []);
 });
 
+test('a fixed costume must match its source even if all shots agree on the wrong outfit', async () => {
+  const { board, check } = await fixture();
+  const track = { key: '衣装', from: '01', to: '02', expectedValue: '浅米色旅行服', compareVisible: true };
+  Object.assign(board, { visualDesign: { continuityTracks: [track] } });
+  for (const shot of board.shots) Object.assign(shot, { sourceState: { 衣装: '蓝金短衣' } });
+  const result = await check();
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.issues.map(i => i.scope), ['shot:01:sourceState.衣装', 'shot:02:sourceState.衣装']);
+  assert.match(result.issues[0].message, /浅米色旅行服.*蓝金短衣/);
+  for (const shot of board.shots) Object.assign(shot, { sourceState: { 衣装: track.expectedValue } });
+  const corrected = await check();
+  assert.equal(corrected.valid, true);
+  assert.equal(corrected.continuityReview?.length, 1);
+  track.expectedValue = '  ';
+  assert.equal((await check()).issues[0].scope, 'visualDesign.continuityTracks');
+});
+
+test('a hidden reverse angle cannot break a held pose before the reply, even with a reason', async () => {
+  const { board, check } = await fixture();
+  const track = { key: '姿态', from: '01', to: '01B', expectedValue: '鞠躬' };
+  Object.assign(board, { visualDesign: { continuityTracks: [track] } });
+  const pose = { value: '站直', hiddenBy: '反打听者', reason: '开始回答' };
+  Object.assign(board.shots[0], { sourceState: { 姿态: '鞠躬' }, additionalFrames: [{ id: '01B', sourceState: { 姿态: pose } }] });
+  Object.assign(board.shots[1], { sourceState: { 姿态: '站直' } });
+  assert.deepEqual((await check()).issues.map(i => i.scope), ['shot:01B:sourceState.姿态']);
+  pose.value = '鞠躬';
+  assert.equal((await check()).valid, true);
+});
+
 test('first pass pairs a possible reply with the planned picture and cut without failing review', async () => {
   const { board, check } = await fixture();
   const [ask, end] = board.shots;

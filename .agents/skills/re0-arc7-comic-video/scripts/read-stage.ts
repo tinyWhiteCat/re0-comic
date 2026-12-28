@@ -49,7 +49,7 @@ export const routes: Record<string, Route> = {
       ['quality-checklist.md', ['配音']],
       ['delivery-and-publishing.md', ['短样交付']],
     ],
-    style: { rows: ['已确认音色', '已确认RE0连读'], sections: [] },
+    style: { rows: ['角色声线', '已确认RE0连读'], sections: [] },
   },
   alignment: {
     defaults: ['字幕', '读音', '动作间隔'],
@@ -70,7 +70,7 @@ export const routes: Record<string, Route> = {
       ['quality-checklist.md', ['音效选材与混音', '分轨与成片听审']],
       ['delivery-and-publishing.md', ['短样交付']],
     ],
-    style: { rows: ['已确认音色'], sections: ['场景配乐'] },
+    style: { rows: ['角色声线'], sections: ['场景配乐'] },
   },
   render: {
     defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'],
