@@ -12,17 +12,20 @@
       "艾米莉亚",
       "爱蜜莉雅"
     ],
-    "voice": "8a87dbe43b2240d3b90a4b6c1557fb84",
-    "title": "小沫2",
-    "direction": "清澈真诚。安慰时放轻，做决定时收稳句尾。",
-    "status": "candidate"
+    "voice": "0781bfe5e1984e8385dcddf123d7c933",
+    "title": "林晓夜",
+    "direction": "清亮、坦率，带一点天然的好奇。救人时喊得急，想到办法时带笑意，出招干脆，认错时轻下来。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "8a87dbe43b2240d3b90a4b6c1557fb84"
+    ]
   },
   {
     "speaker": "佩特拉",
     "voice": "c45cfee333d140189cdc36e36d241c5e",
     "title": "桃桃｜软萌俏皮少女音",
     "direction": "明亮轻快，问话干脆，紧张时仍咬清字。",
-    "status": "candidate"
+    "status": "adopted"
   },
   {
     "speaker": "米迪娅姆",
@@ -42,14 +45,14 @@
     "voice": "429c3e7467444254b8fd2b713a66b65a",
     "title": "沉稳温暖男声-小明",
     "direction": "低沉克制，指令简短，质问时压住情绪。",
-    "status": "candidate"
+    "status": "adopted"
   },
   {
     "speaker": "奥托",
     "voice": "ef862f611a3a4d51919b0881dc7520c1",
     "title": "知性思辨 · 科普解说播客 | Thoughtful Explainer & Podcast",
     "direction": "思路清楚，讲条件时重音分明，着急时接得快。",
-    "status": "candidate"
+    "status": "adopted"
   },
   {
     "speaker": "加菲尔",
@@ -133,6 +136,54 @@
     "voice": "bcc4e6d8aa44413ebfb32d675aa3f7bb",
     "title": "温润知性女声·深度叙事与解说",
     "direction": "温和稳重，礼貌，语气有分寸。",
-    "status": "candidate"
+    "status": "adopted"
+  },
+  {
+    "speaker": "刃金人",
+    "voice": "c349cdc0334c4977bde81571106fc367",
+    "title": "BuriedAlien",
+    "direction": "年轻的战士，冷得牙关打颤，第一次见雪，惊疑地问出口。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "碧翠丝",
+    "voice": "f0c38c9edef74ff380b1e87fabe5944f",
+    "title": "星弥",
+    "direction": "嘴硬又牵挂昴，咬着字说到贝蒂，后一句温柔一点。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "尤尔娜",
+    "voice": "2ea283ac8da54f41ba8e1a0c3e49bf93",
+    "title": "Joanne Mandarin",
+    "direction": "声线低柔、性感，尾音微带气声。迎战时含笑从容，唤女儿时有歉意，打趣她时透出宠爱。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "dd26ed675add401b94ffd77dd69133e3"
+    ]
+  },
+  {
+    "speaker": "亚拉基亚",
+    "voice": "a6919549875543e5ad584e9860a63623",
+    "title": "十六ying",
+    "direction": "年轻的女武者，说话短促，先犹豫，后面越喊越急。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "普莉希拉",
+    "voice": "2d5239fcbd1442bf8d972dccab34ec0b",
+    "title": "青御女声",
+    "direction": "骄傲自信，质问时咬住重音，讥讽时带一点笑。报上全名时字字分明，命令短而有力。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "6ac7a63da9f94b40a82656552aebfaf3"
+    ]
+  },
+  {
+    "speaker": "托德",
+    "voice": "ed5b73dc4855480bbc023fe7c2d983ca",
+    "title": "叮咚呛先生",
+    "direction": "年轻军士，开始漫不经心，想通后声音压低，最后下定决心。",
+    "status": "adopted"
   }
 ]
