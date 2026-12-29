@@ -2,7 +2,7 @@
 
 2026-12-11，用户将同稿对比中先播放的 A 命名为「fish温柔女声」，并保存为项目音色。当时的试听参考了雷姆轻柔、沉静的语气。 [Fish Audio 音色页](https://fish.audio/zh-CN/m/26c259f0f07247c98899ae4cfa1774be/)
 
-帝国篇沿用第 88 节的这款音色录片头和旁白。雷姆等角色的对白与心声另用[角色音色表](arc7-fish-cast.json)中的专属音色。[Fish 分角色配音](../../.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
+帝国篇沿用第 88 节的这款音色录片头和旁白。雷姆等角色的对白与心声另用[角色音色表](arc7-fish-cast.json)中各自登记的音色。不同角色可以共用音色，逐人实听核对性别和年龄感。[Fish 分角色配音](../../.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
 
 ## 合成参数
 

@@ -76,7 +76,7 @@
 
 ## 配音与混音
 
-- **人声** 按获批稿运行 `npm run --silent voice:fish -- --plan 台词.json --check`，核 `speaker`、`voice` 和片头。合成或复用前跑 `check-re0-intro.ts`，缓存核身份、音频和独立内容证据。首批实听片头、每人首句与接话，遮图辨人，查吞字、多读、音色漂移再长录。复用听原音。笑声接原句，专名接后词，核字幕。有字尾按配音段跑 `check-phrase-gaps.ts`。按意群交采用音，标专名。必听未听项记入 `unresolvedIssues`。补录记组号、理由。补录或裁接读 `--lesson pronunciation`。等长也通知对齐岗更新字级时码。
+- **人声** 按获批稿运行 `npm run --silent voice:fish -- --plan 台词.json --check`，核 `speaker`、`voice` 和片头。合成或复用前跑 `check-re0-intro.ts`，缓存核身份、音频和独立内容证据。首批实听片头、每人首句与接话，遮图辨人，逐人核对性别和年龄感。共用音色也要分人听，查吞字、多读、音色漂移再长录。复用听原音。笑声接原句，专名接后词，核字幕。有字尾按配音段跑 `check-phrase-gaps.ts`。按意群交采用音，标专名。必听未听项记入 `unresolvedIssues`。补录记组号、理由。补录或裁接读 `--lesson pronunciation`。等长也通知对齐岗更新字级时码。
 - **配乐与音效** 随剧情转折换配器。拟音按力度和材质选声，对准接触帧。高光要有反差。
 - **拟音** 听全段排除谈话和多余动作。用 `check-action-timing.ts --list-reuse` 查复用，分层加 `--layers`，别名加 `--aliases`，有环境声加 `--ambience`。`--sound-plan` 核起声，`unboundFoley` 查漏绑。切镜收声用 `stopBeforeVisualId` 指下镜，`last`（全片秒）早于切点。辨主撞击、共鸣与破裂。核步数、步态、地面材质、撞击低频及呼吸、撞击尾音。分听轻响和重响，叠旁白复听。按事件编号报听审范围。返修附新旧短样、时差与听感。
 - **混音** 同窗对听并交分轨和混音。`ambience.overall.longestRun` 非空时开关环境轨对比。停乐换气处试关合成呼吸和袖风。环境沙声比频谱，用 `--lesson sound` 查电平。短音节被盖只调重叠背景声。报时窗，听最终 AAC 的高光、换气、轻动作、易错词和接缝。分列实听、转写、测量与待听项。

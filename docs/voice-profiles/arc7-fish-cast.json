@@ -186,5 +186,71 @@
     "title": "叮咚呛先生",
     "direction": "年轻军士，开始漫不经心，想通后声音压低，最后下定决心。",
     "status": "adopted"
+  },
+  {
+    "speaker": "荷莉",
+    "voice": "048222d36be842f199ec8ac71993dce4",
+    "title": "金",
+    "direction": "年轻女猎手，嗓音清亮、说话爽快，打趣时带笑，着急时用实声喊。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "f0c38c9edef74ff380b1e87fabe5944f"
+    ]
+  },
+  {
+    "speaker": "米泽尔妲",
+    "voice": "160ebd05eb704f5cb8a0878289faa8c4",
+    "title": "平静叙述女性",
+    "direction": "嗓音成熟有力，带头冲锋时放开嗓门，夸奖同伴时带笑。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "贾马尔",
+    "voice": "3554e6fa8d3d466c8414c616ea743d1e",
+    "title": "锐哥-聊球",
+    "direction": "中气足，发火时语速快，咬字有棱角。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "亨克尔",
+    "voice": "3ad10f8fdb7b4aca9e75c2eac112e330",
+    "title": "许子骋（专业2）",
+    "direction": "中年男声，疲惫低沉。内心自责时克制，挥剑发怒时短促有力。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "第三顶点叛军甲",
+    "voice": "8ccfe83d023e4778bbe5f7f4083bd460",
+    "title": "陶麒丰（播音版）",
+    "direction": "第 93 节追在亨克尔身后的青年，短促高喊。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "莫古洛",
+    "voice": "a6a518d79f614049ae147453087da986",
+    "title": "老王",
+    "direction": "深沉低缓，断句分明，毫无感情地宣告裁决。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "库娜",
+    "voice": "2d5239fcbd1442bf8d972dccab34ec0b",
+    "title": "青御女声",
+    "direction": "年轻女声，干练利落，提醒同伴时说得短促，心声收低。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "塔莉塔",
+    "voice": "0781bfe5e1984e8385dcddf123d7c933",
+    "title": "林晓夜",
+    "direction": "年轻女声，沉稳清亮，发号施令时果断有力，被同伴打趣时略有迟疑。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "第三顶点叛军乙",
+    "voice": "ed5b73dc4855480bbc023fe7c2d983ca",
+    "title": "叮咚呛先生",
+    "direction": "第 93 节用成年男声，催促众人继续冲锋时开口急切。",
+    "status": "adopted"
   }
 ]

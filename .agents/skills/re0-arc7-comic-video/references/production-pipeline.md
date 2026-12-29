@@ -56,9 +56,9 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 
 先按说话人拆稿。旁白读解说、引语前的提示和转述。直接对白、心声、画外喊话和角色笑声交给本人。镜头拍着听者时仍按实际发声者分配。同镜两人接话就写两组，交叠的喊声各录一轨，按实音排间隔。镜号、角色名和表演说明不读进正文。
 
-**维护音色表**　先查[跨节音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)，按人物身份归并译名和化名，冒名者另列。无名角色用跨镜稳定的称呼。首见角色由制作方从 [Fish 普通话音色库](https://api.fish.audio/model?language=zh&licensed=true&page_size=100)匹配未占用的音色，写入 `speaker`、可选的 `aliases`、`voice`、`title`、`direction` 和 `status`。用户否决的音色 ID 记入该角色的 `rejectedVoices`，换声和补录时都要避开。按 `https://fish.audio/zh-CN/m/{voice}/` 回查来源。音色库的许可标签不能代替实际用途核验。
+**维护音色表**　先查[跨节音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)，按人物身份归并译名和化名，冒名者另列。无名角色用跨镜稳定的称呼。首见角色由制作方从 [Fish 普通话音色库](https://api.fish.audio/model?language=zh&licensed=true&page_size=100)匹配音色，写入 `speaker`、可选的 `aliases`、`voice`、`title`、`direction` 和 `status`。不同角色可共用同一个 `voice`，各自保留独立的表演要求和采用记录。用户否决的音色 ID 只记入对应角色的 `rejectedVoices`，该角色换声和补录时都要避开。按 `https://fish.audio/zh-CN/m/{voice}/` 回查来源。音色库的许可标签不能代替实际用途核验。
 
-`candidate` 表示预选。用首句和相邻对话试录，遮图能辨人，性格、年龄感和当场情绪贴合，才由制作方改为 `adopted`，记录采用节号与听审依据。未通过就换一个未占用的 Fish 候选，重建受影响的计划。已采用音色跨节固定。旧版全篇同声的录音只可按身份复用，不能把旧旁白剪成角色台词。
+`candidate` 表示预选。先查原文和人设，核对角色的性别和出场时的年龄。没有明写的，分别记下已知线索和本次演绎选择。逐人试录首句和相邻对话，即使音色已用于别的角色也要实听。确认性别和年龄感符合角色，语气贴合性格和当场情绪后，才把该角色改为 `adopted`，记录采用节号与听审依据。未通过就另选 Fish 音色，重建受影响的计划。已采用音色跨节固定。旧版全篇同声的录音只可按身份复用，不能把旧旁白剪成角色台词。
 
 **生成本节计划**　在本节忽略目录保存台词，`episode` 与阶段状态一致。每组写独立的 `id`、`speaker`、字幕原文 `displayText` 和实际口播 `text`，正文用 `shotIds` 关联分镜。下面是结构示例。
 
@@ -86,7 +86,7 @@ npm run --silent voice:fish -- --plan "$d/lines.json" --check > "$d/voice-plan.j
 npm run voice:fish -- --plan "$d/voice-plan.json" --group 01a --output "$d/01a.mp3"
 ```
 
-`--check` 和逐组录音都检查片头、重复组号、缺失说话人、音色冲突和已填 ID。录音和[阶段工具](state-tool.md#执行与证据)还要求计划包含模型及每组音色。逐句对照获批稿核漏句、归属和表演，不能仅凭结构检查认定通过。
+`--check` 和逐组录音都检查片头、重复组号、缺失说话人、角色已排除的音色和已填 ID 是否与登记一致。录音和[阶段工具](state-tool.md#执行与证据)还要求计划包含模型及每组音色。逐句对照获批稿核漏句、归属和表演，不能仅凭结构检查认定通过。
 
 ## 音画实现要点
 

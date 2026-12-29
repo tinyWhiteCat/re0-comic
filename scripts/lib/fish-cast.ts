@@ -23,23 +23,20 @@ export async function loadFishCast() {
   return JSON.parse(await readFile(file, 'utf8')) as unknown;
 }
 
-// One physical speaker may have several spellings, but a voice must have exactly one owner.
 type PlanOptions = { episode?: string; policyFile?: string; draft?: boolean; requireAdopted?: boolean };
 
 export function resolveFishPlan(source: unknown, cast: unknown, options: PlanOptions = {}) {
+  // A shared voice can be approved for one speaker and rejected for another.
   const speakers = new Map<string, z.infer<typeof castSchema>[number]>();
-  const owners = new Map<string, string>();
   for (const row of castSchema.parse(cast)) {
     if (row.rejectedVoices?.includes(row.voice)) throw Error(`${row.speaker} 不能复用已排除的 Fish 音色`);
-    const owner = owners.get(row.voice);
-    if (owner) throw Error(`${owner} 与 ${row.speaker} 共用 Fish 音色`);
-    owners.set(row.voice, row.speaker);
     for (const key of [row.speaker, ...(row.aliases ?? [])]) {
       if (speakers.has(key)) throw Error(`重复的说话人或别名：${key}`);
       speakers.set(key, row);
     }
   }
-  if (owners.get(fishAudioVoiceA) !== '旁白') throw Error('片头与旁白须使用 fish温柔女声');
+  const narrator = speakers.get('旁白');
+  if (narrator?.speaker !== '旁白' || narrator.voice !== fishAudioVoiceA) throw Error('片头与旁白须使用 fish温柔女声');
   const plan = planSchema.parse(source);
   if (options.episode !== undefined && options.episode !== plan.episode) throw Error('配音计划与本节不符');
   if (plan.groups[0].id !== 'intro') throw Error('首组须为 intro');

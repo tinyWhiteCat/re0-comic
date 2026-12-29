@@ -159,7 +159,7 @@ npm run test:e2e
 
 送审稿包含编号彩图、逐镜台词、镜内动作或运镜说明、转场与预计时长。同版同范围沿用已有确认，图文有实质改动时重审受影响部分。完整分镜获批并进入视频制作后才正式录音，无需用户选声。
 
-所有人声及补录一律用 Fish Audio。片头和旁白沿用第 88 节的[fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)。每名角色的对白和心声共用该角色独有的 voice ID，跨镜、跨节不变。新角色由 Agent 匹配音色，实听后登记采用。配乐、拟音和环境声用内置 Sound 分轨生成。[Fish 分角色配音](.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
+所有人声及补录一律用 Fish Audio。片头和旁白沿用第 88 节的[fish温柔女声](docs/voice-profiles/fish-audio-gentle-female-a.md)。同一角色的对白和心声沿用同一音色，跨镜、跨节保持一致。不同角色可以共用音色。新角色由 Agent 逐人试录，实听确认性别和年龄感符合角色设定后再登记采用。配乐、拟音和环境声用内置 Sound 分轨生成。[Fish 分角色配音](.agents/skills/re0-arc7-comic-video/references/production-pipeline.md#fish-分角色配音)
 
 片头按[读法规则](.agents/skills/re0-arc7-comic-video/references/intro-contract.json)连读 R、E 两个字母名和中文「零」。合成或复用前用 `scripts/check-re0-intro.ts` 核计划、读音映射和缓存标识。实听源音频和成片开场，只有请求和音频都相同时才可沿用原核验记录。
 

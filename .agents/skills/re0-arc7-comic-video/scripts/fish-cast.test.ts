@@ -13,23 +13,37 @@ const intro = { id: 'intro', speaker: '旁白', displayText: 'RE 0，帝国篇�
 const line = (id: string, speaker: string) => ({ id, speaker, displayText: '等等！', text: '等等！', shotIds: ['01'] });
 const draft = { episode: '01', groups: [intro, line('01a', '米迪亚姆'), line('01b', '佩特拉'), line('01c', '米迪娅姆')] };
 
-test('Fish uses a separate voice per speaker and resolves spelling variants across episodes', async () => {
+test('Fish keeps each speaker consistent across spelling variants and episodes', async () => {
   const cast = await loadFishCast();
   const plan = resolveFishPlan(draft, cast);
   const [brand, first, other, repeated] = plan.groups;
   assert.equal(brand.voice, fishAudioVoiceA);
   assert.equal(first.speaker, '米迪娅姆');
   assert.deepEqual([first.speaker, first.voice], [repeated.speaker, repeated.voice]);
-  assert.equal(new Set([brand.voice, first.voice, other.voice]).size, 3);
+  assert.equal(other.speaker, '佩特拉');
   assert.equal(plan.model, fishAudioModel);
   assert.deepEqual(resolveFishPlan(plan, cast), plan);
   const next = resolveFishPlan({ episode: '02', groups: [intro, line('02', '佩特拉')] }, cast);
   assert.equal(next.groups[1].voice, other.voice);
 });
 
+test('shared Fish voices keep separate speakers and require approval for each role', async () => {
+  const cast = await loadFishCast() as { speaker: string; voice: string }[];
+  const shared = { episode: '93', groups: [intro, line('01', '库娜'), line('02', '普莉希拉')] };
+  const options = { requireAdopted: true };
+  const plan = resolveFishPlan(shared, cast, options);
+  const [, first, second] = plan.groups;
+  assert.deepEqual([first.speaker, second.speaker], ['库娜', '普莉希拉']);
+  assert.equal(first.voice, second.voice);
+  assert.deepEqual(resolveFishPlan(plan, cast, options), plan);
+  const trial = cast.map(row => row.speaker === '库娜' ? { ...row, status: 'candidate' } : row);
+  assert.throws(() => resolveFishPlan(plan, trial, options), /库娜.*实听定稿/);
+  assert.doesNotThrow(() => resolveFishPlan({ ...plan, groups: [intro, second] }, trial, options));
+});
+
 test('a rejected Fish voice stays excluded for that role across aliases and ID casing', async () => {
   const cast = await loadFishCast() as { speaker: string; aliases?: string[]; voice: string; rejectedVoices?: string[] }[];
-  for (const speaker of ['卡夫马', '加菲尔', '玛德琳']) {
+  for (const speaker of ['卡夫马', '加菲尔', '玛德琳', '荷莉']) {
     const row = cast.find(r => r.speaker === speaker);
     assert.ok(row);
     const rejected = row.rejectedVoices?.[0];
@@ -43,11 +57,12 @@ test('a rejected Fish voice stays excluded for that role across aliases and ID c
   }
 });
 
-test('rejects ambiguous ownership, unregistered speakers, stale assignments and non-Fish input', async () => {
+test('rejects ambiguous aliases, wrong narration, unregistered speakers, stale assignments and non-Fish input', async () => {
   const cast = await loadFishCast() as { speaker: string; voice: string; aliases?: string[] }[];
-  const extra = { ...cast[0], speaker: '另一个人', voice: fishAudioVoiceA.toUpperCase() };
-  assert.throws(() => resolveFishPlan(draft, [...cast, extra]), /共用/);
-  assert.throws(() => resolveFishPlan(draft, [...cast, { ...extra, voice: '0'.repeat(32), aliases: ['佩特拉'] }]), /重复的说话人/);
+  const extra = { ...cast[0], speaker: '另一个人', aliases: ['佩特拉'] };
+  assert.throws(() => resolveFishPlan(draft, [...cast, extra]), /重复的说话人/);
+  const wrongNarrator = cast.map(row => row.speaker === '旁白' ? { ...row, voice: '0'.repeat(32) } : row);
+  assert.throws(() => resolveFishPlan(draft, wrongNarrator), /旁白须使用/);
   const check = (change: object) => resolveFishPlan({ ...draft, ...change }, cast);
   assert.throws(() => check({ groups: [intro, line('1', '未配角')] }), /未登记/);
   assert.throws(() => check({ groups: [intro, intro] }), /重复的配音组/);

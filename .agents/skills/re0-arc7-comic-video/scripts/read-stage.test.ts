@@ -576,7 +576,8 @@ test('Fish casting is automatic across episodes, including separate roles and re
   const r = await buildContext('voice');
   for (const view of [r, await buildContext('voice', { after: ['storyboard'] }), await buildRole('sound')]) {
     assert.match(view.text, /完整分镜获批.*进入视频制作后.*Fish Audio.*自动分角.*不问用户选声/);
-    assert.match(view.text, /fish温柔女声.*对白.*心声.*补录.*arc7-fish-cast\.json.*独用.*跨镜跨节/);
+    assert.match(view.text, /fish温柔女声.*对白.*心声.*补录.*arc7-fish-cast\.json.*同一角色跨镜跨节.*不同角色可共用.*性别.*年龄感/);
+    assert.doesNotMatch(view.text, /独用一个 Fish 音色|未占用的 (?:Fish )?音色|未占用的 Fish 候选/);
     assert.match(view.text, /换人拆组.*新角色.*实听/);
     assert.doesNotMatch(view.text, /Gemini|MiMo|冰糖|--check-body|再问本期音色|未选定不正式配音/);
   }
