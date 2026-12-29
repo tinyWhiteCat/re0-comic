@@ -154,12 +154,13 @@
   },
   {
     "speaker": "尤尔娜",
-    "voice": "2ea283ac8da54f41ba8e1a0c3e49bf93",
-    "title": "Joanne Mandarin",
-    "direction": "声线低柔、性感，尾音微带气声。迎战时含笑从容，唤女儿时有歉意，打趣她时透出宠爱。",
+    "voice": "5b3054eaa78c4a6a8898ccb877805f57",
+    "title": "魅惑轻熟女声",
+    "direction": "声线低柔、性感，略带慵懒，气声要轻。迎战时从容含笑，向女儿道歉时放轻声音，打趣她时带着宠溺。惊讶时自然脱口而出，别刻意压低嗓音。",
     "status": "adopted",
     "rejectedVoices": [
-      "dd26ed675add401b94ffd77dd69133e3"
+      "dd26ed675add401b94ffd77dd69133e3",
+      "2ea283ac8da54f41ba8e1a0c3e49bf93"
     ]
   },
   {
