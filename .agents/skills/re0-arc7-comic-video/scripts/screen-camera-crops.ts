@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { storyboardFrames } from './check-storyboard-sources.js';
-import { parseCuts } from './locate-feedback.js';
+import { parseCuts, shotRangeSchema } from './locate-feedback.js';
 
 const id = z.string().trim().min(1);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -17,9 +17,7 @@ const span = z.object({ id, startFrame: frame, endFrame: count });
 const timeline = z.object({
   fps: z.number().positive(), frames: count,
   visualShots: z.array(span).nonempty().optional(),
-  shots: z.array(z.union([span, z.object({ id, frame, frames: count }).transform(s => ({
-    id: s.id, startFrame: s.frame, endFrame: s.frame + s.frames,
-  }))])).optional(),
+  shots: z.array(shotRangeSchema).optional(),
 });
 const manifest = z.object({
   timeline: hash, script: hash.optional(), fps: z.number().positive().optional(), frames: count.optional(),
@@ -86,6 +84,7 @@ function estimate(source: Size, width: number, height: number, maxZoom: number) 
   return {
     source, maxZoom, nativeScale,
     nativeCrop: [Math.round(width / nativeScale), Math.round(height / nativeScale)],
+    risks: cropRisks(height / nativeScale, nativeScale),
     target: [pixelsAtZoom(width, maxZoom), pixelsAtZoom(height, maxZoom)],
   };
 }
@@ -145,10 +144,9 @@ export async function screenStoryboardCrops(file: string, size: string, zoom?: n
     ];
     resolution.check(input.data.id, source, input.data.maxZoom === undefined && zoom === undefined);
     const crop = estimate(source, width, height, maxZoom);
-    const risks = cropRisks(height / crop.nativeScale, crop.nativeScale);
-    for (const risk of risks) counts[risk]++;
+    for (const risk of crop.risks) counts[risk]++;
     scenes.push({
-      id: input.data.id, png, ...crop, risks,
+      id: input.data.id, png, ...crop,
       zoomSource: input.data.maxZoom !== undefined ? 'maxZoom' : zoom === undefined ? 'fullFrame' : 'scenario',
     });
   }
@@ -299,6 +297,7 @@ ${command} --cuts 切镜.json 1920x1080 [--sources 原图.json] [--root 图源�
 单幅原图在增强和运镜前默认至少 ${minimumNativeSize.join('×')}。1920x1080 是视频输出尺寸。推近倍数影响画质估算，不提高原图下限。
 逐幅核原图 PNG 和哈希，填 maxZoom，固定全幅填 1，缺省用 --zoom。
 --sample 须指定 --zoom，填增强前的单幅或裁格，尺寸不足返回 2。试裁不能替代全稿检查。
+单幅与全稿都看 nativeCrop 和 risks。below720 表示裁区高度不足 720 像素，horizontal2x、horizontal3x 提示放大倍数。提示不改变原图尺寸验收结果。
 --storyboard 缺少倍数或未达默认像素标准时输出 resolution.failures 并以 2 退出。另定分镜尺寸按技能的「分镜原图验收」单独核对，仍须提供倍数。
 切镜表和视频版本目录模式只报告估算或实测结果。
 priorityReview 列出最紧取景下裁区高度不足 720 像素或放大至少 2 倍的镜号。shotCounts 统计各项命中幅数。

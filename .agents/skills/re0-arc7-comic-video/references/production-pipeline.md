@@ -573,11 +573,12 @@ npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --cuts-sha
 | --- | --- | --- |
 | `scenes` | 镜号 `id`、唯一画段名 `visualId`、`frame`、`endFrame`、原图路径 `art`、文件哈希 `sha256` | 按清单声明的原图哈希匹配，改名仍能找到。实际文件另用[裁切检查](production-lessons.md#画面模糊与压缩块)核验。 |
 | `segments`、`list` 或 `shots[{id,f0,f1,frames}]` 中的 `frames` | `id,f,end` | 按画号 `art` 匹配，省略时用画段 `id`。嵌套画段取外层 `id` 作镜号。 |
-| `shots` 按镜头给起帧和帧数 | `id,frame,count` | 按 `art` 或唯一镜号 `id`。可带 `cues`，镜界按画面算。 |
-| `visualShots` 或按画面分段的 `shots` | `id,startFrame,endFrame` | 按 `art` 或画段 `id`。含配音字时的 `shots` 另配 `visualShots`。 |
+| `shots` 按镜头给起帧和帧数 | `id,frame,count` 或 `id,frame,frames` | 按 `art` 或唯一镜号 `id`。可带 `cues`，镜界按画面算。含配音字时只认带 `videoSource` 的 `frame/count`。同镜有多幅 `drawings` 时只定位到镜。`drawingCount` 是素材数，换图、叠画和复用按成片另核。 |
+| `visualShots` 或按画面分段的 `shots` | `id,startFrame,endFrame` | 按 `art` 或画段 `id`。这种格式的 `shots` 含配音字时另配 `visualShots`。 |
 
 - 时码填 `分:秒[.毫秒]`。`matches` 列出当前画段、前后不同原图和复用段。用 `scenes` 时，输出的 `shotId` 是镜号，`id` 是原图路径。
 - `--version` 标明反馈版。定位时用 `--cuts-sha256` 核切镜表，抽帧时才核 `--video-sha256` 指定的 MP4。哈希取自该版验收记录，缺失时省略对应参数，另查交付记录。帧数和配音相同也可能换过画。
+- 跨镜反馈先定位起止时码和疑点，沿动作往前找起势，往后看到收势或反应。换声或调序后，按镜号、原话和动作重找新版帧号。
 - 跨版加 `--target 新版时间线.json --target-version V3`，可另给 `--target-fps`、`--target-cuts-sha256`。两版都写了字符串 `episode` 时，节号不符会报错。缺项时自行核节号。`segments`、`list`、`visualShots` 须显式给 `shotId`。按画面分段的 `shots` 缺 `shotId` 时用 `id`。
 - `target.matches` 按稳定镜号合并相连画段，给出新版回看范围，含首帧、不含结束帧，时码向上取整到毫秒。缺镜或同号画段不相连看 `issue`。拆镜、改号另查原话与动作。顶层 `frames`、`expectedVideo` 始终属于反馈版。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 是 39a。
 - `定位-V2.json` 可直接抽帧。合并同版请求时保留 `expectedVideo`，用 `totalFrames` 和 `fps` 核帧数与时序，PTS 按显示顺序连续，DTS 按包序严格递增。`expectedVideo.sha256` 对应 MP4，顶层 `sha256` 对应切镜表。

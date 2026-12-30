@@ -51,6 +51,41 @@ test('92 separates pre-recording decisions and post-mix listening on the routed 
   assert.match((await buildLesson('sound')).text, /quietRanges.*quietWindows.*silentWindows/);
 });
 
+test('95 catches changes in the grip, support and weapon before drawing a sequence', async () => {
+  const plan = await buildContext('plan', { risks: ['scene'] });
+  assert.match(plan.text, /握法和形制分列/);
+  assert.match(plan.text, /跨镜持物.*无特效草图.*起势、接触和收势/);
+  assert.match(plan.text, /脚底与墙顶.*城塔间距/);
+  assert.match((await buildRole('dialogue')).text, /出图前遮图.*先答上一问/);
+  const next = await buildContext('storyboard', { after: ['plan'], risks: ['action', 'image-quality'] });
+  assert.match(next.text, /先试整组草图.*握法/);
+  assert.match(next.text, /肩胸带肘.*下一击/);
+  assert.match(next.text, /前齿抵刃.*剑身中线/);
+  assert.match(next.text, /单幅试画.*nativeCrop.*risks/);
+  for (const ctx of [await buildContext('storyboard', { repair: true, after: ['plan'] }),
+    await buildRole('boards', { repair: true }), await buildRole('hands-props', { repair: true })]) {
+    assert.match(ctx.text, /只改什么、保留什么.*采用姿势.*--preserve 握法.*preservationReview/);
+  }
+  assert.match((await buildRole('hands-props', { risks: ['hands'] })).text, /先画全貌再合手.*掌后的直柄.*小指靠柄尾/);
+});
+
+test('95 rehearses contrasting lines, effects, encoding and packaging in the stages that need them', async () => {
+  for (const ctx of [await buildContext('voice', { after: ['storyboard'] }), await buildRole('sound')]) {
+    assert.match(ctx.text, /上次采用记录.*实发请求/s);
+    assert.match(ctx.text, /首批实听.*长句与短答.*情绪反差.*首批合格录音直接沿用/);
+    assert.match(ctx.text, /日额度.*不擅自切付费端点/);
+  }
+  for (const ctx of [await buildContext('visuals', { after: ['alignment'], risks: ['effects'] }),
+    await buildRole('motion', { risks: ['effects'] })]) {
+    assert.match(ctx.text, /前后切镜/);
+    assert.match(ctx.text, /接触帧才出火星.*喷焰.*沿墙线/);
+  }
+  assert.match((await buildContext('render', { after: ['visuals', 'sound'] })).text, /试编码.*短样.*字幕边缘.*估算体积/);
+  assert.match((await buildContext('review', { risks: ['frames'] })).text, /frame,count.*videoSource.*只定位到镜/);
+  assert.match((await buildContext('covers')).text, /草图.*握点和武器轮廓.*精修/);
+  assert.match((await buildContext('package', { after: ['covers'] })).text, /导出前.*最密的一页.*目录缩图/);
+});
+
 test('88 raises costume, dialogue and held poses before drawing, including incremental handoffs', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /前次返修.*当期采用图.*实际请求/);

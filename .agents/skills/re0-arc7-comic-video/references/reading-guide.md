@@ -36,17 +36,17 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 人物跨镜变样、补画或局部漏查 | `--risk cast` 用[出场表](production-lessons.md#按角色核出场图)核实际用图，成片换图加 `--manifest`。`--risk continuity` 已含此项。 |
 | 怀疑漏用设定图或混入过期衣装 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)，脚本至少指定一张 `--require`，可另加 `--forbid`。只有禁用图时直接核请求。 |
-| 手势、左右手、抛接、换握、断袖或手剑脱节 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)，刚性握持查[握剑轨迹](production-pipeline.md#握剑轨迹)。 |
+| 手势、左右手、抛接、换握、断袖或手剑脱节 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)，刚性握持查[握剑轨迹](production-pipeline.md#握剑轨迹)。只改形制先对照姿势图。上版已用 `expectedValue` 固定握法时，可加 `--previous 采用版.json --preserve 握法`。 |
 | 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 转眼、双层眼皮、点头或头发边缘粘连 | `--risk face` 查眼神与头颈。微动作加 `--risk frames` 查连续帧。 |
 | 固定机位的背景晃动、邻人跟动、忽糊忽清或人物冻结 | 分层试做时用 `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
-| 角色串声、漏配、同人换声 | `voice` 按[开工表核实录音](production-pipeline.md#核对开工音色表与实录)，返修读 `voice --repair`。 |
+| 角色串声、漏配、同人换声 | `voice` 按[开工表核实录音](production-pipeline.md#核对开工音色表与实录)，首批听长句、短答和对手接话。返修读 `voice --repair`。 |
 | 换声后字幕还用旧时点 | `alignment` 先核采用音，按[字幕时间线](production-pipeline.md#双语字幕与时间线)查差异。 |
 | 上一镜提前抬手、停顿没等完就动 | `--risk timing` 分查[跨镜起手与接触](production-pipeline.md#跨镜起手与接触)。 |
 | 斜分屏漏边 | `visuals --risk motion` 查[显影边界](production-pipeline.md#单镜运镜试渲)。 |
 | 片尾重复回切 | `visuals` [试剪两版](quality-checklist.md#对照时间线试渲)，`review` [连看定剪](quality-checklist.md#交片前连看)。 |
 | 快速换姿、边缘缺损或回摆跳色 | `review --risk frames` 查[连续抽帧](production-pipeline.md#成片抽帧)，拼图另存后用 `--verify` 核原帧。 |
-| 黑影、街面掀起、星光、眼火、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项和动作间隔。 |
+| 黑影、街面掀起、星光、眼火、喷焰、蔓延、碰撞、旋转 | `visuals --risk effects`。连续瞬移先用 `action` 排落点，再用 `effects` 查闪光和遮挡。`--lesson action` 合读两项和动作间隔。 |
 | 台词费解、指代不清、玩笑或追问接不上 | [只读台词](#只读台词)。`--role dialogue --risk seams` 只加改稿示例，单独读 `--risk seams` 还含画面切点。`plan` 核问答和[重复台词的缘由](source-fidelity.md#本节只建立一次的资料)。 |
 | 转场突兀、反应过早 | `storyboard --risk seams` 核反应和视线，区分缺词、缺画和切点不准。 |
 | 断词、读音或片头连读 | 配音返修读 `voice --repair`，只查补录或裁接读 `--lesson pronunciation`，两者含同一套修法。有字尾时筛查[短语连读](production-pipeline.md#短语连读)。 |

@@ -88,6 +88,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-cast-review.ts 采用�
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts --sample 试裁单幅.png 1920x1080 --zoom 1.08
 ```
 
+先核分镜里预估的 `maxZoom`。试排运镜后若要推得更近，先用新的峰值重跑 `--sample`。例如 1672×941 的原图按 1 倍试裁合格，推近到 1.391 倍时只剩约 1202×676 可用。画面和时间线没变，取景变了也要重查。
+
+单幅试画就看最大推近后的 `nativeCrop` 和 `risks`。`below720` 表示裁区高度不足 720 像素，`horizontal2x`、`horizontal3x` 表示至少放大两倍、三倍。按输出尺寸辨眼睑、指节和刃口。原图尺寸合格也可能看不清，先改本组试画，清楚后再画同类镜头。
+
 单图看 `required`，清单查 `resolution.failures`，两者都看 `resolution.passed`。上例中，`target` 为 2074×1167，仅表示推近 1.08 倍后无需放大就能铺满画幅的参考值。原图尺寸不足就减格或单画。尺寸达标但最紧取景发糊就减小推近或另画近景。用户另定分镜尺寸时，按[本期要求](#分镜原图验收)试裁。
 
 ### 分镜原图验收
@@ -135,7 +139,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 段首沿用上镜时，按实际图源和换图帧分段。两份文件的镜号与顺序须一致，路径相对视频版本目录。
 
 - `visual/manifest.json` 的 `timeline` 填时间线 SHA-256，`script` 可填 `visual/camera.ts` 哈希。`scenes[]` 含镜号 `id`、首帧 `at`、帧数 `n`、原图 `source`、哈希 `sha256` 和 `keys`。这里的 `keys` 用四元组 `[进度,缩放倍数,中心横坐标,中心纵坐标]`，进度从 0 严格递增至 1。采样增强图另填路径 `hi` 和哈希 `enhanced`。
-- `timeline.json` 含 `fps`、总帧数 `frames`。`visualShots[{id,startFrame,endFrame}]` 须与 `at,n` 对齐。未列 `visualShots` 时按 `shots` 同名字段或 `frame,frames` 算运镜进度，出画仍按 `at,n`，超出部分停在端点。
+- `timeline.json` 含 `fps`、总帧数 `frames`。`visualShots[{id,startFrame,endFrame}]` 须与 `at,n` 对齐。未列 `visualShots` 时按 `shots` 同名字段、`frame,frames` 或 `frame,count` 算运镜进度，多种写法并存时数值须一致，出画仍按 `at,n`，超出部分停在端点。
 
 报告按原图横向放大倍数 `nativeScaleX` 降序排列。按 `peakFrame` [抽取成片帧](production-pipeline.md#成片抽帧)，对比原图裁区 `nativeCrop`、采样区 `sampledCrop` 和输出尺寸。[第 54-B 节](../../../../docs/productions/chapter070/section54-B/retrospective.md#画质返修)从约 575 × 323 增强到 1724 × 970，输出 2560 × 1440。裁区高度不足 720 像素、横向放大至少 2 倍或 3 倍的帧数只用于选段，画质仍要对照画面判断。
 
@@ -155,6 +159,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 **由远及近** 同一主体沿原轨迹接近，渐显轮廓和细节。极远处细线闪烁时按投影大小柔化。多个主体按远近错开。遮字幕原速跟住一点，再听旁白，核点名时看得清哪些细节。[第 54-B 节飞龙](../../../../docs/productions/chapter070/section54-B/retrospective.md#黑点逐渐显出龙形) · [阶段抽帧](production-pipeline.md#动作首帧与长镜头)
 
 ### 人物动作与特效
+
+**挥击** 在细画前连看全身、接触近景和切回全身。重心怎样转移？肩胸带肘，手腕能否顺势接下一击？另一只手在做什么？从容的角色可以提裙稳步，肩颈放松，让剑锋走完弧线。若只有前臂绕一点旋转，就回到腰肩补中间姿势。
+
+**接触和急停** 先关光效。看清两件东西各用哪一面相碰。木屐挡剑时应看清鞋底前齿抵刃，脚趾留在鞋面上，接点两侧的剑身中线连直。急停看支撑脚刹住、衣襟继续向前、被抓的人双脚悬空。遮住速度线仍看不懂，就先改姿势和取景。
 
 短促接招可只画接触前和接触时两个姿势。连续换位看不清转向，补[落脚或再起动](../../../../docs/productions/chapter070/section51/retrospective.md#动作与旁白)的姿势。[第 56-B 节撞墙与过街](../../../../docs/productions/chapter070/section56-B/retrospective.md#撞墙和过街)中，身体先离地，背部碰墙时墙面才开裂。[掌击](../../../../docs/productions/chapter070/section12/retrospective.md)像推脸或翻腕时，同机位比蓄势、触颊和掠过，核拇指侧、掌背、路径与头颈反应，保留托抱姿势和身体限制。
 
@@ -196,6 +204,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 **保持手势** 同伴起跑时，并排比未动的手。沿袖口查拇指根，按透视核掌纹、指腹、手背和指甲。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#塞西的左手)塞西左手在 39a 和 39 都画反了。
 
 **固定握点** 窗栏或栅格从同一端编号，数两手之间空了几根。换机位核两手握哪根、头在哪一格、下巴搭在哪儿，再看最紧取景是否切腕。[第 61 节第 28 镜](../../../../docs/productions/chapter070/section61/retrospective.md#双手与窗栏)初改后手臂自然了，却握错栏杆。
+
+**跨镜武器** 先画全貌再合手，叠看刃宽、护手方向、斧背和刃口。沿中线补出掌后的直柄。单手正握剑时，拇指和食指靠护手，小指靠柄尾。反握标翻腕时机。近景切回全身，握点没动也要核左右手。
 
 **双手握剑** 先定哪只手靠护手、哪只靠柄尾。按机位核虎口扣柄、指节绕柄、拇指遮挡、掌心朝向及掌心与剑刃的间隙。直剑核剑尖、护手中心和柄尾同轴，再看宽面和下缘。分清握、托与肩扛的支点。[第 64 节握剑和托剑](../../../../docs/productions/chapter070/section64/retrospective.md#握剑和托剑)
 
@@ -239,6 +249,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/screen-camera-crops.ts 视�
 ## 局部动效短样
 
 用本期底图和机位试做最难的一拍。先关特效看受力和接点，再恢复特效，带声原速看到下一镜，查烟光和前景遮挡。[开关门](#人物动作与特效) · [面具下的视线](#同机位的人物反应) · [第 59-A 节六处返修](../../../../docs/productions/chapter070/section59-A/retrospective.md#成片-v2-返修)
+
+**火焰** 按火的作用分别试一拍，画清火从哪里冒出、如何受力、在哪里消散。火球被剑劈开时，前一帧仍有空隙，接触帧才出火星，火团沿刃分开，碎焰随后熄灭。飞行时两股喷焰各跟一条腿，转向留滞后，脚底和建筑间留空。地图上的火沿墙线推进，别盖住指路的手。关掉泛光还能看出分流、喷射和蔓延，再补反光、烟迹和余烬。带声核第一次接触和拟音起声。
 
 **逐层展开** 按原文核层数、顺序和作用。固定机位比第一层、中间态和完全展开，错开出现时间和亮度，切近看能否数清。参考别作时说明借鉴节奏、造型还是光色。[第 57-B 节冰天盖](../../../../docs/productions/chapter070/section57-B/retrospective.md#分镜-v3-返修)只借光环展开的节奏，保留原文六重。
 
@@ -316,7 +328,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/measure-audio-window.ts --qu
 
 ## 镜头接缝与旁白衔接
 
-[只读台词](reading-guide.md#只读台词)时，先找听众从哪一句开始跟不上。下表引自第 82 节解说稿，改编对白与原著逐字引文分开核对。
+[只读台词](reading-guide.md#只读台词)时，先找听众从哪一句开始跟不上。猜测要能说出依据，招式要能听出力道去了哪里。连续问答先接住上一问，若有意避答，靠措辞或反应让听众听出来，再引出新话题。下表引自第 82 节解说稿，改编对白与原著逐字引文分开核对。
 
 | 镜号 | 听到这里容易误解什么 | 改稿时怎么接 |
 | --- | --- | --- |

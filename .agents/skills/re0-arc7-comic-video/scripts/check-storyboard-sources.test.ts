@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -64,6 +64,77 @@ test('a hidden reverse angle cannot break a held pose before the reply, even wit
   assert.deepEqual((await check()).issues.map(i => i.scope), ['shot:01B:sourceState.姿态']);
   pose.value = '鞠躬';
   assert.equal((await check()).valid, true);
+});
+
+async function repairFixture() {
+  const { board, file, root } = await fixture();
+  const grip = { key: '握法', from: '01', to: '02', expectedValue: '右手正握' };
+  const weapon = { ...grip, key: '剑形', expectedValue: '窄刃' };
+  const continuityTracks = [grip, weapon];
+  const insert = { id: '01B', sourceState: { 握法: { value: '右手正握', hiddenBy: '袖口' }, 剑形: '窄刃' } };
+  const states = board.shots.map(shot => Object.assign(shot, {
+    sourceState: { 握法: grip.expectedValue, 剑形: weapon.expectedValue },
+  }).sourceState);
+  const additionalFrames = [insert];
+  Object.assign(board.shots[0], { additionalFrames });
+  Object.assign(board, { visualDesign: { continuityTracks } });
+  const prior = path.join(root, 'prior.json');
+  await writeFile(prior, JSON.stringify(board));
+  const compare = async (...keys: string[]) => {
+    await writeFile(file, JSON.stringify(board));
+    return checkStoryboardSources(file, root, prior, keys);
+  };
+  return { file, root, prior, compare, grip, weapon, continuityTracks, states, additionalFrames, insert };
+}
+
+test('local repair can change the blade while preserving the grip, even across a new hidden frame', async () => {
+  const { compare, weapon, states, additionalFrames, insert, file, root, prior } = await repairFixture();
+  weapon.expectedValue = '宽刃';
+  for (const state of [...states, insert.sourceState]) state.剑形 = '宽刃';
+  const extra = structuredClone(insert);
+  extra.id = '01C';
+  additionalFrames.push(extra);
+  const result = await compare('握法');
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.preservationReview, [
+    { key: '握法', from: '01', to: '02', expectedValue: '右手正握', frameIds: ['01', '01B', '01C', '02'] },
+  ]);
+  const script = fileURLToPath(new URL('./check-storyboard-sources.ts', import.meta.url));
+  const cli = spawnSync(process.execPath, ['--import', 'tsx', script, file, '--previous', prior, '--root', root,
+    '--preserve', '握法', '--preserve', '剑形'], { encoding: 'utf8' });
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.deepEqual(JSON.parse(cli.stdout).issues.map((i: { scope: string }) => i.scope), ['preserve:剑形']);
+  extra.sourceState.握法.value = '反握';
+  assert.equal((await compare('握法')).issues[0].scope, 'shot:01C:sourceState.握法');
+});
+
+test('preserving an approved state rejects rewritten, narrowed and removed constraints or dropped cuts', async () => {
+  const { compare, grip, states, additionalFrames, insert, continuityTracks } = await repairFixture();
+  additionalFrames.pop();
+  assert.match((await compare('握法')).issues[0].message, /画幅被删/);
+  additionalFrames.push(insert);
+  grip.to = '01B';
+  assert.equal((await compare('握法')).valid, false);
+  grip.to = '02';
+  grip.expectedValue = insert.sourceState.握法.value = '左手反握';
+  for (const state of states) state.握法 = grip.expectedValue;
+  assert.equal((await compare()).valid, true);
+  assert.equal((await compare('握法')).valid, false);
+  continuityTracks.shift();
+  assert.equal((await compare('握法')).valid, false);
+});
+
+test('preserve never silently accepts missing evidence or an inconsistent earlier board', async () => {
+  const { compare, prior, file, root } = await repairFixture();
+  await assert.rejects(checkStoryboardSources(file, root, undefined, ['握法']), /--previous/);
+  await assert.rejects(compare('  '), /nonempty/);
+  assert.equal((await compare('错别字')).valid, false);
+  const old = JSON.parse(await readFile(prior, 'utf8'));
+  delete old.visualDesign.continuityTracks[1].expectedValue;
+  old.shots[0].sourceState.握法 = '反握';
+  await writeFile(prior, JSON.stringify(old));
+  assert.match((await compare('握法')).issues[0].message, /上版 shot:01/);
+  assert.match((await compare('剑形')).issues[0].message, /expectedValue/);
 });
 
 test('first pass pairs a possible reply with the planned picture and cut without failing review', async () => {
