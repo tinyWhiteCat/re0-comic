@@ -135,10 +135,13 @@
   },
   {
     "speaker": "拉姆",
-    "voice": "b0d7d508768d47eb93240f36ef01871d",
-    "title": "知性女声｜知识讲解·讲课说课·人文播客·情感电台",
-    "direction": "冷静利落，讽刺轻描淡写。",
-    "status": "candidate"
+    "voice": "2d5239fcbd1442bf8d972dccab34ec0b",
+    "title": "青御女声",
+    "direction": "清冷的少女声，反问轻而短。提到雷姆时稍稍放轻，挖苦人时语气平淡，句尾利落。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "8a87dbe43b2240d3b90a4b6c1557fb84"
+    ]
   },
   {
     "speaker": "弗洛普",
