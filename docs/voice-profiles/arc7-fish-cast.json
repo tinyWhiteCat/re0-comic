@@ -252,5 +252,15 @@
     "title": "叮咚呛先生",
     "direction": "第 93 节用成年男声，催促众人继续冲锋时开口急切。",
     "status": "adopted"
+  },
+  {
+    "speaker": "奥尔巴特",
+    "voice": "ee18d36ee7bc4ab09f0533fa1e8e1ed0",
+    "title": "老爷爷",
+    "direction": "嗓子发涩，老而灵巧，嘲笑加菲尔时带着笑意，划线时把话说冷。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "5a18b96d29504dc4bac3bbeefefc617f"
+    ]
   }
 ]
