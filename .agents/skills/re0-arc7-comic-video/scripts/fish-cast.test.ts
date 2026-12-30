@@ -27,6 +27,23 @@ test('Fish keeps each speaker consistent across spelling variants and episodes',
   assert.equal(next.groups[1].voice, other.voice);
 });
 
+test('第 97 节的「幼年昴」和第 98 节的「昴」分别保留各自的童声', async () => {
+  const cast = await loadFishCast();
+  const groups = [intro, line('32-03', '幼年昴'), line('41-01', '昴（幼年）')];
+  const options = { requireAdopted: true };
+  const plan = resolveFishPlan({ episode: '97', groups }, cast, options);
+  const [, child, alias] = plan.groups;
+  assert.equal(child.voice, '32c775efe12d461288c67310f4f12ebb');
+  assert.deepEqual([alias.speaker, alias.voice], ['幼年昴', child.voice]);
+  const next = resolveFishPlan({ episode: '98', groups: [intro, line('01', '菜月昴')] }, cast, options);
+  assert.equal(next.groups[1].speaker, '昴');
+  assert.equal(next.groups[1].voice, '75de42d9e8bb4f88ae58315d89c47e4d');
+  for (const voice of [next.groups[1].voice, '4094f6cef28a452f933eeaa670b93e52']) {
+    const stale = { ...plan, groups: [intro, { ...child, voice }] };
+    assert.throws(() => resolveFishPlan(stale, cast), /幼年昴.*音色不符/);
+  }
+});
+
 test('shared Fish voices keep separate speakers and require approval for each role', async () => {
   const cast = await loadFishCast() as { speaker: string; voice: string }[];
   const shared = { episode: '93', groups: [intro, line('01', '库娜'), line('02', '普莉希拉')] };

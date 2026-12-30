@@ -101,6 +101,22 @@
     "status": "adopted"
   },
   {
+    "speaker": "幼年昴",
+    "aliases": [
+      "昴（幼年）",
+      "菜月昴（幼年）",
+      "幼年菜月昴",
+      "缩小后的昴"
+    ],
+    "voice": "32c775efe12d461288c67310f4f12ebb",
+    "title": "温暖静谧男声",
+    "direction": "昴变小后用清亮的男童声。发号施令要有冲劲，和贝蒂说话时放轻。沿用第 97 节 V4 的演绎。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "4094f6cef28a452f933eeaa670b93e52"
+    ]
+  },
+  {
     "speaker": "雷姆",
     "aliases": [
       "蕾姆"
