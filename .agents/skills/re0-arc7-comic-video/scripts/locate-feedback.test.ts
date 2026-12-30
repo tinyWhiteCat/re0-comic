@@ -61,6 +61,75 @@ test('prefers visualShots to speech timing and keeps an explicit art key', () =>
   assert.throws(() => parseCuts({ shots: [{ ...shots[0], words: [] }] }, 24), /配音/);
 });
 
+test('reads film/timeline.json shot counts, independently of subtitle timing', () => {
+  const first = { id: '22A', frame: 0, count: 12, cues: [{ head: 1, exit: 14 }] };
+  const second = { id: '22B', frame: 12, count: 5, art: 'standing.png' };
+  const read = (changes: object = {}) => parseCuts({ fps: 24, frames: 17, shots: [first, { ...second, ...changes }] });
+  assert.deepEqual(read().cuts.map(c => [c.shotId, c.id, c.startFrame, c.endFrame]), [
+    ['22A', '22A', 0, 12], ['22B', 'standing.png', 12, 17],
+  ]);
+  assert.throws(() => read({ count: 0 }), /count/);
+  assert.throws(() => read({ count: 1.5 }), /count/);
+  assert.throws(() => read({ frame: 11 }), /重叠/);
+  assert.throws(() => read({ count: 4 }), /总帧数/);
+  assert.throws(() => read({ id: '22A' }), /重复镜号/);
+  assert.throws(() => read({ shotId: '22' }), /shotId/);
+  assert.throws(() => read({ words: [] }), /配音/);
+});
+
+test('finds a retimed shot without transferring feedback timestamps or frame requests to the new edit', async t => {
+  const file = await fixture(t, { fps: 24, frames: 12708, shots: [
+    { id: '40', frame: 0, count: 12384 }, { id: '41', frame: 12384, count: 324 },
+  ] });
+  const next = await fixture(t, { version: 'V11', fps: 24, shots: [
+    { id: '39', frame: 0, count: 12994 }, { id: '41', frame: 12994, count: 324 },
+  ] });
+  const target = { file: next, version: 'V11' };
+  const locate = (options = {}) => locateFeedback(file, 'V6', ['08:43'], 24, undefined, undefined, { ...target, ...options });
+  const report = await locate();
+  assert.ok('target' in report);
+  assert.deepEqual(report.target.matches, [{
+    time: '08:43', shotId: '41', startFrame: 12994, endFrame: 13318, startTime: '09:01.417', endTime: '09:14.917',
+  }]);
+  assert.equal(report.expectedVideo.totalFrames, 12708);
+  assert.ok(report.frames.every(f => f.frame < 12708));
+  assert.equal((await locateFeedback(next, 'V11', ['08:43'])).matches[0].current.shotId, '39');
+  await locate({ cutsSha256: report.target.sha256 });
+  await assert.rejects(locate({ cutsSha256: report.sha256 }), /切镜表 SHA-256/);
+  await assert.rejects(locate({ version: 'V10' }), /版本 V11 不符/);
+  await assert.rejects(locate({ fps: 25 }), /帧率/);
+});
+
+test('a shared shot number cannot link timelines that declare different episodes', async t => {
+  const timeline = { fps: 24, shots: [{ id: '01', frame: 0, count: 24 }] };
+  const file = await fixture(t, { ...timeline, episode: 'chapter070-section92' });
+  const next = async (episode?: string) => locateFeedback(file, 'V1', ['00:00'], undefined, undefined, undefined,
+    { file: await fixture(t, { ...timeline, episode }), version: 'V2' });
+  await assert.rejects(next('chapter070-section93'), /节号不符/);
+  for (const episode of ['chapter070-section92', undefined]) {
+    const report = await next(episode);
+    assert.ok('target' in report && report.target.matches[0].shotId === '01');
+  }
+});
+
+test('groups consecutive panels, never infers a shot from an art ID or picks between replays', async t => {
+  const file = await fixture(t, { fps: 24, segments: segments.map((s, i) => ({ ...s, shotId: [undefined, '21', '22'][i] })) });
+  const target = await fixture(t, { segments: segments.map((s, i) => ({ ...s, shotId: ['20', '21', '21'][i] })) });
+  const replay = await fixture(t, { segments: segments.map((s, i) => ({ ...s, shotId: ['21', '22', '21'][i] })) });
+  async function compare(source: string, next: string) {
+    const report = await locateFeedback(source, 'V1', ['0:00', '0:01', '0:02'], 24, undefined, undefined,
+      { file: next, version: 'V2', fps: 25 });
+    assert.ok('target' in report);
+    return report.target.matches;
+  }
+  const [first, second, third] = await compare(file, target);
+  assert.deepEqual(first, { time: '0:00', issue: '反馈画段缺少镜号。' });
+  assert.deepEqual(second, { time: '0:01', shotId: '21', startFrame: 24, endFrame: 70, startTime: '00:00.960', endTime: '00:02.800' });
+  assert.ok('issue' in third && !('startFrame' in third));
+  assert.ok('issue' in (await compare(file, replay))[1]);
+  assert.ok('issue' in (await compare(replay, target))[0]);
+});
+
 const scene = {
   id: '45', visualId: '45-0', frame: 0, endFrame: 24, art: 'grip.png', sha256: 'a'.repeat(64),
   keys: [[1, 50, 50], [1.3, 45, 70], [1.1, 50, 60]],

@@ -14,7 +14,7 @@ type Stage = keyof typeof baseDependencies;
 type StageConfig = { command?: string[]; titleApproval?: string };
 type Snapshot = StageConfig & { inputs: Record<string, string>; outputs: Record<string, string>; evidence: string; evidenceHash: string; dependencies: Record<string, string>; frozenAt: string };
 type Step = StageConfig & { inputs: string[]; outputs: string[]; frozen?: Snapshot };
-type State = { version: 1; episode: string; stages: Partial<Record<Stage, Step>> & Record<Exclude<Stage, 'plan'>, Step> };
+type State = { version: 1; episode: string; castInitialSha256?: string; stages: Partial<Record<Stage, Step>> & Record<Exclude<Stage, 'plan'>, Step> };
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 const allStages = Object.keys(baseDependencies) as Stage[];
 const requiredStages = allStages.filter((s): s is Exclude<Stage, 'plan'> => s !== 'plan');
@@ -55,7 +55,7 @@ async function acquireLock(lockDir: string): Promise<void> {
 
 const [command, filename, target, ...rest] = process.argv.slice(2);
 if (!command || command === '--help') {
-  console.log('Usage: production-state.ts init STATE [--with-plan] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. --with-plan adds an empty stages.plan. The storyboard prerequisite activates when plan has an input, an output or a frozen snapshot.\nBefore running a covers command, set stages.covers.titleApproval to an input JSON file with episode, coverTitle, userApproved and approvalReference.');
+  console.log('Usage: production-state.ts init STATE [--with-plan] [--with-cast] | check STATE [STAGE] | freeze STATE STAGE EVIDENCE | run STATE STAGE -- COMMAND [ARGS...]\nPaths in state/evidence are relative to STATE. --with-plan adds an empty stages.plan. The storyboard prerequisite activates when plan has an input, an output or a frozen snapshot.\n--with-cast saves the original voice table as cast-initial.json next to STATE without overwriting an existing copy.\nBefore running a covers command, set stages.covers.titleApproval to an input JSON file with episode, coverTitle, userApproved and approvalReference.');
   process.exit(0);
 }
 const main = async () => {
@@ -70,7 +70,7 @@ const main = async () => {
     })());
     return hashes.get(absolute)!;
   };
-  const save = async (state: State, previous?: string) => {
+  const save = async (state: State, previous?: string, initialCast?: Buffer) => {
     await mkdir(directory, { recursive: true });
     const lock = stateFile + '.lock';
     await acquireLock(lock);
@@ -78,15 +78,28 @@ const main = async () => {
       let current: string | undefined;
       try { current = await readFile(stateFile, 'utf8'); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
       if (current !== previous) throw Error('State changed; reread before saving');
+      if (initialCast) {
+        if (stateFile === local('cast-initial.json')) throw Error('状态文件和开工音色表不能同名。');
+        await writeFile(local('cast-initial.json'), initialCast, { flag: 'wx' });
+      }
       const tmp = stateFile + `.${process.pid}.tmp`;
       await writeFile(tmp, JSON.stringify(state, null, 2) + '\n'); await rename(tmp, stateFile);
     } finally { await rm(lock, { recursive: true, force: true }); }
   };
   if (command === 'init') {
-    if ((target && target !== '--with-plan') || rest.length) throw Error('Unexpected init arguments');
-    const initStages = target === '--with-plan' ? allStages : requiredStages;
-    await save({ version: 1, episode: 'SET_EPISODE', stages: Object.fromEntries(initStages.map(s => [s, { inputs: [], outputs: [] }])) as unknown as State['stages'] });
-    console.log(JSON.stringify({ initialized: stateFile, configured: false, withPlan: target === '--with-plan' })); return;
+    const flags = process.argv.slice(4);
+    if (new Set(flags).size !== flags.length || flags.some(f => !['--with-plan', '--with-cast'].includes(f))) throw Error('Unexpected init arguments');
+    const withPlan = flags.includes('--with-plan'), initStages = withPlan ? allStages : requiredStages;
+    const fresh: State = { version: 1, episode: 'SET_EPISODE',
+      stages: Object.fromEntries(initStages.map(s => [s, { inputs: [], outputs: [] }])) as unknown as State['stages'] };
+    let initialCast: Buffer | undefined;
+    if (flags.includes('--with-cast')) {
+      initialCast = await readFile(new URL('../../../../docs/voice-profiles/arc7-fish-cast.json', import.meta.url));
+      fresh.castInitialSha256 = createHash('sha256').update(initialCast).digest('hex');
+      fresh.stages.voice.inputs.push('cast-initial.json');
+    }
+    await save(fresh, undefined, initialCast);
+    console.log(JSON.stringify({ initialized: stateFile, configured: false, withPlan, castInitialSha256: fresh.castInitialSha256 })); return;
   }
   const original = await readFile(stateFile, 'utf8');
   const state: State = JSON.parse(original);
@@ -170,10 +183,39 @@ const main = async () => {
     if (plans.length !== 1 || policies.length > 1) {
       throw Error('voice.inputs 需要一份 voice-plan.json，可附一份本节 intro-contract.json');
     }
+    if (state.castInitialSha256 !== undefined) {
+      const initial = step.inputs.filter(file => path.basename(file) === 'cast-initial.json');
+      if (initial.length !== 1 || await hash(initial[0]) !== state.castInitialSha256) {
+        throw Error('请在 voice.inputs 保留初始化时的 cast-initial.json，核对开工表摘要。');
+      }
+    }
     const { readFishPlan } = await import('../../../../scripts/lib/fish-cast.js');
     await readFishPlan(local(plans[0]), {
       episode: state.episode, policyFile: policies[0] && local(policies[0]), requireAdopted: command === 'freeze',
     });
+    return local(plans[0]);
+  }
+  async function verifyVoiceRecordings(plan: string, heard: boolean) {
+    const named = (name: string) => {
+      const files = [...step.inputs, ...step.outputs].filter(f => path.basename(f) === name);
+      if (files.length > 1) throw Error('配音阶段有多份 ' + name);
+      return files[0];
+    };
+    const initial = named('cast-initial.json'), review = named('cast-review.json'), files = named('voice-files.json');
+    // Historical states only have a plan. Once enrolled, a retake must keep the same baseline.
+    const previous = Object.entries(step.frozen?.inputs ?? {}).find(([file]) => path.basename(file) === 'cast-initial.json');
+    if (!initial && !review && !files && !previous) return;
+    if (!initial || !step.inputs.includes(initial)) throw Error('请在 voice.inputs 登记开工时留存的 cast-initial.json。');
+    if (previous && previous[1] !== await hash(initial)) throw Error('返修时开工音色表发生了变化。');
+    if (!heard) throw Error('配音尚未实听，请完成首批接话和角色听审再冻结。');
+    const { checkVoiceCast } = await import('./check-voice-cast.js');
+    const report = await checkVoiceCast({
+      plan, baseline: local(initial), review: review && local(review), files: files && local(files),
+    });
+    if (!report.passed) throw Error(report.issues[0] + ' 请运行 check-voice-cast.ts 查看全部差异。');
+    const bound = new Set([...step.inputs, ...step.outputs].map(local));
+    const missing = report.recordings.find(file => !bound.has(file));
+    if (missing) throw Error('请将采用的录音和请求记录列入配音阶段清单，缺少 ' + path.relative(directory, missing));
   }
   if (command === 'run') {
     if (rest[0] !== '--' || !rest[1]) throw Error('Expected -- COMMAND [ARGS...]');
@@ -200,7 +242,7 @@ const main = async () => {
     throw Error('Cover review must reference the same title approval as the generation input');
   }
   if (stage === 'voice' && (evidence.parametersChecked !== true || evidence.pronunciationChecked !== true || typeof evidence.actualListening !== 'boolean')) throw Error('Voice parameters, pronunciation review and listening scope required');
-  if (stage === 'voice') await checkVoiceInputs();
+  if (stage === 'voice') await verifyVoiceRecordings(await checkVoiceInputs(), evidence.actualListening);
   if (stage === 'alignment') {
     const named = (name: string) => step.outputs.filter(file => path.basename(file) === name);
     const timelines = named('timeline.json'), tables = named('cues.tsv');

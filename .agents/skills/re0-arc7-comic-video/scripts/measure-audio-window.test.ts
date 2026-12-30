@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { measureAudioWindow } from './measure-audio-window.js';
+import { measureAudioWindow, scanQuietWindows } from './measure-audio-window.js';
 
 const cli = fileURLToPath(new URL('./measure-audio-window.ts', import.meta.url));
 const run = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], { encoding: 'utf8' });
@@ -63,4 +63,42 @@ test('empty and invalid ranges fail before decoding', () => {
     assert.throws(() => measureAudioWindow(from, to, ['example.wav']), /起止秒数/);
   }
   assert.throws(() => measureAudioWindow(0, 1, []), /至少一个/);
+});
+
+test('quiet scan uses mean channel energy and merges consecutive windows, keeping the true tail length', t => {
+  const dir = tempDir(t), stereo = path.join(dir, '配乐.wav'), mono = path.join(dir, '另一版.wav');
+  const pcm = Buffer.alloc(34000 * 4); // 4.25 s at 8 kHz
+  for (let n = 0; n < 34000; n++) {
+    const second = Math.floor(n / 8000);
+    if (second !== 2) pcm.writeInt16LE(8192, n * 4);
+    if (second === 0 || second === 3) pcm.writeInt16LE(-8192, n * 4 + 2);
+  }
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '2', '-i', 'pipe:0', stereo], { input: pcm });
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'aevalsrc=0.25:s=16000:d=0.25', mono]);
+  const result = run('--quiet-below', '-14', stereo, mono);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.thresholdDbfs, -14);
+  assert.ok(!('passed' in report));
+  assert.deepEqual(report.tracks, [
+    { file: stereo, sampleRate: 8000, channels: 2, startSample: 0, endSample: 34000,
+      windows: 5, quietWindows: 3, silentWindows: 1, quietRanges: [
+        { start: 1, end: 3, windows: 2, silentWindows: 1 },
+        { start: 4, end: 4.25, windows: 1, silentWindows: 0 },
+      ] },
+    { file: mono, sampleRate: 16000, channels: 1, startSample: 0, endSample: 4000,
+      windows: 1, quietWindows: 0, silentWindows: 0, quietRanges: [] },
+  ]);
+});
+
+test('quiet scan uses a strict threshold and rejects invalid input before decoding', async t => {
+  for (const threshold of [1, NaN, Infinity, -Infinity]) {
+    await assert.rejects(scanQuietWindows(threshold, ['absent.wav']), /阈值/);
+  }
+  await assert.rejects(scanQuietWindows(-43, []), /至少一个/);
+  const file = path.join(tempDir(t), '满幅.wav');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'aevalsrc=-1:s=8000:d=1', file]);
+  const { tracks: [track] } = await scanQuietWindows(0, [file]);
+  assert.equal(track.windows, 1);
+  assert.equal(track.quietWindows, 0);
 });

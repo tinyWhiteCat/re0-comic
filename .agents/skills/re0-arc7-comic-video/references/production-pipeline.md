@@ -12,7 +12,7 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 
 镜头动效需要实现参考时查 `.agents/skills/video-shotcraft/SKILL.md`。缺失时先确认 `scripts/install_skill.sh` 存在，再按需运行 `bash scripts/install_skill.sh`。
 
-正式开工与试听的确认范围见[阶段依赖](execution.md#阶段依赖)。
+正式录音见[阶段依赖](execution.md#阶段依赖)。用户要求试听时按[短样交付](delivery-and-publishing.md#短样交付)处理。
 
 ## 找到当前版本
 
@@ -38,9 +38,11 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
+| 技能的 `scripts/check-grip.ts` | 从[双层轨迹](#握剑轨迹)核握点、角度、剑长和触击。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和人物动作。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
+| 技能的 `scripts/check-voice-cast.ts` | [核对开工音色表与实录](#核对开工音色表与实录)，列出需逐人听审的候选、新角色和换声。 |
 | `npm run voice:fish` | 按[分角计划](#fish-分角色配音)逐组传入 Fish 音色，首次试录、长录和补录共用同一入口。 |
 | 当期目录中的对齐、混音和渲染脚本 | 先读参数及依赖，再按采用分镜、音轨和时间线运行。仓库只跟踪通用阶段检查和片头校验等入口。旧脚本的 `--help` 是否只读，以脚本实际实现为准。 |
 
@@ -56,9 +58,9 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 
 先按说话人拆稿。旁白读解说、引语前的提示和转述。直接对白、心声、画外喊话和角色笑声交给本人。镜头拍着听者时仍按实际发声者分配。同镜两人接话就写两组，交叠的喊声各录一轨，按实音排间隔。镜号、角色名和表演说明不读进正文。
 
-**维护音色表**　先查[跨节音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)，按人物身份归并译名和化名，冒名者另列。无名角色用跨镜稳定的称呼。首见角色由制作方从 [Fish 普通话音色库](https://api.fish.audio/model?language=zh&licensed=true&page_size=100)匹配音色，写入 `speaker`、可选的 `aliases`、`voice`、`title`、`direction` 和 `status`。不同角色可共用同一个 `voice`，各自保留独立的表演要求和采用记录。用户否决的音色 ID 只记入对应角色的 `rejectedVoices`，该角色换声和补录时都要避开。按 `https://fish.audio/zh-CN/m/{voice}/` 回查来源。音色库的许可标签不能代替实际用途核验。
+**维护音色表**　改动[跨节音色表](../../../../docs/voice-profiles/arc7-fish-cast.json)前先核[开工副本](state-tool.md#一份状态与明确依赖)。按人物身份归并译名和化名，冒名者另列。无名角色用跨镜稳定的称呼。首见角色由制作方从 [Fish 普通话音色库](https://api.fish.audio/model?language=zh&licensed=true&page_size=100)匹配音色，写入 `speaker`、可选的 `aliases`、`voice`、`title`、`direction` 和 `status`。不同角色可共用同一个 `voice`，各自保留独立的表演要求和采用记录。用户否决的音色 ID 只记入对应角色的 `rejectedVoices`，该角色换声和补录时都要避开。按 `https://fish.audio/zh-CN/m/{voice}/` 回查来源。音色库的许可标签不能代替实际用途核验。
 
-`candidate` 表示预选。先查原文和人设，核对角色的性别和出场时的年龄。没有明写的，分别记下已知线索和本次演绎选择。逐人试录首句和相邻对话，即使音色已用于别的角色也要实听。确认性别和年龄感符合角色，语气贴合性格和当场情绪后，才把该角色改为 `adopted`，记录采用节号与听审依据。未通过就另选 Fish 音色，重建受影响的计划。已采用音色跨节固定。旧版全篇同声的录音只可按身份复用，不能把旧旁白剪成角色台词。
+`candidate` 表示预选。先查原文和人设，核对角色的性别和出场时的年龄。没有明写的，分记已知线索和演绎选择。共用音色也按[配音验收](quality-checklist.md#配音)逐人试录，定音后在本节听审记录写明节号与依据。未通过就另选 Fish 音色，重建受影响的计划并复听。已采用音色跨节固定。旧旁白录音不能剪成角色对白。
 
 **生成本节计划**　在本节忽略目录保存台词，`episode` 与阶段状态一致。每组写独立的 `id`、`speaker`、字幕原文 `displayText` 和实际口播 `text`，正文用 `shotIds` 关联分镜。下面是结构示例。
 
@@ -87,6 +89,20 @@ npm run voice:fish -- --plan "$d/voice-plan.json" --group 01a --output "$d/01a.m
 ```
 
 `--check` 和逐组录音都检查片头、重复组号、缺失说话人、角色已排除的音色和已填 ID 是否与登记一致。录音和[阶段工具](state-tool.md#执行与证据)还要求计划包含模型及每组音色。逐句对照获批稿核漏句、归属和表演，不能仅凭结构检查认定通过。
+
+### 核对开工音色表与实录
+
+`d` 为计划目录，`stateDir` 为状态文件目录。候选、新角色和换声各在 `"$d/cast-review.json"` 记一条，格式为 `{episode,baselineSha256,reviews:[{speaker,voice,review,evidence:[{id,sha256}]}]}`。用实际音色 ID，试听字母只在当轮有效。`review` 记听到的接话和采用理由，`evidence` 只列听过的本角色组号和原 MP3 摘要。换声或换录音后重听并更新对应记录。
+
+```bash
+tools=.agents/skills/re0-arc7-comic-video/scripts
+stateDir=data/productions/chapter070/sectionNN
+npx tsx "$tools/check-voice-cast.ts" "$d/voice-plan.json" --baseline "$stateDir/cast-initial.json" --review "$d/cast-review.json" --trial
+```
+
+- `--trial` 只核表中听过的组，至少一组，允许候选。全员沿用时按[定音规格](production-defaults.md#当前默认规格)实听即可。
+- 默认查计划同目录的 `组号.mp3` 和 `组号.mp3.request.json`，片头兼容 `001.mp3`。单跑可用 `--requests` 另选目录。改名和补录用 `--files voice-files.json` 映射，如 `{"01a":"takes/01a-2.mp3"}`，相对录音目录，省略未改名组。带引导句补录时，计划 `text` 保留完整实发输入，`displayText` 沿用获批字幕。路径表指向 API 原音，裁后的采用音另存。
+- 登记开工表后，[冻结配音](state-tool.md#执行与证据)自动核全部请求和原音。单跑去掉 `--trial`，全员沿用且无听审表时也省略 `--review`。复查旧版用 `--cast` 指定当时的表。看 `speakers` 的 `baseline`、`changed` 和 `needsReview`，另查 `unusedChanges` 中未出场的角色。核对不符退出 2，输入错误退出 1。听感和授权另核。
 
 ## 音画实现要点
 
@@ -412,7 +428,7 @@ npx tsx "$tools/screen-long-shots.ts" 帧时间线.json 成片.mp4 > 长镜检�
 
 ### 跨镜起手与接触
 
-从前一镜找手离开原姿势的首帧，再找手碰到目标的首帧。按实音区分蓄力和抢拍。起手与接触各有触发词就分两项，拟音绑在发声那一拍。
+从前一镜找手离开原姿势的首帧，再找手碰到目标的首帧。按实音区分蓄力和抢拍。拟音绑在发声那一拍。
 
 - `id` 始终指触发词所在配音段。局部动作在 `firstFrame` 填全片零起帧号，`basis` 记实测依据。
 - 仅当 `firstFrame` 跨配音段时，加 `firstFrameShotId` 指向实际入画的 `shots` 段，`progress` 各帧也须在该段。独立切镜用 `visualId`。
@@ -444,6 +460,17 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-action-timing.ts 跨�
 ```
 
 本例退出码为 2，`deltaFrames` 为 −140、0，表示起手早了 140 帧，接触准时。V3 第 10218 帧才起手，更新首项的 `firstFrame`、`basis` 并删掉 `firstFrameShotId` 后两项均为 0。脚本只核填报值，须带声连看并查[中间姿势](#成片抽帧)。
+
+## 握剑轨迹
+
+按[手势与持物画法](production-lessons.md#手势与持物画法)看完整动作。刚性握持且手、剑能分别导出轨迹时，再用下列检查量出偏差。[第 92 节冰剑戏](../../../../docs/productions/chapter070/section92/retrospective.md#两场冰剑戏为什么反复改)
+
+运行 `npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-grip.ts 握剑轨迹.json`。从两层各自的实际变换取值，统一到运镜前的同一像素坐标系，别把计划值填两遍。手绘、脱手、主动转柄或强透视镜头直接看画面。
+
+- 顶层填 `{startFrame,frameCount,maxGapPx,maxAngleDeg,tracks}`。帧号从 0 起，`maxGapPx` 限握点偏移和剑尖落点偏差，`maxAngleDeg` 限柄与握轴夹角。按本镜构图和允许误差设值。
+- 每只手填 `{hand,maxStepPx,minBladePx,samples,hits}`。按试渲定单帧最大位移，按同角度参照分别定近远手最短露刃。每帧一条 `{frame,palm:[x,y],axisDeg,weapon}`，`palm` 取手上应握住柄的点，`axisDeg` 是手形决定的指向剑尖的角度，向右为零，顺时针为正。
+- 空手省略 `weapon`，有剑填 `{grip:[x,y],tip:[x,y],guardPx,state}`。从握点到护手的距离为 `guardPx`。状态选 `forming`、`whole`、`broken`，只对完整剑身查长度。每条轨迹至少含一帧完整剑。
+- `hits` 按帧号列剑尖触击的 `{frame,point:[x,y],breaks}`，接点取对手当帧轮廓。接触时必须是 `whole`。不断填 `breaks: false`。下一帧断裂填 `breaks: true`，前一帧须为 `whole`，下一帧为 `broken`。无剑尖触击填空数组，刃侧接触另看原画。差异退出 2，输入错误退出 1。
 
 ## 落稳后的局部比对
 
@@ -545,12 +572,14 @@ npx tsx "$tools/locate-feedback.ts" 切镜.json --version V2 --fps 24 --cuts-sha
 | 画面清单 | 每段字段 | `sameArt` 复用依据 |
 | --- | --- | --- |
 | `scenes` | 镜号 `id`、唯一画段名 `visualId`、`frame`、`endFrame`、原图路径 `art`、文件哈希 `sha256` | 按清单声明的原图哈希匹配，改名仍能找到。实际文件另用[裁切检查](production-lessons.md#画面模糊与压缩块)核验。 |
-| `segments`、`list` 或 `shots[{id,f0,f1,frames}]` 中的 `frames` | `id,f,end` | 按画号 `art` 匹配，省略时用画段 `id`。 |
-| `visualShots` 或按画面分段的 `shots` | `id,startFrame,endFrame` | 同上。含配音字时的 `shots` 另配 `visualShots`。 |
+| `segments`、`list` 或 `shots[{id,f0,f1,frames}]` 中的 `frames` | `id,f,end` | 按画号 `art` 匹配，省略时用画段 `id`。嵌套画段取外层 `id` 作镜号。 |
+| `shots` 按镜头给起帧和帧数 | `id,frame,count` | 按 `art` 或唯一镜号 `id`。可带 `cues`，镜界按画面算。 |
+| `visualShots` 或按画面分段的 `shots` | `id,startFrame,endFrame` | 按 `art` 或画段 `id`。含配音字时的 `shots` 另配 `visualShots`。 |
 
 - 时码填 `分:秒[.毫秒]`。`matches` 列出当前画段、前后不同原图和复用段。用 `scenes` 时，输出的 `shotId` 是镜号，`id` 是原图路径。
 - `--version` 标明反馈版。定位时用 `--cuts-sha256` 核切镜表，抽帧时才核 `--video-sha256` 指定的 MP4。哈希取自该版验收记录，缺失时省略对应参数，另查交付记录。帧数和配音相同也可能换过画。
-- 时码只对应反馈版。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 才是 39a。
+- 跨版加 `--target 新版时间线.json --target-version V3`，可另给 `--target-fps`、`--target-cuts-sha256`。两版都写了字符串 `episode` 时，节号不符会报错。缺项时自行核节号。`segments`、`list`、`visualShots` 须显式给 `shotId`。按画面分段的 `shots` 缺 `shotId` 时用 `id`。
+- `target.matches` 按稳定镜号合并相连画段，给出新版回看范围，含首帧、不含结束帧，时码向上取整到毫秒。缺镜或同号画段不相连看 `issue`。拆镜、改号另查原话与动作。顶层 `frames`、`expectedVideo` 始终属于反馈版。[第 61 节](../../../../docs/productions/chapter070/section61/retrospective.md#下一节优先检查)的 07:47 在 V1 是 40，V2 是 39a。
 - `定位-V2.json` 可直接抽帧。合并同版请求时保留 `expectedVideo`，用 `totalFrames` 和 `fps` 核帧数与时序，PTS 按显示顺序连续，DTS 按包序严格递增。`expectedVideo.sha256` 对应 MP4，顶层 `sha256` 对应切镜表。
 
 **抽帧请求** 每项填非空 `purpose`，选零起显示帧号 `frame`、毫秒 `timeMs` 或区间 `[startFrame,endFrame)`。`timeMs` 从成片首帧起算，取非负整数，按采用音定位时计入片头和留白。

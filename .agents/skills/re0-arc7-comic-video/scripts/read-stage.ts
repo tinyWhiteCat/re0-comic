@@ -25,6 +25,8 @@ function deliveryRoute(procedures: string[]): Route {
   };
 }
 
+const voiceDefaults = ['声线', '定音', '人声处理', '读音', '片头', '补录'];
+
 export const routes: Record<string, Route> = {
   plan: {
     defaults: ['图稿与故事', '出图前', '审稿', '配乐音效'],
@@ -44,7 +46,7 @@ export const routes: Record<string, Route> = {
     style: { rows: ['日常/回忆彩图', '对话/人物关系彩图', '动作/冲击彩图'], sections: ['彩图：动画插画质感与可读的动作'] },
   },
   voice: {
-    defaults: ['声线', '人声处理', '读音', '片头', '补录'],
+    defaults: voiceDefaults,
     docs: [
       ['quality-checklist.md', ['配音']],
       ['delivery-and-publishing.md', ['短样交付']],
@@ -182,7 +184,7 @@ const roles: Record<string, { heading: string; defaults: string[] }> = {
   'hands-props': { heading: '手势与持物', defaults: ['图稿与故事', '字幕'] },
   timing: { heading: '动作与实音', defaults: ['字幕', '读音', '运镜与视频', '动作间隔'] },
   motion: { heading: '运镜', defaults: ['运镜与视频', '字幕', '片头', '片尾'] },
-  sound: { heading: '配音与混音', defaults: ['声线', '人声处理', '读音', '片头', '配乐音效', '补录'] },
+  sound: { heading: '配音与混音', defaults: [...voiceDefaults, '配乐音效'] },
   'cut-review': { heading: '成片复核', defaults: ['运镜与视频', '字幕', '片头', '片尾', '人声处理'] },
   cover: { heading: '封面制作', defaults: ['封面', '封面节号'] },
   'cover-review': { heading: '封面复核', defaults: ['封面', '封面节号'] },

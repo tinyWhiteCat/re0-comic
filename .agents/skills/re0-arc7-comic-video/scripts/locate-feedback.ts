@@ -22,6 +22,7 @@ const scene = z.object({
   keys: z.array(z.tuple([z.number().min(1), percent, percent])).nonempty().optional(),
 });
 const boardShot = z.object({ id, f0: frame, f1: frame, frames: z.array(segment).nonempty() });
+const countedShot = base.extend({ frame, count: z.int().positive() });
 const header = z.looseObject({
   fps: positive.optional(), frames: z.int().positive().optional(),
 });
@@ -66,6 +67,16 @@ function readCuts(input: z.infer<typeof header>): Cut[] {
   if (!Array.isArray(shots) || !shots.length) throw Error('缺少画面清单。');
   if (!Array.isArray(shots[0]?.frames)) {
     if (shots.some(s => s?.words || s?.chars)) throw Error('shots 含配音字时，请用实际切镜表或补上 visualShots。');
+    if (shots[0]?.frame !== undefined && shots[0]?.startFrame === undefined) {
+      // film/timeline.json stores one row per shot. Caption cues can overlap cuts.
+      const seen = new Set<string>();
+      return z.array(countedShot).parse(shots).map(s => {
+        if (seen.has(s.id)) throw Error(`重复镜号 ${s.id}。`);
+        if (s.shotId !== undefined && s.shotId !== s.id) throw Error(`第 ${s.id} 镜与 shotId 不符。`);
+        seen.add(s.id);
+        return cut(s, s.frame, frame.parse(s.frame + s.count), s.id);
+      });
+    }
     return z.array(span).parse(shots).map(s => cut(s, s.startFrame, s.endFrame, s.shotId ?? s.id));
   }
   return z.array(boardShot).parse(shots).flatMap(s => {
@@ -92,18 +103,42 @@ export function parseCuts(data: unknown, fps?: number) {
   return { fps, frames: end, cuts };
 }
 
-export async function locateFeedback(file: string, version: string, times: string[], rate?: number, videoSha256?: string, cutsSha256?: string) {
-  if (!version?.trim() || !times.length) throw Error('请提供反馈对应的版本和至少一个时码。');
-  if (videoSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(videoSha256)) throw Error('请提供这版成片的完整 SHA-256。');
+type Timeline = { file: string; version: string; fps?: number; cutsSha256?: string };
+
+async function readTimeline({ file, version, fps: rate, cutsSha256 }: Timeline) {
+  if (!file?.trim() || !version?.trim()) throw Error('请提供切镜表路径和版本。');
   const bytes = await readFile(file);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
-  if (cutsSha256 !== undefined && sha256 !== cutsSha256.toLowerCase()) throw Error('切镜表 SHA-256 与反馈版记录不符。');
+  if (cutsSha256 !== undefined && sha256 !== cutsSha256.toLowerCase()) throw Error(`切镜表 SHA-256 与 ${version} 记录不符。`);
   const data = JSON.parse(bytes.toString());
   const declared = typeof data?.version === 'string' ? data.version.trim() : '';
   if (/^V\d+(?:\.\d+)*$/i.test(declared) && version.trim().toUpperCase() !== declared.toUpperCase()) {
-    throw Error(`反馈版本 ${version} 与时间线版本 ${declared} 不符。`);
+    throw Error(`指定版本 ${version} 与时间线版本 ${declared} 不符。`);
   }
   const { fps, frames: totalFrames, cuts } = parseCuts(data, rate);
+  const episode = typeof data?.episode === 'string' ? data.episode.trim() : '';
+  return { file, version, sha256, fps, totalFrames, cuts, episode };
+}
+
+// Contiguous panels can make up one shot. A later replay is a separate occurrence.
+function shotRange(cuts: Cut[], id: string) {
+  const parts = cuts.filter(c => c.shotId === id);
+  if (!parts.length || parts.some((c, i) => i > 0 && parts[i - 1].endFrame !== c.startFrame)) return;
+  return { startFrame: parts[0].startFrame, endFrame: parts.at(-1)!.endFrame };
+}
+
+function seekTime(frame: number, fps: number) {
+  // Round up so seeking to the displayed millisecond won't land on the preceding frame.
+  const ms = Math.ceil(frame * 1000 / fps);
+  return [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60].map(n => String(n).padStart(2, '0')).join(':')
+    + '.' + String(ms % 1000).padStart(3, '0');
+}
+
+export async function locateFeedback(file: string, version: string, times: string[], rate?: number,
+  videoSha256?: string, cutsSha256?: string, target?: Timeline) {
+  if (!version?.trim() || !times.length) throw Error('请提供反馈对应的版本和至少一个时码。');
+  if (videoSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(videoSha256)) throw Error('请提供这版成片的完整 SHA-256。');
+  const { sha256, fps, totalFrames, cuts, episode } = await readTimeline({ file, version, fps: rate, cutsSha256 });
   const frames: { frame: number; purpose: string }[] = [];
   const matches = times.map(time => {
     const m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(time);
@@ -133,21 +168,45 @@ export async function locateFeedback(file: string, version: string, times: strin
     ? '按 scenes 声明的原图 SHA-256 找复用段。另核实际文件、裁切和叠画。'
     : '只按画面分段定位。使用普通 shots 时，先核对每段是否对应实际切画。';
   const expectedVideo = { fps, totalFrames, sha256: videoSha256?.toLowerCase() };
-  return { version, file, sha256, fps, totalFrames, expectedVideo, matches, frames, note };
+  const report = { version, file, sha256, fps, totalFrames, expectedVideo, matches, frames, note };
+  if (!target) return report;
+  const { cuts: newer, episode: targetEpisode, ...info } = await readTimeline(target);
+  if (episode && targetEpisode && episode !== targetEpisode) {
+    throw Error(`反馈版与目标版的节号不符（${episode}、${targetEpisode}），不能按镜号匹配。`);
+  }
+  const ranges = matches.map(({ time, current: { shotId } }) => {
+    if (!shotId) return { time, issue: '反馈画段缺少镜号。' };
+    if (!shotRange(cuts, shotId)) return { time, shotId, issue: '反馈版有多处同名镜头。' };
+    const range = shotRange(newer, shotId);
+    if (!range) return { time, shotId, issue: '目标版缺少该镜号或有多处同名镜头。' };
+    return { time, shotId, ...range, startTime: seekTime(range.startFrame, info.fps), endTime: seekTime(range.endFrame, info.fps) };
+  });
+  return { ...report, target: { ...info, matches: ranges,
+    note: '按同一节的稳定镜号列出回看区间，含首帧、不含末端，时码向上取整到毫秒。拆镜或重编号后须核对台词和动作。具体动作落点需看画面。顶层抽帧请求仍对应反馈版。' } };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const help = '用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/locate-feedback.ts 切镜.json --version V1 [--fps 24] [--cuts-sha256 切镜表哈希] [--video-sha256 成片哈希] 04:02 07:03.125\n' +
-    '用反馈版恒定帧率成片的 scenes、segments、list、shots[].frames 或 visualShots / shots。帧号从 0 起，含起帧不含结束帧。scenes 按原图 SHA-256 查复用。';
+    '用反馈版恒定帧率成片的 scenes、segments、list、shots[].frames 或 visualShots / shots。shots 也可用 id,frame,count。帧号从 0 起，含起帧不含结束帧。scenes 按原图 SHA-256 查复用。\n' +
+    '可加 --target 新版切镜.json --target-version V2 [--target-fps 24] [--target-cuts-sha256 新版切镜表哈希]，按稳定镜号找回看区间。';
   try {
     const { values, positionals: [file, ...times] } = parseArgs({ allowPositionals: true, options: {
       version: { type: 'string' }, fps: { type: 'string' }, 'video-sha256': { type: 'string' },
       'cuts-sha256': { type: 'string' }, help: { type: 'boolean' },
+      target: { type: 'string' }, 'target-version': { type: 'string' },
+      'target-fps': { type: 'string' }, 'target-cuts-sha256': { type: 'string' },
     } });
     if (values.help) console.log(help);
     else if (!file || !values.version || !times.length) throw Error(help);
-    else console.log(JSON.stringify(await locateFeedback(file, values.version, times,
-      values.fps === undefined ? undefined : Number(values.fps), values['video-sha256'], values['cuts-sha256']), null, 2));
+    else {
+      const target = values.target && values['target-version'] ? {
+        file: values.target, version: values['target-version'], cutsSha256: values['target-cuts-sha256'],
+        fps: values['target-fps'] === undefined ? undefined : Number(values['target-fps']),
+      } : undefined;
+      if (!target && Object.keys(values).some(k => k.startsWith('target'))) throw Error('请同时指定 --target 和 --target-version。');
+      console.log(JSON.stringify(await locateFeedback(file, values.version, times,
+        values.fps === undefined ? undefined : Number(values.fps), values['video-sha256'], values['cuts-sha256'], target), null, 2));
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

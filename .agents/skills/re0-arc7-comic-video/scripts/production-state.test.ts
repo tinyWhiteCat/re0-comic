@@ -54,6 +54,77 @@ test('a character cannot inherit the narrator voice at run or freeze, even with 
   }
   assert.equal(existsSync(marker), false);
 });
+test('new episode can pin a read-only copy of the opening cast before the first voice run', () => {
+  const f = fixture();
+  const fresh = path.join(f.dir, 'new.json');
+  const init = () => spawnSync(process.execPath, ['--import', 'tsx', cli, 'init', fresh, '--with-plan', '--with-cast'], { encoding: 'utf8' });
+  const created = init();
+  assert.equal(created.status, 0, created.stderr);
+  const start = JSON.parse(readFileSync(fresh, 'utf8'));
+  const snapshot = path.join(f.dir, 'cast-initial.json');
+  assert.deepEqual(start.stages.voice.inputs, ['cast-initial.json']);
+  assert.equal(start.castInitialSha256, createHash('sha256').update(readFileSync(snapshot)).digest('hex'));
+  assert.deepEqual(readFileSync(snapshot), readFileSync(new URL('../../../../docs/voice-profiles/arc7-fish-cast.json', import.meta.url)));
+  assert.equal(f.freeze('storyboard').status, 0);
+  const state = JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  state.castInitialSha256 = start.castInitialSha256;
+  state.stages.voice.inputs.push('cast-initial.json');
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  writeFileSync(snapshot, 'changed');
+  const cmd = [process.execPath, '-e', 'process.exit(0)'];
+  f.configure('voice', cmd);
+  assert.match(f.run('run', 'voice', '--', ...cmd).stderr, /开工表摘要/);
+  assert.match(f.freeze('voice', { actualListening: true }).stderr, /开工表摘要/);
+  assert.equal(init().status, 1);
+  assert.equal(readFileSync(snapshot, 'utf8'), 'changed');
+  assert.equal(f.run('init', '--with-cast').status, 1);
+  const other = path.join(f.dir, 'other.json');
+  assert.equal(spawnSync(process.execPath, ['--import', 'tsx', cli, 'init', other, '--with-cast']).status, 1);
+  assert.ok(!existsSync(other));
+  assert.equal(readFileSync(snapshot, 'utf8'), 'changed');
+});
+test('voice freeze binds actual requests and the pre-edit cast to a reviewed take, even after promotion', () => {
+  const f = fixture();
+  assert.equal(f.freeze('storyboard').status, 0);
+  const state = JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  const step = state.stages.voice;
+  const save = (name: string, value: unknown) => writeFileSync(path.join(f.dir, name), JSON.stringify(value));
+  const plan = JSON.parse(readFileSync(path.join(f.dir, 'voice-plan.json'), 'utf8'));
+  const cast = JSON.parse(readFileSync(new URL('../../../../docs/voice-profiles/arc7-fish-cast.json', import.meta.url), 'utf8'));
+  const actor = cast.find((r: { speaker: string }) => r.speaker === '加菲尔');
+  actor.status = 'candidate';
+  save('cast-initial.json', cast);
+  step.inputs.push('cast-initial.json');
+  plan.groups.push({ id: '02', speaker: actor.speaker, voice: actor.voice, text: '走！', displayText: '走！' });
+  save('voice-plan.json', plan);
+  for (const g of plan.groups) {
+    const file = g.id + '.mp3';
+    writeFileSync(path.join(f.dir, file), g.id);
+    save(file + '.request.json', { endpoint: 'https://openrouter.ai/api/v1/audio/speech',
+      body: { voice: g.voice, model: plan.model, provider: { only: ['fish-audio'] }, input: g.text, response_format: 'mp3' } });
+    step.outputs.push(file, file + '.request.json');
+  }
+  const request = step.outputs.pop();
+  const freeze = () => f.freeze('voice', { actualListening: true });
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  assert.match(f.freeze('voice').stderr, /尚未实听/);
+  assert.match(freeze().stderr, /加菲尔.*实听记录/);
+  step.outputs.push('cast-review.json');
+  save('cast-review.json', { episode: state.episode, reviews: [{
+    speaker: actor.speaker, voice: actor.voice, review: '喊声短促有力。',
+    evidence: [{ id: '02', sha256: createHash('sha256').update('02').digest('hex') }],
+  }] });
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  assert.match(freeze().stderr, /缺少 02.mp3.request.json/);
+  step.outputs.push(request);
+  writeFileSync(f.stateFile, JSON.stringify(state));
+  const result = freeze();
+  assert.equal(result.status, 0, result.stderr);
+  actor.status = 'adopted';
+  save('cast-initial.json', cast);
+  assert.match(freeze().stderr, /开工音色表发生了变化/);
+  assert.equal(f.run('check', 'voice').status, 2);
+});
 test('cannot execute rendering before reviewed voice; failed dependency never runs command', () => {
   const f = fixture(); assert.equal(f.freeze('storyboard').status, 0);
   const marker = path.join(f.dir, 'executed');

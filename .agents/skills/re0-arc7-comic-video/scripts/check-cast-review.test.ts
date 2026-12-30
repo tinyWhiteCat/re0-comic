@@ -56,6 +56,50 @@ test('changing a picture invalidates every reuse, a changed reference invalidate
   await assert.rejects(castInventory(board, reference), /20 镜.*哈希/);
 });
 
+test('release manifest rechecks the actual replacements and gives each sampled pose a stable ID', async t => {
+  const { dir, board, reference, marks } = await fixture(t);
+  const [, front, side, gate] = marks.frames;
+  const sample = { path: front.art, sha256: front.sha256, local: 3 };
+  const shots = [
+    { id: '20', source: gate.art, sha256: gate.sha256, frames: [sample] },
+    { id: '21', source: gate.art, sha256: gate.sha256, frame: 30, count: 20,
+      frames: [{ path: side.art, sha256: side.sha256, frame: 31 }, { ...sample, frame: 33 }] },
+  ];
+  await writeFile(board, JSON.stringify({ frameCount: 3, shots }));
+  const inventory = await castInventory(board, reference, true);
+  assert.deepEqual(inventory.frames.map(f => f.id), ['20', '20@3', '21', '21@1', '21@3']);
+  const diff = checkCastReview(inventory, marks);
+  assert.deepEqual(diff.changed, ['20']);
+  assert.deepEqual(diff.missing, ['20@3', '21@1', '21@3']);
+  assert.deepEqual(diff.removed, ['20a', '20B']);
+  assert.deepEqual(diff.absent, ['21']);
+  const cli = fileURLToPath(new URL('./check-cast-review.ts', import.meta.url));
+  const result = spawnSync(process.execPath, ['--import', 'tsx', cli, '--manifest', board, reference], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), inventory);
+  await writeFile(path.join(dir, side.art), 'different animation');
+  await assert.rejects(castInventory(board, reference, true), /21@1.*清单哈希/);
+  await writeFile(path.join(dir, gate.art), 'different main art');
+  await assert.rejects(castInventory(board, reference, true), /20 镜.*清单哈希/);
+});
+
+test('release manifest rejects incomplete or conflicting frame records', async t => {
+  const { board, reference, marks } = await fixture(t);
+  const [{ art, sha256 }] = marks.frames;
+  const sample = { path: art, sha256, local: 2, frame: 12 };
+  async function check(frames: unknown[], frameCount = frames.length) {
+    const shot = { id: '20', frame: 10, count: 5, source: art, sha256, frames };
+    await writeFile(board, JSON.stringify({ frameCount, shots: [shot] }));
+    return castInventory(board, reference, true);
+  }
+  await assert.rejects(check([], 1), /frameCount/);
+  await assert.rejects(check([sample, sample]), /重复/);
+  await assert.rejects(check([{ ...sample, sha256: undefined }]), /sha256/);
+  await assert.rejects(check([{ ...sample, frame: 13 }]), /帧号不符/);
+  await assert.rejects(check([{ ...sample, frame: 15, local: 5 }]), /超出/);
+  await assert.rejects(check([{ ...sample, frame: undefined, local: undefined }]), /缺镜内帧号/);
+});
+
 test('cast CLI distinguishes an unfilled sheet from reviewed coverage and malformed evidence', async t => {
   const { dir, board, reference, marks } = await fixture(t);
   const cli = fileURLToPath(new URL('./check-cast-review.ts', import.meta.url));

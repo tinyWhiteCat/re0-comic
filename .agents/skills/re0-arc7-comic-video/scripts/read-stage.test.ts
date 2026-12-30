@@ -11,6 +11,46 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('92 checks the same action from storyboard to revised footage and distinguishes feedback and target timelines', async () => {
+  const boards = await buildContext('storyboard', { after: ['plan'], risks: ['cast', 'continuity'] });
+  assert.match(boards.text, /按动词拆拍.*旁白交代.*看不清先后再拆镜/);
+  assert.match(boards.text, /发饰侧别.*补画/);
+  assert.match(boards.text, /异形兵器.*刃尖.*握点.*关节/);
+  assert.match((await buildRole('dialogue')).text, /乳姐妹.*同一个奶娘/);
+  const visuals = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(visuals.text, /隐藏武器.*掌根接袖.*露刃长度.*刚性握持.*双层轨迹.*check-grip/);
+  assert.doesNotMatch(visuals.text, /连击[^。]*--risk hands/);
+  assert.match(visuals.text, /推镜和震动.*指尖与发顶/);
+  assert.match(visuals.text, /鼻尖和下巴.*嘴形/);
+  for (const key of ['hands', 'action']) {
+    const excerpt = await buildRole('motion', { risks: [key] });
+    assert.match(excerpt.text, /连续换剑.*回弹.*袖口遮挡.*check-grip/);
+  }
+  const review = await buildContext('review', { after: ['render'], repair: true, risks: ['frames', 'cast'] });
+  assert.match(review.text, /改画复查.*check-cast-review\.ts --manifest/);
+  assert.match(review.text, /target\.matches.*镜号.*顶层.*反馈版/);
+  assert.equal(review.text.match(/--target-version\b/g)?.length, 1);
+  assert.match(review.text, /动作词.*画格.*旁白交代/);
+});
+
+test('92 separates pre-recording decisions and post-mix listening on the routed checklists', async () => {
+  const voice = await buildContext('voice', { repair: true });
+  const soundRole = await buildRole('sound', { repair: true });
+  const policy = tableRows(voice.text, ['定音']);
+  assert.equal(tableRows(soundRole.text, ['定音']), policy);
+  assert.match(policy, /cast-initial\.json.*候选.*新角色.*换声.*check-voice-cast\.ts.*--trial.*全员沿用.*实听.*全部录音/);
+  for (const page of [voice, soundRole]) {
+    assert.equal(page.text.match(/--trial\b/g)?.length, 1);
+    assert.doesNotMatch(page.text, /--with-cast|改表前存/);
+  }
+  assert.match(voice.text, /迎战和打趣女儿/);
+  assert.match(voice.text, /读音别名后额外加的逗号/);
+  const sound = await buildContext('sound', { after: ['voice', 'alignment'] });
+  assert.match(sound.text, /--quiet-below.*留白.*人群/);
+  assert.doesNotMatch(sound.text, /--trial|cast-initial\.json/);
+  assert.match((await buildLesson('sound')).text, /quietRanges.*quietWindows.*silentWindows/);
+});
+
 test('88 raises costume, dialogue and held poses before drawing, including incremental handoffs', async () => {
   const plan = await buildContext('plan');
   assert.match(plan.text, /前次返修.*当期采用图.*实际请求/);
@@ -635,8 +675,10 @@ test('the reading guide covers all risks and names only available roles, lessons
   const entries = (flag: string) => new Set([...guide.matchAll(new RegExp('--' + flag + ' ([a-z-]+)', 'g'))].map(m => m[1]!));
   assert.deepEqual(entries('risk'), new Set(Object.keys(risks)));
   for (const role of entries('role')) await buildRole(role);
-  for (const topic of entries('lesson')) await buildLesson(topic);
-  for (const channel of entries('channel')) await buildContext('delivery', { channel });
+  for (const topic of entries('lesson')) assertDistinctInstructions(await buildLesson(topic));
+  for (const channel of entries('channel')) {
+    assertDistinctInstructions(await buildContext('delivery', { channel, repair: true, after: ['package'] }));
+  }
 });
 
 test('successive stage reads do not repeat previously delivered instructions under different headings', async () => {
@@ -1275,6 +1317,8 @@ test('review drafts use estimates and release drafts use actual timing', async (
   assert.match((await buildContext('storyboard')).text, /转场和估时/);
   const release = await buildContext('package');
   assert.match(release.text, /最终 MP4 的画面和实际时码/);
+  assert.match(section(release.text, '打包'), /试排台词最多[\s\S]*验包/);
+  assert.doesNotMatch(section(release.text, '打包与交付'), /试排/);
   assert.doesNotMatch(release.text, /转场和估时/);
 });
 
