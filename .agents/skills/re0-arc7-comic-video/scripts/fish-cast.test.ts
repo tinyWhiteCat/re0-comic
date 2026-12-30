@@ -27,21 +27,26 @@ test('Fish keeps each speaker consistent across spelling variants and episodes',
   assert.equal(next.groups[1].voice, other.voice);
 });
 
-test('第 97 节的「幼年昴」和第 98 节的「昴」分别保留各自的童声', async () => {
+test('第 97 节的「幼年昴」和第 98 节的「昴」连同别名统一使用 TDKpro', async () => {
   const cast = await loadFishCast();
-  const groups = [intro, line('32-03', '幼年昴'), line('41-01', '昴（幼年）')];
-  const options = { requireAdopted: true };
-  const plan = resolveFishPlan({ episode: '97', groups }, cast, options);
-  const [, child, alias] = plan.groups;
-  assert.equal(child.voice, '32c775efe12d461288c67310f4f12ebb');
-  assert.deepEqual([alias.speaker, alias.voice], ['幼年昴', child.voice]);
-  const next = resolveFishPlan({ episode: '98', groups: [intro, line('01', '菜月昴')] }, cast, options);
-  assert.equal(next.groups[1].speaker, '昴');
-  assert.equal(next.groups[1].voice, '75de42d9e8bb4f88ae58315d89c47e4d');
-  for (const voice of [next.groups[1].voice, '4094f6cef28a452f933eeaa670b93e52']) {
-    const stale = { ...plan, groups: [intro, { ...child, voice }] };
-    assert.throws(() => resolveFishPlan(stale, cast), /幼年昴.*音色不符/);
+  const tdk = '6cd1ff0b5de0466da930c1993629704a';
+  const roles = [
+    { episode: '97', speaker: '幼年昴', aliases: ['昴（幼年）', '菜月昴（幼年）', '幼年菜月昴', '缩小后的昴'] },
+    { episode: '98', speaker: '昴', aliases: ['菜月昴', '菜月·昴', '菜月・昴'] },
+  ];
+  for (const { episode, speaker, aliases } of roles) {
+    const lines = [speaker, ...aliases].map((name, i) => line(`01-${i + 1}`, name));
+    const plan = resolveFishPlan({ episode, groups: [intro, ...lines] }, cast, { requireAdopted: true });
+    for (const group of plan.groups.slice(1)) {
+      assert.deepEqual([group.speaker, group.voice], [speaker, tdk]);
+    }
+    for (const voice of ['32c775efe12d461288c67310f4f12ebb', '75de42d9e8bb4f88ae58315d89c47e4d', '4094f6cef28a452f933eeaa670b93e52']) {
+      const stale = { episode, groups: [intro, { ...lines[0], voice }] };
+      assert.throws(() => resolveFishPlan(stale, cast), /昴.*音色不符/);
+    }
   }
+  const normal = resolveFishPlan({ episode: '01', groups: [intro, line('01', '常态昴')] }, cast);
+  assert.notEqual(normal.groups[1].voice, tdk);
 });
 
 test('shared Fish voices keep separate speakers and require approval for each role', async () => {
