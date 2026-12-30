@@ -15,6 +15,23 @@ const base = z.object({
 });
 const segment = base.extend({ f: frame, end: frame });
 const span = base.extend({ startFrame: frame, endFrame: frame });
+const shotLength = z.int().positive().optional();
+export const shotRange = z.object({
+  id, startFrame: frame.optional(), endFrame: frame.optional(),
+  frame: frame.optional(), count: shotLength, frames: shotLength,
+}).transform((s, ctx) => {
+  const n = s.count ?? s.frames;
+  const { startFrame, endFrame } = s.frame !== undefined && n !== undefined
+    ? { startFrame: s.frame, endFrame: s.frame + n } : s;
+  if (startFrame === undefined || endFrame === undefined || endFrame <= startFrame || !Number.isSafeInteger(endFrame) ||
+      [s.startFrame, s.frame].some(f => f !== undefined && f !== startFrame) ||
+      (s.endFrame !== undefined && s.endFrame !== endFrame) ||
+      [s.count, s.frames].some(v => v !== undefined && v !== endFrame - startFrame)) {
+    ctx.addIssue({ code: 'custom', message: `请核对第 ${s.id} 镜的起止帧和帧数，各字段须完整且一致。` });
+    return z.NEVER;
+  }
+  return { id: s.id, startFrame, endFrame };
+});
 const percent = z.number().min(0).max(100);
 const scene = z.object({
   id, visualId: id, art: id, sha256: z.string().regex(/^[a-f0-9]{64}$/i).toLowerCase(),
@@ -35,7 +52,7 @@ function cut(input: z.infer<typeof base>, startFrame: number, endFrame: number, 
   return { id: input.art ?? input.id, startFrame, endFrame, shotId, maxZoom: largest || undefined };
 }
 
-type Cut = ReturnType<typeof cut> & { visualId?: string; artSha256?: string };
+type Cut = ReturnType<typeof cut> & { visualId?: string; artSha256?: string; drawingCount?: number };
 
 function readCuts(input: z.infer<typeof header>): Cut[] {
   const { visualShots, segments, list, shots, scenes } = input;
@@ -65,8 +82,16 @@ function readCuts(input: z.infer<typeof header>): Cut[] {
   }
   if (!Array.isArray(shots) || !shots.length) throw Error('缺少画面清单。');
   if (!Array.isArray(shots[0]?.frames)) {
-    if (shots.some(s => s?.words || s?.chars)) throw Error('shots 含配音字时，请用实际切镜表或补上 visualShots。');
-    return z.array(span).parse(shots).map(s => cut(s, s.startFrame, s.endFrame, s.shotId ?? s.id));
+    // Adopted video timelines retain speech metadata alongside their frame-counted cuts.
+    if (shots.some(s => (s?.words || s?.chars) &&
+      !(s.frame !== undefined && s.count !== undefined && typeof s.videoSource === 'string' && s.videoSource.trim()))) {
+      throw Error('shots 含配音字时，请用实际切镜表或补上 visualShots。');
+    }
+    return z.array(base.and(shotRange)).parse(shots).map((s, i) => {
+      const range = cut(s, s.startFrame, s.endFrame, s.shotId ?? s.id);
+      const drawings = shots[i].drawings;
+      return Array.isArray(drawings) && drawings.length > 1 ? { ...range, drawingCount: drawings.length } : range;
+    });
   }
   return z.array(boardShot).parse(shots).flatMap(s => {
     if (s.frames[0].f !== s.f0 || s.frames.at(-1)!.end !== s.f1 ||
@@ -129,16 +154,20 @@ export async function locateFeedback(file: string, version: string, times: strin
     for (const c of sameArt) sample(c.startFrame, '复用', c);
     return { time, frame, previous, current, next, sameArt };
   });
-  const note = cuts[0].artSha256
+  let note = cuts[0].artSha256
     ? '按 scenes 声明的原图 SHA-256 找复用段。另核实际文件、裁切和叠画。'
     : '只按画面分段定位。使用普通 shots 时，先核对每段是否对应实际切画。';
+  if (matches.some(m => m.current.drawingCount)) {
+    note += ' 命中含多幅画的镜头，drawingCount 仅为素材数。按成片另核镜内换图、叠画和复用。';
+  }
   const expectedVideo = { fps, totalFrames, sha256: videoSha256?.toLowerCase() };
   return { version, file, sha256, fps, totalFrames, expectedVideo, matches, frames, note };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const help = '用法  npx tsx .agents/skills/re0-arc7-comic-video/scripts/locate-feedback.ts 切镜.json --version V1 [--fps 24] [--cuts-sha256 切镜表哈希] [--video-sha256 成片哈希] 04:02 07:03.125\n' +
-    '用反馈版恒定帧率成片的 scenes、segments、list、shots[].frames 或 visualShots / shots。帧号从 0 起，含起帧不含结束帧。scenes 按原图 SHA-256 查复用。';
+    '用反馈版恒定帧率成片的 scenes、segments、list、shots[].frames 或 visualShots / shots。帧号从 0 起，含起帧不含结束帧。scenes 按原图 SHA-256 查复用。\n' +
+    '普通 shots 支持 startFrame/endFrame、frame/count 或 frame/frames。含配音字时只接受带 videoSource 的 frame/count 或单独的画面清单。';
   try {
     const { values, positionals: [file, ...times] } = parseArgs({ allowPositionals: true, options: {
       version: { type: 'string' }, fps: { type: 'string' }, 'video-sha256': { type: 'string' },

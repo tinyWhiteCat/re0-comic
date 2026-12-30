@@ -46,11 +46,12 @@ const tracks = z.array(z.strictObject({
 })).nonempty();
 const state = z.preprocess(value => typeof value === 'string' ? { value } : value,
   z.strictObject({ value: label, reason: label.optional(), hiddenBy: label.optional() }));
+type ReportIssue = (scope: string, message: string) => void;
 
 // Track only the declared intervals. A close-up can hide an actor without changing their location.
-function checkContinuity(board: ObjectValue, frames: ObjectValue[], fail: (scope: string, message: string) => void) {
+function checkContinuity(declarations: unknown, frames: ObjectValue[], fail: ReportIssue) {
   const review: Array<{ key: string; from: string; to: string; reason: string }> = [];
-  const plan = tracks.safeParse(board.visualDesign.continuityTracks);
+  const plan = tracks.safeParse(declarations);
   if (!plan.success) {
     fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值，expectedValue 须为非空文本。');
     return review;
@@ -89,6 +90,51 @@ function checkContinuity(board: ObjectValue, frames: ObjectValue[], fail: (scope
         lastVisible = id;
       }
       previous = value;
+    }
+  }
+  return review;
+}
+
+// A local repair can change a prop without changing the approved grip. Compare
+// the declarations too, so editing all values and the constraint together fails.
+function checkPreservedTracks(
+  keys: string[], prior: ObjectValue, before: ObjectValue[], board: ObjectValue, after: ObjectValue[], fail: ReportIssue,
+) {
+  const oldTracks = tracks.safeParse(prior.visualDesign?.continuityTracks).data ?? [];
+  const newTracks = tracks.safeParse(board.visualDesign?.continuityTracks).data ?? [];
+  const indices = new Map(after.map((f, i) => [f.id, i]));
+  const review: Array<{ key: string; from: string; to: string; expectedValue: string; frameIds: string[] }> = [];
+  for (const key of new Set(keys)) {
+    const scope = 'preserve:' + key;
+    const selected = oldTracks.filter(t => t.key === key);
+    if (!selected.length) {
+      fail(scope, '上版缺少有效的固定区间。请核字段名及各段 expectedValue。');
+      continue;
+    }
+    let validPrior = true;
+    checkContinuity(selected, before, (where, message) => {
+      validPrior = false;
+      fail(scope, `上版 ${where} ${message}`);
+    });
+    if (!validPrior) continue;
+    for (const { from, to, expectedValue } of selected) {
+      if (!expectedValue) {
+        fail(scope, `上版 ${from} → ${to} 未设置 expectedValue，不能作为固定区间。`);
+        continue;
+      }
+      const start = indices.get(from), end = indices.get(to);
+      if (start === undefined || end === undefined || end < start ||
+          !newTracks.some(t => t.key === key && t.from === from && t.to === to && t.expectedValue === expectedValue)) {
+        fail(scope, `须保留上版 ${from} → ${to} 的「${expectedValue}」及起止镜号。`);
+        continue;
+      }
+      const old = before.slice(before.findIndex(f => f.id === from), before.findIndex(f => f.id === to) + 1);
+      const frameIds = after.slice(start, end + 1).map(f => f.id);
+      const oldIds = new Set(old.map(f => f.id));
+      if (!isDeepStrictEqual(frameIds.filter(id => oldIds.has(id)), [...oldIds])) {
+        fail(scope, `上版 ${from} → ${to} 内有画幅被删或调序，请核保留范围。`);
+      }
+      review.push({ key, from, to, expectedValue, frameIds });
     }
   }
   return review;
@@ -143,7 +189,9 @@ function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
 }
 
 // A shot owns its outgoing transition. Compare by ID so inserted shots don't shift every later cut.
-async function compareTransitions(file: string, board: ObjectValue, previousFile: string, shots: ObjectValue[]) {
+async function compareTransitions(
+  file: string, board: ObjectValue, previousFile: string, shots: ObjectValue[], preserve: string[], fail: ReportIssue,
+) {
   const prior = JSON.parse(await readFile(previousFile, 'utf8'));
   if (prior?.episode && board.episode && prior.episode !== board.episode) throw Error('Cannot compare different episodes');
   const before = storyboardFrames(prior, 'previous');
@@ -226,6 +274,7 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
   });
   return {
     transitionReview,
+    ...(preserve.length && { preservationReview: checkPreservedTracks(preserve, prior, before, board, shots, fail) }),
     narrationReview: narrationReview(before, shots),
     ...(settingsChanged && { reusedArtReview: {
       previousRevision, currentRevision, matches, unverified,
@@ -234,7 +283,9 @@ async function compareTransitions(file: string, board: ObjectValue, previousFile
   };
 }
 
-export async function checkStoryboardSources(file: string, root = process.cwd(), previousFile?: string) {
+export async function checkStoryboardSources(file: string, root = process.cwd(), previousFile?: string, preserve: string[] = []) {
+  if (preserve.length && !previousFile) throw Error('--preserve requires --previous');
+  if (preserve.some(key => !key.trim())) throw Error('--preserve requires a nonempty key');
   const issues: Array<{ scope: string; message: string }> = [];
   const fail = (scope: string, message: string) => { issues.push({ scope, message }); };
   const object = (v: unknown, scope: string): ObjectValue => {
@@ -317,9 +368,9 @@ export async function checkStoryboardSources(file: string, root = process.cwd(),
   }
   const frames = shots.length && shotIds.size === shots.length ? storyboardFrames(board) : [];
   const tracked = board.visualDesign?.continuityTracks !== undefined && frames.length
-    ? { continuityReview: checkContinuity(board, frames, fail) } : {};
+    ? { continuityReview: checkContinuity(board.visualDesign.continuityTracks, frames, fail) } : {};
   const comparison: Partial<Awaited<ReturnType<typeof compareTransitions>>> =
-    previousFile && frames.length ? await compareTransitions(file, board, previousFile, frames) : {};
+    previousFile && frames.length ? await compareTransitions(file, board, previousFile, frames, preserve, fail) : {};
   return {
     valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length,
     semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(frames), ...tracked, ...comparison,
@@ -328,9 +379,9 @@ export async function checkStoryboardSources(file: string, root = process.cwd(),
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-      root: { type: 'string' }, previous: { type: 'string' }, help: { type: 'boolean' },
+      root: { type: 'string' }, previous: { type: 'string' }, preserve: { type: 'string', multiple: true }, help: { type: 'boolean' },
     } });
-    if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS]
+    if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS [--preserve KEY]...]
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
 dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句有后文时，nextSpoken 给出下一段有声口播，跳过无词画面。提示不影响 valid。
 先用 read-narration.ts 分镜.json 连读全稿，再核回答、回避和话题转向。是否听得懂仍须人工判断。
@@ -338,6 +389,7 @@ dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句�
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 有明确依据且区间内不得变化时，设 expectedValue 核对首幅、子镜和遮挡期间的记录。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。
+局部返修可重复加 --preserve 握法 等字段名。上版该字段各区间须有 expectedValue。本版须保留该值、起止镜号和原画幅顺序，可插入同状态子镜。按 preservationReview 逐幅人工看图。
 按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
 narrationReview 按两版各自的口播顺序列出改动段落和前后各一镜有声台词。跳过无词画面，重叠或相邻段合并。请人工连读。
 visualDesign 的 settingsRevision、characters、overrides 或 references 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
@@ -345,7 +397,7 @@ visualDesign 的 settingsRevision、characters、overrides 或 references 有变
 transitionReview 列出需复看两侧画面的接点和新旧转场原文。to 为空表示片尾。提醒不影响 valid。`);
     else {
       if (positionals.length !== 1 || values.previous === '' || values.root === '') throw Error('Invalid arguments');
-      const result = await checkStoryboardSources(positionals[0], values.root, values.previous);
+      const result = await checkStoryboardSources(positionals[0], values.root, values.previous, values.preserve);
       console.log(JSON.stringify(result, null, 2));
       if (!result.valid) process.exitCode = 2;
     }

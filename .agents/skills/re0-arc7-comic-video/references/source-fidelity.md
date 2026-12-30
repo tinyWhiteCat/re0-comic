@@ -36,7 +36,7 @@
 - **细节** 指定部位按用户原图核全节出场图，含复用。放大查发缝、辫道、束点与随动。耳根、角与发束按播放尺寸辨轮廓。魔兽逐镜辨伤损和遮挡。尚未到场者的定妆插画只画已揭示的能力，核缩图、切入与切回现场。
 - **道具** 形制依设定，数量、归属和揭示时点依原文。按本人左右核佩戴、握持、支撑、松手及比例、遮挡。侧身、俯身核背带与肩线，刀刃可遮挡。
 
-固定衣装或姿势可在 [`continuityTracks`](#逐镜状态检查) 设 `expectedValue`。新配饰或阶段造型留首张清晰图及镜号供[入库](#新设定入库)。
+[`continuityTracks`](#逐镜状态检查) 用 `expectedValue` 固定衣装、姿势。握法和形制分列，按变化分段。新配饰或阶段造型留首张清晰图及镜号供[入库](#新设定入库)。
 
 ## 核对出图参考
 
@@ -84,6 +84,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 `continuityReview` 默认列出变化和重新入画的接点。上例应并排看 01 和 02。同一抓点跨景别时，可用 `{"key":"抓衣的右手","from":"23","to":"27","compareVisible":true}` 补查状态相同的相邻可见镜头。切回比上次末幅与本次起幅，镜内改握另看前后两帧。[抓衣实例](../../../../docs/productions/chapter070/section58-B/retrospective.md#为什么抓衣改了四轮)
 
+局部返修前按采用依据拆字段。例如武器形制从 01 保持到 04，右手正握到 03，04 才有意换手。形制写一段，握法另分两段，各设 `expectedValue`，跨景别加 `compareVisible: true`。`--previous 上版.json --preserve 握法` 会逐段核上版声明和本版记录，改值、删幅、调序或改起止镜号均报错。允许在区间内插入同状态子镜，包括遮挡。可重复传 `--preserve`，只选本轮要保留的字段。按 `preservationReview` 列出的画幅实看。旧版缺记录就按[保留图](execution.md#画面返修)人工对照，别倒填旧版。
+
 ## 新设定入库
 
 1. 策划和出图时查[设定集](../../../../data/source-webp/chapter07/settings/README.md)。场景、人物、兵器、载具等缺设定时，在本节摘要记名称、原著依据、镜号和候选图。换装、造型或道具状态变化按剧情补入原条目。
@@ -121,7 +123,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 ## 两次检查，各有范围
 
-1. **生成前** 用 `read-narration.ts 分镜.json` 遮图连读。哪件事惹恼了对方？动作有何后果？笑点靠措辞，先让人听见铺垫的原话。论输赢先讲目标，再把两种假设分开说。人物想借哪条规则达到什么目的？追问指哪件事？对照原文核[每镜五项信息](#每镜五项信息)，改后更新哈希，运行 [check-storyboard-sources.ts](#结构检查工具)。
+1. **生成前** 用 `read-narration.ts 分镜.json` 遮图连读。哪件事惹恼了对方？动作有何后果？笑点靠措辞，先让人听见铺垫的原话。论输赢先讲目标，再把两种假设分开说。人物想借哪条规则达到什么目的？追问指哪件事？换话题前，听得出谁问谁、如何回应吗？对照原文核[每镜五项信息](#每镜五项信息)，改后更新哈希，运行 [check-storyboard-sources.ts](#结构检查工具)。
 2. **生成后** 按[分镜验收](quality-checklist.md#分镜)实看。局部修订按[变更影响](execution.md#变更影响)复核，角色偏差查全节同一造型。台词含义、剧情或画面方案变动时重核原著，跨场景或调序时扩大范围。
 
 原著有变，先查受影响的锚点、状态和镜头，再更新版本和证据。用户确认只适用于原版本和原范围。
@@ -132,9 +134,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json
 ```
 
-- **本版校对** 核锚点、行号、事件互引、状态、五项字段、原文与 `reviewed` 稿哈希。`--root` 指原文根目录。`compareVisible: true` 只列复看镜号，无需上版。
+- **本版校对** 核原文、事件、状态、五项字段和稿件哈希。`--root` 指原文目录。`compareVisible: true` 列复看镜号，无需上版。
 - 按 `additionalFrames.position` 核 `sourceState`。`before` 在主镜前，默认 `after` 在后，带图 `landing` 最后。`dialogueReview` 查问答与引语，`nextSpoken` 接镜尾问句。
-- **比版** 改口播或出图后，有上版才加 `--previous 同节上版.json`。改 `settingsRevision`、`characters`、`overrides` 或 `references` 时，用 `reusedArtReview` 查沿用图。
+- **比版** 改口播或出图后，有上版才加 `--previous 同节上版.json`。改 `settingsRevision` 或参考查 `reusedArtReview`。
 - 比版看 `narrationReview` 的改句与前后各一镜口播。`transitionReview` 核画面、机位、台词和状态，反打查起身、松手时机。只改 `scenePrompt` 也看图。
 
 `valid` 仅验结构。原意和图另核，改共用提示查受影响镜头。

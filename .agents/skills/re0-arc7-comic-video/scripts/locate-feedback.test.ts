@@ -61,6 +61,36 @@ test('prefers visualShots to speech timing and keeps an explicit art key', () =>
   assert.throws(() => parseCuts({ shots: [{ ...shots[0], words: [] }] }, 24), /配音/);
 });
 
+test('locates counted video shots at exact cuts without treating speech as video', async t => {
+  const shots = [
+    { id: '22', frame: 0, count: 24, chars: [], videoSource: 'parts/22.mp4', art: '22a', maxZoom: 1.1,
+      drawings: [{ key: 'arm' }, { key: 'sword' }] },
+    { id: '23', frame: 24, count: 12 },
+    { id: '24', frame: 36, frames: 12 },
+  ];
+  const file = await fixture(t, { fps: 24, frames: 48, shots });
+  const { matches, note } = await locateFeedback(file, 'V6', ['0:00.999', '0:01', '0:01.500']);
+  assert.deepEqual(matches.map(m => [m.frame, m.current.shotId, m.current.id]), [
+    [23, '22', '22a'], [24, '23', '23'], [36, '24', '24'],
+  ]);
+  assert.equal(matches[0].current.maxZoom, 1.1);
+  assert.equal(matches[0].current.drawingCount, 2);
+  assert.equal(matches[1].current.drawingCount, undefined);
+  assert.match(note, /素材数.*镜内换图/);
+  for (const videoSource of [undefined, ' ', 42]) {
+    assert.throws(() => parseCuts({ shots: [{ ...shots[0], videoSource }] }, 24), /配音/);
+  }
+});
+
+test('checks all frame aliases and requires a complete shot range', () => {
+  const read = (fields: object) => parseCuts({ shots: [{ id: '01', frame: 0, count: 5, ...fields }] }, 24);
+  assert.equal(read({ startFrame: 0, endFrame: 5, frames: 5 }).frames, 5);
+  for (const bad of [{ frames: 4 }, { startFrame: 1, endFrame: 6 }, { endFrame: 6 }, { count: undefined }]) {
+    assert.throws(() => read(bad), /帧数/);
+  }
+  for (const count of [0, -1, 1.5, '5']) assert.throws(() => read({ count }), /count/);
+});
+
 const scene = {
   id: '45', visualId: '45-0', frame: 0, endFrame: 24, art: 'grip.png', sha256: 'a'.repeat(64),
   keys: [[1, 50, 50], [1.3, 45, 70], [1.1, 50, 60]],

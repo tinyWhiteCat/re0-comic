@@ -46,6 +46,7 @@ test('a single trial panel uses the submission threshold before a storyboard exi
   assert.equal(report.sourceSHA256, hash);
   assert.equal(report.storyboardSHA256, undefined);
   assert.deepEqual(report.nativeCrop, [1081, 608]);
+  assert.deepEqual(report.risks, ['below720']);
   assert.deepEqual(report.required, [1672, 941]);
   assert.deepEqual(report.target, [2074, 1167]);
   assert.equal(report.resolution.passed, false);
@@ -229,6 +230,11 @@ test('storyboard review separates small panels from light upscaling using the un
   assert.deepEqual(result.shotCounts, { total: 3, priorityReview: 2, below720: 2, horizontal2x: 1, horizontal3x: 0 });
   assert.deepEqual(result.scenes[1].nativeCrop, [1279, 720]);
   assert.deepEqual(result.scenes[1].risks, ['below720']);
+  for (const scene of result.scenes) {
+    const trial = await screenSampleCrop(path.join(dir, art), '1920x1080', scene.maxZoom);
+    assert.equal(trial.resolution.passed, true);
+    assert.deepEqual(trial.risks, scene.risks);
+  }
   assert.deepEqual(result.scenes[2].risks, []);
   const preflight = storyboardCli(file, '--preflight');
   assert.equal(preflight.status, 0, preflight.stderr);
@@ -389,6 +395,18 @@ test('uses actual displayed frames even when the highest zoom falls between fram
   // At u=.5, smoothstep(.2)=.104. Crop ratio is .25 + .75*.104.
   assert.deepEqual(worst.nativeCrop, [52, 30]);
   assert.deepEqual(worst.sampledCrop, worst.nativeCrop);
+});
+
+test('reads frame/count timelines and checks redundant shot durations', async context => {
+  const { dir, timing, plan, save } = await fixture(context);
+  const audit = async (fields: object) => {
+    const shots = [{ id: '01', frame: 0, count: 5, ...fields }];
+    await plan({ timeline: await save('timeline.json', { ...timing, shots }) });
+    return screenCameraCrops(dir, '160x90');
+  };
+  assert.equal((await audit({})).scenes[0].peakFrame, 2);
+  await assert.rejects(audit({ frames: 4 }), /帧数/);
+  await assert.rejects(audit({ startFrame: 0, endFrame: 5, count: 4 }), /帧数/);
 });
 
 test('honors staggered camera holds and explicit visual timing independently of the voice', async context => {
