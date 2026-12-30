@@ -29,6 +29,7 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 
 | 问题 | 入口 |
 | --- | --- |
+| 阵形、射向、城内外 | `plan --risk scene` 试[战场草图](source-fidelity.md#战场草图)，`storyboard` 用 `visibleAt` 和 `--previous` 查必见主体与回切旧图。 |
 | 高差、跨层视线、路线与指向 | `plan` 或 `storyboard` 加 `--risk scene`。场景岗读 `--role continuity --risk scene`。 |
 | 轮回、回忆、换位、造型、道具或场景接不上 | `plan` 或 `storyboard` 加 `--risk continuity`，按场次、事件或道具查此前采用图。 |
 | 口播、设定图或转场改动 | `storyboard --repair`。有上版时用 [check-storyboard-sources.ts](source-fidelity.md#结构检查工具) 加 `--previous 上版.json`，只改词也要比版。 |
@@ -39,8 +40,8 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 手势、左右手、抛接、换握、断袖或手剑脱节 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)，刚性握持查[握剑轨迹](production-pipeline.md#握剑轨迹)。只改形制先对照姿势图。上版已用 `expectedValue` 固定握法时，可加 `--previous 采用版.json --preserve 握法`。 |
 | 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 转眼、双层眼皮、点头或头发边缘粘连 | `--risk face` 查眼神与头颈。微动作加 `--risk frames` 查连续帧。 |
-| 固定机位的背景晃动、邻人跟动、忽糊忽清或人物冻结 | 分层试做时用 `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
-| 角色串声、漏配、同人换声 | `voice` 按[开工表核实录音](production-pipeline.md#核对开工音色表与实录)，首批听长句、短答和对手接话。返修读 `voice --repair`。 |
+| 固定机位的背景晃动、邻人跟动、忽糊忽清、发梢跳帧或人物冻结 | 分层试做时用 `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
+| 角色串声、漏配、同人换声 | `voice` 先按[出场年龄与说话人](production-pipeline.md#fish-分角色配音)填 `speakerChecks`，按[开工表核实录音](production-pipeline.md#核对开工音色表与实录)，首批听长句、短答和对手接话。返修读 `voice --repair`。 |
 | 换声后字幕还用旧时点 | `alignment` 先核采用音，按[字幕时间线](production-pipeline.md#双语字幕与时间线)查差异。 |
 | 上一镜提前抬手、停顿没等完就动 | `--risk timing` 分查[跨镜起手与接触](production-pipeline.md#跨镜起手与接触)。 |
 | 斜分屏漏边 | `visuals --risk motion` 查[显影边界](production-pipeline.md#单镜运镜试渲)。 |

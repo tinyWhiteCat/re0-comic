@@ -183,16 +183,28 @@ export type ReleasePackageOptions = {
   expectedDir?: string;
 };
 
+// One MIME attachment, including CRLF after each 76-character Base64 line.
+// The caller budgets headers, multipart boundaries and the actual message body separately.
+export function encodedAttachmentBytes(bytes: number) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error('附件字节数须为非负整数。');
+  const chars = Math.ceil(bytes / 3) * 4;
+  const encoded = chars + 2 * Math.ceil(chars / 76);
+  if (!Number.isSafeInteger(encoded)) throw Error('附件编码体积超出可精确计算的范围。');
+  return encoded;
+}
+
 export async function preflightReleaseDirectory(directory: string) {
   if (!directory.trim() || !(await stat(directory).catch(() => null))?.isDirectory()) {
     throw Error('--preflight-dir 需要指定可访问的定稿目录。');
   }
   const missing: string[] = [];
   const invalid: string[] = [];
+  let total = 0;
   for (const name of names) {
     const info = await lstat(path.join(directory, name)).catch(() => null);
     if (!info) missing.push(name);
     else if (!info.isFile() || info.size === 0) invalid.push(name);
+    else total += info.size;
   }
   if (missing.length || invalid.length) {
     const problems = [
@@ -204,7 +216,9 @@ export async function preflightReleaseDirectory(directory: string) {
   return {
     preflightComplete: true,
     entries: [...names],
-    scope: '打包前仅清点了四个非空普通文件。仍需正式验包并核实外发授权。',
+    unpackedBytes: total,
+    estimatedEncodedAttachmentBytes: encodedAttachmentBytes(total),
+    scope: '按四个非空普通文件的总大小粗估单个附件的编码体积，未计 ZIP 压缩、正文和信头。仍需正式验包并核实外发授权。',
   };
 }
 
@@ -270,6 +284,7 @@ export async function checkReleasePackage(file: string, options: ReleasePackageO
     passed: true,
     sha256,
     bytes: buffer.length,
+    encodedAttachmentBytes: encodedAttachmentBytes(buffer.length),
     entries: [...names],
     files,
     checks,
@@ -281,6 +296,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const command = 'npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-release-package.ts';
   const usage = [
     '用法',
+    `${command} --estimate-mail-bytes <预计附件字节数>`,
     `${command} --preflight-dir <定稿目录>`,
     `${command} [--strict-bilibili] [--expected-dir <定稿目录>] [--expected-sha256 <hex>] <发布包.zip>`,
     '打包前清点请单独使用 --preflight-dir。清点后仍需正式验包并核实外发授权。',
@@ -290,6 +306,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       allowPositionals: true,
       options: {
         help: { type: 'boolean' },
+        'estimate-mail-bytes': { type: 'string', multiple: true },
         'preflight-dir': { type: 'string', multiple: true },
         'strict-bilibili': { type: 'boolean' },
         'expected-sha256': { type: 'string', multiple: true },
@@ -297,7 +314,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       },
     });
     if (values.help) console.log(usage);
-    else if (values['preflight-dir']) {
+    else if (values['estimate-mail-bytes']) {
+      const sizes = values['estimate-mail-bytes'];
+      if (sizes.length !== 1 || !/^\d+$/.test(sizes[0]) || positionals.length || Object.keys(values).length !== 1) {
+        throw Error('--estimate-mail-bytes 需单独使用，请提供一个非负整数字节数。');
+      }
+      const bytes = Number(sizes[0]);
+      console.log(JSON.stringify({ bytes, encodedAttachmentBytes: encodedAttachmentBytes(bytes),
+        scope: '仅估算单个附件的 Base64 和换行。正文、信头及 MIME 分隔符另计。' }, null, 2));
+    } else if (values['preflight-dir']) {
       const dirs = values['preflight-dir'];
       if (dirs.length > 1) throw Error('--preflight-dir 只能指定一次。');
       if (positionals.length || values['strict-bilibili'] || values['expected-sha256'] || values['expected-dir']) {

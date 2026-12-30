@@ -114,7 +114,7 @@ export function validateIntroPlan(planValue: unknown, policy: IntroContract, dir
   const without = (value: ObjectValue, keys: string[]): ObjectValue => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
   const identity: IntroIdentity = {
     policyVersion: policy.version, policySha256: sha256(stableJson(policy)), displayText: policy.displayText, speechText, model, voice,
-    synthesisParameters: { plan: without(plan, ['groups', 'model', 'voice']), group: without(intro, ['id', 'text', 'speechText', 'displayText', 'model', 'voice']), requestContext },
+    synthesisParameters: { plan: without(plan, ['groups', 'model', 'voice', 'speakerChecks']), group: without(intro, ['id', 'text', 'speechText', 'displayText', 'model', 'voice']), requestContext },
   };
   stableJson(identity);
   return identity;

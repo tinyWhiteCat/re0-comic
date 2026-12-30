@@ -102,3 +102,26 @@ test('quiet scan uses a strict threshold and rejects invalid input before decodi
   assert.equal(track.windows, 1);
   assert.equal(track.quietWindows, 0);
 });
+
+test('optional band isolates a narrow tone per channel without changing the full-range measurements', t => {
+  const dir = tempDir(t), wav = path.join(dir, '声层.wav');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
+    'aevalsrc=0.25*sin(2*PI*9600*t)|0.5*sin(2*PI*440*t):s=48000:d=1', '-c:a', 'pcm_f32le', wav]);
+  const result = run('--band', '9500', '9700', '0', '1', wav);
+  assert.equal(result.status, 0, result.stderr);
+  const [track] = JSON.parse(result.stdout).tracks;
+  assert.deepEqual(track.channels, measureAudioWindow(0, 1, [wav]).tracks[0].channels);
+  const { channelRmsDbfs: [left, right], binHz, firstBinHz, lastBinHz } = track.band;
+  assert.equal(binHz, 48000 / 4096);
+  assert.ok(firstBinHz >= 9500 && firstBinHz - binHz < 9500);
+  assert.ok(lastBinHz <= 9700 && lastBinHz + binHz > 9700);
+  assert.ok(Math.abs(left - 20 * Math.log10(0.25 / Math.SQRT2)) < 0.05);
+  assert.ok(right < -80 && track.channels[1].rmsDbfs > -10);
+  const bad = (lowHz: number, highHz: number, end = 1) => () => measureAudioWindow(0, end, [wav], { lowHz, highHz });
+  assert.throws(bad(9500, 9700, 0.05), /4096/);
+  assert.throws(bad(9700, 9500), /频带/);
+  assert.throws(bad(9700, 24000), /采样率/);
+  assert.throws(bad(50, 15000), /频点/);
+  assert.throws(bad(100, 101), /频点/);
+  assert.equal(run('--band', '9500', '9700', '--quiet-below', '-43', wav).status, 1);
+});

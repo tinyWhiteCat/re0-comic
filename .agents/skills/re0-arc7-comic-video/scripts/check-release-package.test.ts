@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { checkReleasePackage, preflightReleaseDirectory } from './check-release-package.js';
+import { checkReleasePackage, encodedAttachmentBytes, preflightReleaseDirectory } from './check-release-package.js';
 
 const cli = fileURLToPath(new URL('./check-release-package.ts', import.meta.url));
 const files = ['封面_4x3.png', '封面_16x9.png', '发布文案.txt', '最终分镜稿.pdf'];
@@ -47,6 +47,25 @@ function setup() {
   return { archive, dir, write, zip };
 }
 
+test('MIME estimates include Base64 padding and line breaks without imposing a provider limit', () => {
+  assert.deepEqual([0, 1, 2, 3, 57, 58].map(encodedAttachmentBytes), [0, 6, 6, 6, 78, 84]);
+  assert.equal(encodedAttachmentBytes(18_118_783), 24_794_128);
+  for (const invalid of [-1, 1.5, NaN]) assert.throws(() => encodedAttachmentBytes(invalid), /非负整数/);
+  assert.throws(() => encodedAttachmentBytes(Number.MAX_SAFE_INTEGER), /精确计算/);
+});
+
+test('pre-layout estimates work without an archive and do not mark it as verified', () => {
+  const flag = '--estimate-mail-bytes';
+  const result = runCli(flag, '43207491');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.encodedAttachmentBytes, 59_126_042);
+  assert.ok(!('passed' in report) && !('preflightComplete' in report));
+  for (const args of [['2.5'], ['1', 'archive.zip'], ['2', flag, '3'], ['1', '--strict-bilibili']]) {
+    assert.equal(runCli(flag, ...args).status, 1);
+  }
+});
+
 test('preflight counts only the four required files and does not claim ZIP validation or approval', async () => {
   const f = setup();
   f.write('内部记录.txt', draftContent);
@@ -58,6 +77,9 @@ test('preflight counts only the four required files and does not claim ZIP valid
   const report = JSON.parse(result.stdout);
   assert.equal(report.preflightComplete, true);
   assert.deepEqual(report.entries, files);
+  const bytes = files.reduce((sum, name) => sum + digest(path.join(f.dir, name)).bytes, 0);
+  assert.equal(report.unpackedBytes, bytes);
+  assert.equal(report.estimatedEncodedAttachmentBytes, encodedAttachmentBytes(bytes));
   assert.match(report.scope, /仍需正式验包并核实外发授权/);
   assert.equal('passed' in report, false);
   await assert.rejects(checkReleasePackage(f.zip()), /PDF 文件头/);
@@ -115,6 +137,7 @@ test('checks the four release files and prints the check scope without exposing 
   const report = JSON.parse(result.stdout);
   assert.deepEqual(report.entries, files);
   assert.deepEqual({ sha256: report.sha256, bytes: report.bytes }, digest(archive));
+  assert.equal(report.encodedAttachmentBytes, encodedAttachmentBytes(report.bytes));
   assert.deepEqual(report.files, files.map(name => ({ name, ...digest(path.join(f.dir, name)) })));
   assert.equal(report.passed, true);
   assert.ok(report.manualReview.some((item: string) => item.includes('tags')));

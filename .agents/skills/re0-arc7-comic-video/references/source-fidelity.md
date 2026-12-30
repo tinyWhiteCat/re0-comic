@@ -31,12 +31,12 @@
 - **轮回** 回忆按事件查前节采用图的起势、命中和结果。回放按原轮次画，切回本轮核伤势、鞋袜、持物和记忆。
 - **换位** 按固定地标核离位、补位，分记伤处、衣料破口、血迹与神情。勿提前画倒地。只写伤痕时，破口和表情属演出。
 - **缺图** 跨环境缺图时登记缺项，查前节其他采用图、记录和原著，或从对应的最终发布分镜提取内嵌图，记节号、版本、镜号、页码。留共用图和补画依据。有正式参考后，回查补定内容和暂排镜头。
-- **场景** 按场次核用途、陈设和在场者。空间不明补俯视图，标门窗、座次和走位。有反打时看正反打各一张，核地标与光向。画残骸先查建筑原貌与损毁顺序，依地标和材质辨基座与跨街构件，沿近处断面、远山和天光查到转场（`--risk continuity`）。
+- **场景** 按场次核用途、陈设和在场者。空间不明画俯视图，标门窗、座次和走位。正反打各一张核地标、光向。画残骸先查建筑原貌与损毁顺序，依地标和材质辨基座与跨街构件，沿近处断面、远山和天光查到转场（`--risk continuity`）。
 - **造型** 核设定集版本和前节采用图，对照可用的远端 `main`，更新后复核。按剧情时点核年龄、衣装和伤势，同期服装优先于通用立绘。出图前查原著、前次返修和当期采用图，核共用提示与实际请求的参考图。近景母图核正脸、侧脸，侧身、背影和远景核衣装鞋袜。
-- **细节** 指定部位按用户原图核全节出场图，含复用。放大查发缝、辫道、束点与随动。耳根、角与发束按播放尺寸辨轮廓。魔兽逐镜辨伤损和遮挡。尚未到场者的定妆插画只画已揭示的能力，核缩图、切入与切回现场。
-- **道具** 形制依设定，数量、归属和揭示时点依原文。按本人左右核佩戴、握持、支撑、松手及比例、遮挡。侧身、俯身核背带与肩线，刀刃可遮挡。
+- **细节** 指定部位按用户原图核全节出场图，含复用。放大查发缝、辫道、束点与随动。耳根、角与发束按播放尺寸辨轮廓。魔兽逐镜核伤损和遮挡。尚未到场者的定妆插画只画已揭示的能力，核缩图、切入与切回现场。
+- **道具** 按设定核形制，按原文核数量、归属和揭示时点。按本人左右核佩戴、握持、支撑、松手及比例、遮挡。侧俯身核背带、肩线，刀刃可遮挡。
 
-[`continuityTracks`](#逐镜状态检查) 用 `expectedValue` 固定衣装、姿势。握法和形制分列，按变化分段。新配饰或阶段造型留首张清晰图及镜号供[入库](#新设定入库)。
+[`continuityTracks`](#逐镜状态检查) 用 `expectedValue` 固定状态。握法和形制分列，按变化分段。[战场草图](#战场草图)核阵形、射向和城内外。新配饰或阶段造型留首张清晰图和镜号[入库](#新设定入库)。
 
 ## 核对出图参考
 
@@ -63,7 +63,7 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 {
   "visualDesign": {
     "continuityTracks": [
-      {"key":"同伴位置","from":"01","to":"02","expectedValue":"石阶旁"},
+      {"key":"同伴位置","from":"01","to":"02","expectedValue":"石阶旁","visibleAt":["01","02"]},
       {"key":"地面","from":"01","to":"02"}
     ]
   },
@@ -82,9 +82,23 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 
 `expectedValue` 按原文或采用图预填。首幅、子镜和遮挡时段都要一致，`reason` 不能豁免。允许起身或换装前结束该区间。若动作在镜内发生，以变化前最后一幅子镜为终点。脚本只查记录，动作时机另对照实音。
 
+`visibleAt` 可选，只列构图中必须看见这一项的主镜或子镜。镜号须在区间内，指定画面用 `hiddenBy` 会报错。上例允许 01B 切特写，02 必须带回同伴。若两翼须分别看清，分两项写。脚本看不出图里有没有人，出图后照表复核试裁。
+
 `continuityReview` 默认列出变化和重新入画的接点。上例应并排看 01 和 02。同一抓点跨景别时，可用 `{"key":"抓衣的右手","from":"23","to":"27","compareVisible":true}` 补查状态相同的相邻可见镜头。切回比上次末幅与本次起幅，镜内改握另看前后两帧。[抓衣实例](../../../../docs/productions/chapter070/section58-B/retrospective.md#为什么抓衣改了四轮)
 
 局部返修前按采用依据拆字段。例如武器形制从 01 保持到 04，右手正握到 03，04 才有意换手。形制写一段，握法另分两段，各设 `expectedValue`，跨景别加 `compareVisible: true`。`--previous 上版.json --preserve 握法` 会逐段核上版声明和本版记录，改值、删幅、调序或改起止镜号均报错。允许在区间内插入同状态子镜，包括遮挡。可重复传 `--preserve`，只选本轮要保留的字段。按 `preservationReview` 列出的画幅实看。旧版缺记录就按[保留图](execution.md#画面返修)人工对照，别倒填旧版。
+
+## 战场草图
+
+批量出图前在同一张俯视图上标阵地、目标和机位，按镜号并排放试裁草图。用 `visualRequirements` 区分原文、用户指定的构图和演出选择。以下取自第 96 节。
+
+- **[草地和佩剑](../../../../docs/productions/chapter070/section96/retrospective.md#草地和佩剑)** 同看 10 至 12 镜。先画马蹄着地和落影，再叠长草，只压低踩过的部分。比对剑首、护手、双手握点和斜插入土的位置。修一处时沿用邻镜的草高和剑身角度。
+- **[分兵和冲锋](../../../../docs/productions/chapter070/section96/retrospective.md#分兵和冲锋)** 先核数字指谁。数百到数千指石偶，原著没有写兹克尔带了多少人。按行军方向标左翼刃金人、右翼光人和正面石偶。15、16 镜都保留领头的两骑和后方步兵，前排战士的脸型、神态和动作各有不同。侧拍时飞箭从画左向右越过人马，沿箭尾、箭尖核到石偶中箭倒向。修射向也要保留冲锋队伍，回切 26a 一起查。
+- **[城墙和缺口](../../../../docs/productions/chapter070/section96/retrospective.md#五角星城墙的朝向)** 第三顶点化为巨人，原处留下缺口。按用户俯视图从宫殿中轴看，远端一角、左右各一角、近端两角向内折成深凹。缺口在左下，巨人脚踩缺口外的田地。20、22、25、26 镜换机位时，先在图上沿视线排出脚底、断墙和宫顶的远近，再核草图里的遮挡。
+
+出图前可把这次的构图选择写进 [`continuityTracks`](#逐镜状态检查)。例如 `{"key":"中路","from":"15","to":"16","expectedValue":"两骑和后方步兵","visibleAt":["15","16"],"compareVisible":true}`。逐镜填好 `sourceState`，先跑[结构检查](#结构检查工具)，再按 `continuityReview` 的镜号对照试裁。
+
+换图前留上版原图和 JSON。用 `--previous` 比版，核画面时两份都取含原图路径的清单。先看 `artComparison.previousVerified`、`currentVerified` 和 `unverified`。只有文字稿时核图数是零，不能据此认定没有漏换。改共用提示也要回看涉及的原画。如果同镜号换了图，别处还在用这张旧图，`transitionReview` 会列出这些接点，包括改号的回切。这项提示只认文件内容完全相同、能读取且摘要无冲突的图。裁切、转码、局部重画和有意保留的旧画面，按用途逐处核对。
 
 ## 新设定入库
 
@@ -134,9 +148,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json
 ```
 
-- **本版校对** 核原文、事件、状态、五项字段和稿件哈希。`--root` 指原文目录。`compareVisible: true` 列复看镜号，无需上版。
-- 按 `additionalFrames.position` 核 `sourceState`。`before` 在主镜前，默认 `after` 在后，带图 `landing` 最后。`dialogueReview` 查问答与引语，`nextSpoken` 接镜尾问句。
-- **比版** 改口播或出图后，有上版才加 `--previous 同节上版.json`。改 `settingsRevision` 或参考查 `reusedArtReview`。
-- 比版看 `narrationReview` 的改句与前后各一镜口播。`transitionReview` 核画面、机位、台词和状态，反打查起身、松手时机。只改 `scenePrompt` 也看图。
+- **本版校对** 核原文（`--root`）、锚点、行号、事件互引和稿件哈希。`compareVisible` 列镜号，无需上版。
+- 按 `additionalFrames.position` 核 `sourceState`，`visibleAt` 标必见镜号。`before` 在主镜前，默认 `after` 在后，带图 `landing` 最后。`dialogueReview` 查问答与引语，`nextSpoken` 接镜尾问句。
+- **比版** 改口播或出图后加 `--previous 上版.json`。改 `settingsRevision` 或参考查 `reusedArtReview`。
+- `narrationReview` 读改句及前后各一镜口播。`transitionReview` 核画面、机位、台词、状态与回切旧图，反打查起身、松手时机。只改 `scenePrompt` 也看图。
 
-`valid` 仅验结构。原意和图另核，改共用提示查受影响镜头。
+`valid` 仅验结构。`artComparison` 列核图数。改共用提示查受影响镜头。

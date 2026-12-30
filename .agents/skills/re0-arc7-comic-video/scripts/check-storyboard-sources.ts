@@ -43,6 +43,7 @@ export function storyboardFrames(board: ObjectValue, version: 'previous' | 'curr
 const label = z.string().trim().min(1);
 const tracks = z.array(z.strictObject({
   key: label, from: label, to: label, compareVisible: z.boolean().optional(), expectedValue: label.optional(),
+  visibleAt: z.array(label).nonempty().optional(),
 })).nonempty();
 const state = z.preprocess(value => typeof value === 'string' ? { value } : value,
   z.strictObject({ value: label, reason: label.optional(), hiddenBy: label.optional() }));
@@ -53,15 +54,20 @@ function checkContinuity(declarations: unknown, frames: ObjectValue[], fail: Rep
   const review: Array<{ key: string; from: string; to: string; reason: string }> = [];
   const plan = tracks.safeParse(declarations);
   if (!plan.success) {
-    fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值，expectedValue 须为非空文本。');
+    fail('visualDesign.continuityTracks', '请逐项指定 key、from 和 to。可选 compareVisible 须为布尔值，expectedValue 须为非空文本，visibleAt 须为非空镜号数组。');
     return review;
   }
   const indices = new Map(frames.map((f, i) => [f.id, i]));
-  for (const { key, from, to, compareVisible, expectedValue } of plan.data) {
+  for (const { key, from, to, compareVisible, expectedValue, visibleAt = [] } of plan.data) {
     const start = indices.get(from), end = indices.get(to);
     if (start === undefined || end === undefined || end < start) {
       fail('continuity:' + key, `请核对起止镜号和顺序（${from} → ${to}）。`);
       continue;
+    }
+    const required = new Set(visibleAt);
+    for (const id of required) {
+      const i = indices.get(id);
+      if (i === undefined || i < start || i > end) fail('continuity:' + key, `visibleAt 中的 ${id} 不在 ${from} → ${to} 区间内。`);
     }
     let previous: string | undefined, lastVisible: string | undefined;
     for (let i = start; i <= end; i++) {
@@ -74,6 +80,7 @@ function checkContinuity(declarations: unknown, frames: ObjectValue[], fail: Rep
         continue;
       }
       const { value, hiddenBy, reason } = item.data;
+      if (hiddenBy && required.has(id)) fail(scope, `visibleAt 指定本幅须看见「${key}」，不能用 hiddenBy 藏到画外。请复核构图。`);
       if (expectedValue !== undefined && value !== expectedValue) {
         fail(scope, `第 ${from} 至 ${to} 镜须保持「${expectedValue}」，本幅记为「${value}」。请核原文和区间终点。`);
       }
@@ -224,41 +231,47 @@ async function compareTransitions(
   const matches: Array<{ id: string; previousIds: string[]; sha256: string }> = [];
   const unverified: { previous: string[]; current: string[] } = { previous: [], current: [] };
   const oldImages = new Map<string, Awaited<ReturnType<typeof digest>>>();
-  if (settingsChanged) {
-    for (const old of before) {
-      const image = await digest(previousFile, old);
-      oldImages.set(old.id, image);
-      if (image.verified && image.hash) priorArt.set(image.hash, [...(priorArt.get(image.hash) ?? []), old.id]);
-      else unverified.previous.push(old.id);
-    }
+  for (const old of before) {
+    const image = await digest(previousFile, old);
+    oldImages.set(old.id, image);
+    if (!image.verified || !image.hash) unverified.previous.push(old.id);
+    else if (settingsChanged) priorArt.set(image.hash, [...(priorArt.get(image.hash) ?? []), old.id]);
   }
   const changes = new Map<string, string[]>();
+  const replaced = new Map<string, string[]>(), currentArt = new Map<string, string>();
   for (const shot of shots) {
     const index = indices.get(shot.id);
     if (index === undefined) changes.set(shot.id, [`${shot.id} 新增`]);
-    if (!settingsChanged && index === undefined) continue;
     const current = await digest(file, shot);
-    if (settingsChanged) {
-      if (!current.verified || !current.hash) unverified.current.push(shot.id);
-      else {
+    if (!current.verified || !current.hash) unverified.current.push(shot.id);
+    else {
+      currentArt.set(shot.id, current.hash);
+      if (settingsChanged) {
         const previousIds = priorArt.get(current.hash);
         if (previousIds) matches.push({ id: shot.id, previousIds, sha256: current.hash });
       }
     }
     if (index === undefined) continue;
     const old = before[index], reasons: string[] = [];
-    const priorImage = oldImages.get(old.id) ?? await digest(previousFile, old);
+    const priorImage = oldImages.get(old.id)!;
     if (priorImage.mismatch || current.mismatch) reasons.push(`${shot.id} 原画与记录的哈希不符`);
     const a = priorImage.hash, b = current.hash;
     if (a === undefined || b === undefined) reasons.push(`${shot.id} 原画未能比对`);
-    else if (a !== b) reasons.push(`${shot.id} 原画变化`);
-    else if (a && priorImage.verified && current.verified && !isDeepStrictEqual(shot.scenePrompt, old.scenePrompt)) {
+    else if (a !== b) {
+      reasons.push(`${shot.id} 原画变化`);
+      if (a && priorImage.verified && current.verified) replaced.set(a, [...(replaced.get(a) ?? []), shot.id]);
+    } else if (a && priorImage.verified && current.verified && !isDeepStrictEqual(shot.scenePrompt, old.scenePrompt)) {
       reasons.push(`${shot.id} 绘图提示已改，仍沿用原画`);
     }
     if (shot.narration !== old.narration) reasons.push(`${shot.id} 旁白变化`);
     if (shot.frameDescription !== old.frameDescription || !isDeepStrictEqual(shot.camera, old.camera)) reasons.push(`${shot.id} 动作或运镜说明变化`);
     if (!isDeepStrictEqual(shot.sourceState, old.sourceState)) reasons.push(`${shot.id} 场景或人物状态记录变化`);
     changes.set(shot.id, [...new Set(reasons)]);
+  }
+  // A local redraw may leave the old picture in a distant cutaway, even under a new ID.
+  for (const [id, hash] of currentArt) {
+    const ids = replaced.get(hash);
+    if (ids) changes.get(id)!.push(`${id} 仍用 ${ids.join('、')} 已换下的原画，核对是否应同步换图`);
   }
   const transitionReview = shots.flatMap((shot, i) => {
     const index = indices.get(shot.id), old = index === undefined ? undefined : before[index];
@@ -275,6 +288,7 @@ async function compareTransitions(
   return {
     transitionReview,
     ...(preserve.length && { preservationReview: checkPreservedTracks(preserve, prior, before, board, shots, fail) }),
+    artComparison: { previousVerified: before.length - unverified.previous.length, currentVerified: currentArt.size, unverified },
     narrationReview: narrationReview(before, shots),
     ...(settingsChanged && { reusedArtReview: {
       previousRevision, currentRevision, matches, unverified,
@@ -388,9 +402,12 @@ dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句�
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 有明确依据且区间内不得变化时，设 expectedValue 核对首幅、子镜和遮挡期间的记录。
+可用 visibleAt 列出区间内必须看见该项的镜号，指定画面不能标 hiddenBy。实际构图须看图。
 --previous 指向同一节的上版 JSON。additionalFrames 子镜标 position 为 before 时排在主镜前，after 或省略时排在主镜后。同侧保持数组顺序。旧稿带图的 landing 排在镜尾。
 局部返修可重复加 --preserve 握法 等字段名。上版该字段各区间须有 expectedValue。本版须保留该值、起止镜号和原画幅顺序，可插入同状态子镜。按 preservationReview 逐幅人工看图。
 按画面顺序对照旁白、动作、机位、sourceState、相邻镜号和转场。scenePrompt 已改但仍用同一张原画时提示复查。
+同镜号换图而本版其他画面仍用其旧图时，transitionReview 提示核对复用处。此项只比对已核实的文件字节。
+artComparison 汇报两版实际核图数量及未核镜号。只提供纯文字分镜时，不能根据空结果认定没有旧图。
 narrationReview 按两版各自的口播顺序列出改动段落和前后各一镜有声台词。跳过无词画面，重叠或相邻段合并。请人工连读。
 visualDesign 的 settingsRevision、characters、overrides 或 references 有变时，reusedArtReview.matches 按原图文件哈希列出沿用的旧图，含改号镜。未能验图的镜号见 unverified。
 按两份 JSON 各自目录读取 art 或 image 原图计算 SHA-256。无法取图时使用 artSha256 或 imageSha256，缺少摘要时提示人工复核。

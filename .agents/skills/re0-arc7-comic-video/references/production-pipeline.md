@@ -34,13 +34,14 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/screen-camera-crops.ts` | [最紧裁切](production-lessons.md#画面模糊与压缩块)按输入选模式。单图试裁用 `--sample`，样图清单或全稿用 `--storyboard` 核单幅原生尺寸并估算裁区，可加 `--preflight` 提示缺倍率或放大至少 2 倍的图。`--cuts` 按画段查主画与补画，正式相机模式逐帧核算原图和增强图。 |
 | 技能的 `scripts/check-cue-timing.ts` | 按[采用时间线核双语字幕](#双语字幕与时间线)的文字、首显和退场帧。 |
 | 技能的 `scripts/check-phrase-gaps.ts` | 按字尾与下一字起音筛查[词内停顿](#短语连读)。 |
+| 技能的 `scripts/check-still-order.ts` | [排版前](delivery-and-publishing.md#打包)按发布稿阅读顺序核对成片镜号、选图时码与分段覆盖。 |
 | 技能的 `scripts/check-speech-timing.ts` | [排版前](delivery-and-publishing.md#打包)按镜核对口播栏和字级起音。另有实测收音才能标口播结束。 |
 | 技能的 `scripts/check-retake-timing.ts` | 核对[等长补录替换的口播端点](#补录后的口播时码)，列出同句字幕时间供实听。 |
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
-| 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的电平](production-lessons.md#环境声与关键动作的瞬态)。 |
+| 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的全频和窄带电平](production-lessons.md#环境声与关键动作的瞬态)。 |
 | 技能的 `scripts/check-grip.ts` | 从[双层轨迹](#握剑轨迹)核握点、角度、剑长和触击。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
-| 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和人物动作。 |
+| 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和相邻帧跳动。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |
 | 技能的 `scripts/check-voice-cast.ts` | [核对开工音色表与实录](#核对开工音色表与实录)，列出需逐人听审的候选、新角色和换声。 |
 | `npm run voice:fish` | 按[分角计划](#fish-分角色配音)逐组传入 Fish 音色，首次试录、长录和补录共用同一入口。 |
@@ -74,6 +75,10 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
   ]
 }
 ```
+
+**同人不同形态** 先按获批对白和出场年龄列出易混的组号，别从待核的配音表反抄。可在 `lines.json` 顶层加 `"speakerChecks":[{"groupIds":["45-1","47-1","48-1"],"speaker":"幼年昴"}]`，与 `groups` 并列。这里的组号来自[第 96 节](../../../../docs/productions/chapter070/section96/retrospective.md#幼年昴的音色)。新计划按出场形态写「幼年昴」或「常态昴」，前者用 TDKpro，后者仍需试录定音。字幕仍可写「昴」。第 98 节旧计划的「昴」也用 TDKpro，保留原记录。每个正文组最多指定一次，别把片头列进来。组号改动同步改清单，实际录音仍按 `groups` 分发。
+
+脚本按音色表归并别名，核指定的组号、角色与音色 ID。若音色表另列幼年角色，计划却用通称或常态名，且句首方括号明确写了「童声」「八岁小男孩」等提示，脚本会提醒复查。已填音色 ID 且与幼年条目相同的旧组可沿用，显式的 `speakerChecks` 仍核角色名。它只识别部分提示，不根据对白猜年龄。角色、提示或分组有误时回到获批稿核对，改正后重建计划，别只换 ID。复用旧录音时核当时的音色表、实发请求和原音。
 
 在仓库根目录执行。`--check` 校验台词表并补齐模型和音色。只在新版本目录生成计划，保留已冻结版本。
 
@@ -521,7 +526,9 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-locked-shot.ts 片段.
 
 - 视频从零计帧，至少两帧。矩形按未旋转的原尺寸填 `[左, 上, 宽, 高]`，与 `check-contact.ts` 的右下角坐标有区别。`still`、`motion` 各至少一处。
 - 每帧与起始帧逐像素比较，按区域求平均绝对灰度差（0–255）。`peakMae` 是区间峰值，`peakFrame` 是首次达到峰值的比较帧。静止区峰值不超过 `maxMae`，动作区峰值不低于 `minMae`。阈值按同机位静止段的编码波动与目标动作幅度选，示例数字仅适用于该样本。
-- 查短暂变糊时，在近、远两处纹理框加 `minEdgeRatio`（0 < 值 ≤ 1）。`edges.ratio` 是各帧横纵相邻像素平均绝对灰度差的最小值除以最大值。低于阈值或全段无纹理时不通过。对照 `edges.weakestFrame` 和 `edges.strongestFrame` 排除遮挡。整段都糊时仍须与母图比细节。
+- 指尖、发梢等连续平移时，给 `motion` 的选区加 `"step":{"maxStepPx":4,"radius":16}`。固定框选一处能贯穿全段的独特纹理，避开静止大块背景。按试样、帧率和动作幅度选每帧允许的像素数。水平和垂直搜索半径均为 `radius`，须大于限值且不超过 64，四周留足空间。故意跳切、推镜或形状大变时另看片。
+- `displacement.peak` 报相邻帧间位移最大的后一帧 `frame`、横纵位移 `dx/dy`（右、下为正）、直线距离 `px` 和匹配后的平均灰度差 `residualMae`。距离超限、前帧采样全同或最佳匹配并列均不通过，后两种见 `ambiguousFrame`。脚本每帧在原框抽样比对下一帧附近的纹理，无法跟随移出选区的物体。边界命中、残差大或换画时，直接看前后帧，必要时换框或缩短区间。
+- 查短暂变糊时，在静止区或动作区的纹理框加 `minEdgeRatio`（0 < 值 ≤ 1）。`edges.ratio` 是各帧横纵相邻像素平均绝对灰度差的最小值除以最大值。低于阈值或全段无纹理时不通过。对照 `edges.weakestFrame` 和 `edges.strongestFrame` 排除遮挡。整段都糊时仍须与母图比细节。
 - [第 67 节第 12 镜](../../../../docs/productions/chapter070/section67/retrospective.md#静止背景)对单镜取 `startFrame: 0`、`frameCount: 202`。拱门选区 `{"rect":[608,192,128,166],"maxMae":1.5,"minEdgeRatio":0.85}` 的比值从 V2 的 0.565 变为 V3 的 0.992。选框需避开经过拱门下方的爪子。
 - 回看峰值帧前后，排除光影和遮挡。邻人和背景一起偏，查机位。只有邻人跟动，重分人物层。纹理突然变糊，查[补景切换](production-lessons.md#同机位的人物反应)。动作区变化过小，先核选框，再查是否误用定格帧。修后用同一组有效选框复测，原速看动作是否自然。
 

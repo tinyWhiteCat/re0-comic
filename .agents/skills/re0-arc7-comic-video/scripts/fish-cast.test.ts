@@ -27,10 +27,11 @@ test('Fish keeps each speaker consistent across spelling variants and episodes',
   assert.equal(next.groups[1].voice, other.voice);
 });
 
-test('第 97 节的「幼年昴」和第 98 节的「昴」连同别名统一使用 TDKpro', async () => {
+test('第 96、97 节的「幼年昴」和第 98 节的「昴」连同别名统一使用 TDKpro', async () => {
   const cast = await loadFishCast();
   const tdk = '6cd1ff0b5de0466da930c1993629704a';
   const roles = [
+    { episode: '96', speaker: '幼年昴', aliases: ['小昴', '幼年菜月昴', '菜月昴（幼年）'] },
     { episode: '97', speaker: '幼年昴', aliases: ['昴（幼年）', '菜月昴（幼年）', '幼年菜月昴', '缩小后的昴'] },
     { episode: '98', speaker: '昴', aliases: ['菜月昴', '菜月·昴', '菜月・昴'] },
   ];
@@ -69,6 +70,55 @@ test('第 97 节新增的角色均已定音，塞西的排除项不影响路伊'
   const louis = others.find(g => g.speaker === '路伊');
   assert.ok(louis);
   assert.ok(cast.find(row => row.speaker === ceci.speaker)?.rejectedVoices?.includes(louis.voice));
+});
+
+test('explicit child directions flag an ambiguous name before synthesis without inferring from dialogue', async () => {
+  const cast = await loadFishCast();
+  const resolve = (speaker: string, text: string) => resolveFishPlan({
+    episode: 'other', groups: [intro, { ...line('45-1', speaker), text }],
+  }, cast).groups[1];
+  for (const text of ['[八岁小男孩，明亮清脆的高音童声]我知道了。', '[高音调，动画片八岁小男孩的童声，轻快带笑]我知道了。']) {
+    assert.throws(() => resolve('菜月昴', text), /45-1.*幼年昴/);
+    assert.throws(() => resolve('常态昴', text), /45-1.*幼年昴/);
+    assert.equal(resolve('小昴', text).speaker, '幼年昴');
+  }
+  for (const text of ['八岁小男孩从哪儿来？', '[对八岁小男孩说]我知道了。', '[不要用童声]我知道了。']) {
+    assert.equal(resolve('昴', text).speaker, '昴');
+  }
+  assert.equal(resolve('旁白', '[童声]小昴来了。').speaker, '旁白');
+  assert.equal(resolve('佩特拉', '[小女孩]真的？').speaker, '佩特拉');
+});
+
+test('legacy child recordings keep their locked voice while explicit speaker checks still apply', async () => {
+  const cast = await loadFishCast();
+  const old = { ...line('01', '昴'), text: '[八岁小男孩，童声]来了！', voice: '6cd1ff0b5de0466da930c1993629704a' };
+  const plan = { episode: '98', groups: [intro, old] };
+  assert.equal(resolveFishPlan(plan, cast).groups[1].voice, old.voice);
+  assert.throws(() => resolveFishPlan({ ...plan, speakerChecks: [{ groupIds: ['01'], speaker: '幼年昴' }] }, cast), /分镜指定/);
+  assert.throws(() => resolveFishPlan({ ...plan, groups: [intro, { ...old, voice: '4094f6cef28a452f933eeaa670b93e52' }] }, cast), /童声/);
+});
+
+test('storyboard speaker checks follow specific groups even for aliases and shared voices', async () => {
+  const cast = await loadFishCast();
+  const groups = [intro, line('45-1', '小昴'), line('47-1', '幼年菜月昴'), line('flashback', '昴')];
+  const check = { groupIds: ['45-1', '47-1'], speaker: '幼年昴' };
+  const draft = { episode: '96', groups, speakerChecks: [check] };
+  const plan = resolveFishPlan(draft, cast);
+  assert.deepEqual(plan.speakerChecks, [check]);
+  assert.deepEqual(plan.groups.map(g => g.speaker), ['旁白', '幼年昴', '幼年昴', '昴']);
+  assert.deepEqual(resolveFishPlan(plan, cast), plan);
+  const policy = await loadIntroContract();
+  const unchecked = resolveFishPlan({ episode: draft.episode, groups }, cast);
+  assert.deepEqual(validateIntroPlan(plan, policy), validateIntroPlan(unchecked, policy));
+  for (const speaker of ['昴', '加菲尔']) {
+    const wrong = groups.map(g => g.id === '47-1' ? { ...g, speaker } : g);
+    assert.throws(() => resolveFishPlan({ ...draft, groups: wrong }, cast), /47-1.*幼年昴/);
+  }
+  const checkGroups = (...groupIds: string[]) =>
+    resolveFishPlan({ ...draft, speakerChecks: [check, { speaker: '昴', groupIds }] }, cast);
+  assert.throws(() => checkGroups('intro'), /片头/);
+  assert.throws(() => checkGroups('45-1'), /重复.*45-1/);
+  assert.throws(() => checkGroups('unknown'), /不存在.*unknown/);
 });
 
 test('shared Fish voices keep separate speakers and require approval for each role', async () => {
@@ -135,6 +185,15 @@ test('Fish CLI checks all groups before synthesis and records each actual voice 
     });
   const result = run('', '--plan', source, '--check');
   assert.equal(result.status, 0, result.stderr);
+  const expected = [{ groupIds: ['01a'], speaker: '幼年昴' }];
+  writeFileSync(source, JSON.stringify({ ...draft, speakerChecks: expected }));
+  const failed = run('', '--plan', source, '--check');
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /01a.*幼年昴/);
+  writeFileSync(frozen, JSON.stringify({ ...JSON.parse(result.stdout), speakerChecks: expected }));
+  const blocked = run('', '--plan', frozen, '--group', 'intro', '--output', path.join(dir, 'intro.mp3'));
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /01a.*幼年昴/);
   writeFileSync(frozen, result.stdout);
   const plan = await readFishPlan(frozen);
   const audio = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', '0.2', '-f', 'mp3', '-']);

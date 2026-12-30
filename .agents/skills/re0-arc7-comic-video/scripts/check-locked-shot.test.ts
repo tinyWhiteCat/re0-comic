@@ -118,3 +118,48 @@ test('rejects absent controls, implicit thresholds, bad rectangles and truncated
   await assert.rejects(measure({ frameCount: 1 }));
   await assert.rejects(measure({ frameCount: 5 }), /帧不全/);
 });
+
+test('a continuous drift and a jump can have the same endpoints and both pass a first-frame check', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 're0-drift-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const video = path.join(dir, 'drift.mkv');
+  const offsets = [0, 1, 2, 3, 4, 0, 0, 0, 4, 4];
+  const data = Buffer.alloc(offsets.length * 32 * 32);
+  for (const [frame, offset] of offsets.entries()) {
+    for (let y = 4; y < 28; y++) for (let x = 4; x < 24; x++) {
+      data[frame * 1024 + y * 32 + x + offset] = (x * 41 + y * y + x * y) % 251;
+    }
+  }
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '32x32', '-i', 'pipe:0',
+    '-c:v', 'ffv1', video], { input: data });
+  const tip = { rect: [10, 10, 10, 10], minMae: 10, minEdgeRatio: 0.5 };
+  const trial = { frameCount: 5, still: { border: { rect: [0, 0, 4, 32], maxMae: 0 } } };
+  const measure = (startFrame: number, step?: object) => checkLockedShot(video, {
+    ...trial, startFrame, motion: { tip: { ...tip, step } },
+  });
+  const limit = { radius: 6, maxStepPx: 1 };
+  assert.ok((await measure(5)).passed);
+  const smooth = await measure(0, limit);
+  assert.ok(smooth.passed);
+  assert.equal(smooth.motion.tip.displacement?.peak?.px, 1);
+  const jump = await measure(5, limit);
+  assert.equal(jump.passed, false);
+  assert.deepEqual(jump.motion.tip.displacement?.peak, { dx: 4, dy: 0, px: 4, residualMae: 0, frame: 8 });
+  await assert.rejects(measure(0, { ...limit, radius: 11 }), /搜索范围/);
+  await assert.rejects(measure(0, { ...limit, radius: 1 }), /搜索半径/);
+});
+
+test('flat or repeating texture cannot establish a step, and motion can independently lose sharpness', async t => {
+  const { video } = await fixture(t, 'blur');
+  const step = { radius: 1, maxStepPx: 0.5 };
+  const result = await checkLockedShot(video, { ...plan, still: { wall: plan.still.wall }, motion: {
+    flat: { rect: [9, 9, 4, 4], minMae: 1, step },
+    stripes: { rect: [9, 1, 4, 4], minMae: 1, step },
+    faded: { rect: [9, 1, 4, 4], minMae: 1, minEdgeRatio: 0.8 },
+  } });
+  for (const area of Object.values(result.motion)) assert.equal(area.passed, false);
+  assert.equal(result.motion.flat.displacement?.ambiguousFrame, 2);
+  assert.equal(result.motion.stripes.displacement?.ambiguousFrame, 2);
+  assert.equal(result.motion.faded.edges?.weakestFrame, 2);
+  assert.equal(result.motion.faded.edges?.ratio, 0.5);
+});

@@ -11,6 +11,32 @@ test('every route resolves real headings and stays within a bounded context size
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
 });
+test('96 exposes checks at the first usable stage, even after earlier stages have been read', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /战场草图.*阵形、射向和城内外/);
+  const boards = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(boards.text, /additionalFrames.*sourceState.*visibleAt/);
+  assert.match(boards.text, /transitionReview.*回切旧图/);
+  assert.match((await buildRole('dialogue')).text, /「也」.*呼应/);
+  const voice = await buildContext('voice', { after: ['storyboard'] });
+  assert.match(voice.text, /speakerChecks.*--check.*幼年昴.*TDKpro/);
+  assert.match(voice.text, /集体回应.*领喊.*应和/);
+  const sound = await buildContext('sound', { after: ['voice', 'alignment'] });
+  assert.match(sound.text, /首次铺声前.*左、右声道.*--band/);
+  const visual = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(visual.text, /step.maxStepPx.*--risk locked/);
+  const action = await buildRole('motion', { risks: ['action', 'locked', 'effects'] });
+  assert.match(action.text, /卷心.*末梢/);
+  assert.match(action.text, /跑动试样.*支撑脚.*向前跳切/);
+  assert.match(action.text, /displacement.peak.*ambiguousFrame/);
+  assert.match(action.text, /光束和闪现.*声像/);
+  const publish = await buildContext('package', { after: ['covers'] });
+  for (const { text } of [publish, await buildRole('release')]) {
+    assert.match(text, /check-still-order\.ts/);
+    assert.match(text, /--estimate-mail-bytes/);
+  }
+});
+
 test('92 checks the same action from storyboard to revised footage and distinguishes feedback and target timelines', async () => {
   const boards = await buildContext('storyboard', { after: ['plan'], risks: ['cast', 'continuity'] });
   assert.match(boards.text, /按动词拆拍.*旁白交代.*看不清先后再拆镜/);

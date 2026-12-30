@@ -137,6 +137,35 @@ test('preserve never silently accepts missing evidence or an inconsistent earlie
   assert.match((await compare('剑形')).issues[0].message, /expectedValue/);
 });
 
+test('a required formation must be on screen in the specified shots even if its offscreen state is unchanged', async () => {
+  const { board, check } = await fixture();
+  const value = '两骑和后方步兵';
+  const track = { key: '中路', from: '01', to: '02A', expectedValue: value, visibleAt: ['01', '02', '02A'] };
+  Object.assign(board, { visualDesign: { continuityTracks: [track] } });
+  const closeup = { value, hiddenBy: '弓手特写' };
+  const hidden = { 中路: closeup }, visible = { 中路: value };
+  Object.assign(board.shots[0], { sourceState: visible, additionalFrames: [{ id: '01B', sourceState: hidden }] });
+  const cutaway = { id: '02A', sourceState: hidden };
+  Object.assign(board.shots[1], { sourceState: hidden, additionalFrames: [cutaway] });
+  const drift = await check();
+  assert.equal(drift.valid, false);
+  assert.deepEqual(drift.issues.map(i => i.scope), ['shot:02:sourceState.中路', 'shot:02A:sourceState.中路']);
+  assert.ok(drift.issues.every(i => i.message.includes('visibleAt')));
+  Object.assign(board.shots[1], { sourceState: visible });
+  Object.assign(cutaway, { sourceState: visible });
+  const corrected = await check();
+  assert.equal(corrected.valid, true);
+  assert.deepEqual(corrected.continuityReview?.map(x => [x.from, x.to]), [['01', '02']]);
+  track.to = '02';
+  track.visibleAt.push('missing');
+  const badIds = await check();
+  assert.equal(badIds.issues.length, 2);
+  assert.match(badIds.issues[0].message, /visibleAt.*02A/);
+  assert.match(badIds.issues[1].message, /visibleAt.*missing/);
+  track.visibleAt = [];
+  assert.equal((await check()).issues[0].scope, 'visualDesign.continuityTracks');
+});
+
 test('first pass pairs a possible reply with the planned picture and cut without failing review', async () => {
   const { board, check } = await fixture();
   const [ask, end] = board.shots;
@@ -475,6 +504,47 @@ test('unchanged outgoing text is flagged when the next shot replaces art under t
     reasons: ['02 原画变化'],
   });
   assert.equal(transitionReview[1].to, null);
+});
+test('text-only comparison does not imply any cutaway artwork was verified', async () => {
+  const { root, board, file, check } = await fixture();
+  const previous = path.join(root, 'prior.json');
+  await writeFile(previous, JSON.stringify(board));
+  await check();
+  const result = await checkStoryboardSources(file, root, previous);
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.transitionReview, []);
+  assert.deepEqual(result.artComparison, {
+    previousVerified: 0, currentVerified: 0, unverified: { previous: ['01', '02'], current: ['01', '02'] },
+  });
+});
+test('a local redraw flags a distant cutaway still using the old drawing without a settings revision', async () => {
+  const { root, board, file, check } = await fixture();
+  const previous = path.join(root, 'prior.json');
+  const old = 'wide shot', current = 'revised shot';
+  for (const [name, bytes] of [['old', old], ['copy', old], ['new', current]]) {
+    await writeFile(path.join(root, name + '.png'), bytes);
+  }
+  const cutaway = { id: '02A', image: 'copy.png' };
+  Object.assign(board.shots[0], { art: 'old.png' });
+  Object.assign(board.shots[1], { additionalFrames: [cutaway] });
+  await writeFile(previous, JSON.stringify(board));
+  const compare = async () => { await check(); return checkStoryboardSources(file, root, previous); };
+  assert.deepEqual((await compare()).transitionReview, []);
+  Object.assign(board.shots[0], { art: 'new.png' });
+  for (const id of ['02A', '02B']) {
+    cutaway.id = id;
+    const result = await compare();
+    assert.equal(result.valid, true);
+    assert.deepEqual(result.artComparison, {
+      previousVerified: 2, currentVerified: 2, unverified: { previous: ['02'], current: ['02'] },
+    });
+    assert.deepEqual(result.transitionReview?.filter(cut => cut.reasons.some(r => r.includes(id + ' 仍用 01 已换下')))
+      .map(cut => [cut.from, cut.to]), [['02', id], [id, null]]);
+  }
+  for (const image of ['new.png', 'missing.png']) {
+    Object.assign(cutaway, { image, imageSha256: image === 'new.png' ? textHash(current) : textHash(old) });
+    assert.equal((await compare()).transitionReview?.some(cut => cut.reasons.some(r => r.includes('已换下'))), false);
+  }
 });
 test('a settings revision surfaces reused bytes even after renumbering, without certifying missing or stale art', async () => {
   const { root, board, file, check } = await fixture();
