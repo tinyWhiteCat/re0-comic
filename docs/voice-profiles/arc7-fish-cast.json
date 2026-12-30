@@ -95,10 +95,10 @@
       "菜月·昴",
       "菜月・昴"
     ],
-    "voice": "4094f6cef28a452f933eeaa670b93e52",
-    "title": "徐达的暖阳磁性男声",
-    "direction": "明快有起伏，玩笑和危急时的语气要拉开。",
-    "status": "candidate"
+    "voice": "75de42d9e8bb4f88ae58315d89c47e4d",
+    "title": "清亮自然女声·口语解说与生活分享",
+    "direction": "第 98 节的昴是八岁模样。用清亮的童声，喊话时一声比一声有力，末镜笑着招呼大家。此处只核过幼年形态。",
+    "status": "adopted"
   },
   {
     "speaker": "雷姆",
@@ -262,5 +262,72 @@
     "rejectedVoices": [
       "5a18b96d29504dc4bac3bbeefefc617f"
     ]
+  },
+  {
+    "speaker": "塞西尔斯",
+    "voice": "92bb1b9e0aff4bb2bba6fcb3e19f5e96",
+    "title": "宁静时光",
+    "direction": "用清亮的少年男声，语气轻快，笑里带点得意。抢答时干脆，逗人时尾音上扬。避开女童腔。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "c349cdc0334c4977bde81571106fc367",
+      "c45cfee333d140189cdc36e36d241c5e"
+    ]
+  },
+  {
+    "speaker": "帝国兵",
+    "voice": "3ad10f8fdb7b4aca9e75c2eac112e330",
+    "title": "许子骋（专业2）",
+    "direction": "成年男兵，突然一惊，短促地喊出声",
+    "status": "adopted"
+  },
+  {
+    "speaker": "叛军战士",
+    "voice": "ed5b73dc4855480bbc023fe7c2d983ca",
+    "title": "叮咚呛先生",
+    "direction": "年轻男战士，气喘吁吁，惊疑地发问",
+    "status": "adopted"
+  },
+  {
+    "speaker": "叛军末兵",
+    "voice": "6cd1ff0b5de0466da930c1993629704a",
+    "title": "TDKpro",
+    "direction": "年轻男兵，摔倒后惊愕地喃喃低语",
+    "status": "adopted"
+  },
+  {
+    "speaker": "追兵",
+    "voice": "3554e6fa8d3d466c8414c616ea743d1e",
+    "title": "锐哥-聊球",
+    "direction": "粗犷的成年男兵，边追边惊讶地喊",
+    "status": "adopted"
+  },
+  {
+    "speaker": "普雷阿迪斯战团",
+    "voice": "8ccfe83d023e4778bbe5f7f4083bd460",
+    "title": "陶麒丰（播音版）",
+    "direction": "军阵中一群热血男战士齐声呐喊，气势汹汹，三声越来越响",
+    "status": "adopted"
+  },
+  {
+    "speaker": "古达",
+    "voice": "3ebbc3083add43d68aef50815e561316",
+    "title": "沉稳男声",
+    "direction": "中年壮汉，男低音，粗粝有力，战场上愤怒地发号施令",
+    "status": "adopted"
+  },
+  {
+    "speaker": "古斯塔夫",
+    "voice": "a6a518d79f614049ae147453087da986",
+    "title": "老王",
+    "direction": "男低音，成熟厚重，沉着威严，临危不乱，一字一顿",
+    "status": "adopted"
+  },
+  {
+    "speaker": "维茨",
+    "voice": "3ab391cd5ea0448d9944c12410f5fe07",
+    "title": "沉稳男声",
+    "direction": "彪悍的年轻男人，字正腔圆，粗犷豪迈，前半句蓄力，后半句用力吼出",
+    "status": "adopted"
   }
 ]
