@@ -290,11 +290,14 @@
     "speaker": "塞西尔斯",
     "voice": "92bb1b9e0aff4bb2bba6fcb3e19f5e96",
     "title": "宁静时光",
-    "direction": "用清亮的少年男声，语气轻快，笑里带点得意。抢答时干脆，逗人时尾音上扬。避开女童腔。",
+    "direction": "用清亮的少年男声，语气轻快，笑里带点得意。抢答时干脆，急着上阵时语速加快，逗人时尾音上扬。避开女童腔。",
     "status": "adopted",
     "rejectedVoices": [
       "c349cdc0334c4977bde81571106fc367",
       "c45cfee333d140189cdc36e36d241c5e"
+    ],
+    "aliases": [
+      "塞西"
     ]
   },
   {
@@ -348,9 +351,72 @@
   },
   {
     "speaker": "维茨",
-    "voice": "3ab391cd5ea0448d9944c12410f5fe07",
+    "voice": "3ebbc3083add43d68aef50815e561316",
     "title": "沉稳男声",
-    "direction": "彪悍的年轻男人，字正腔圆，粗犷豪迈，前半句蓄力，后半句用力吼出",
+    "direction": "粗犷的成年男声，平时说话直截了当，带点不耐烦。上阵喊话时前半句蓄力，后半句用力吼出。",
+    "status": "adopted"
+  },
+  {
+    "speaker": "士兵",
+    "voice": "6cd1ff0b5de0466da930c1993629704a",
+    "title": "TDKpro",
+    "direction": "年轻男兵，立刻响亮应命",
+    "status": "adopted"
+  },
+  {
+    "speaker": "贝尔斯提兹",
+    "voice": "a6a518d79f614049ae147453087da986",
+    "title": "老王",
+    "direction": "年长男声，宰相沉着审慎，意外时声音微扬",
+    "status": "adopted"
+  },
+  {
+    "speaker": "假皇帝文森特",
+    "voice": "9bd91e4e733f47ccb0f6d984ee374427",
+    "title": "温柔沉稳的男声",
+    "direction": "低沉冷静的青年男声，命令简练果断",
+    "status": "adopted"
+  },
+  {
+    "speaker": "卫兵",
+    "voice": "6f1ca7031e964896905e5a46c5b2da4c",
+    "title": "专业本男声",
+    "direction": "青年男兵，紧张地大声示警",
+    "status": "adopted"
+  },
+  {
+    "speaker": "赫莱茵",
+    "voice": "3554e6fa8d3d466c8414c616ea743d1e",
+    "title": "锐哥-聊球",
+    "direction": "年轻男子，语速急，扯着嗓子呼喊同伴",
+    "status": "adopted"
+  },
+  {
+    "speaker": "伊德拉",
+    "voice": "a34f82c1a3db445981c4a64bd57e1957",
+    "title": "温柔随性男声",
+    "direction": "年轻男声，语气理性平和",
+    "status": "adopted"
+  },
+  {
+    "speaker": "路伊",
+    "voice": "c45cfee333d140189cdc36e36d241c5e",
+    "title": "桃桃｜软萌俏皮少女音",
+    "direction": "小女孩稚嫩的声音，像见到亲人一样兴奋",
+    "status": "adopted"
+  },
+  {
+    "speaker": "坦萨",
+    "voice": "0781bfe5e1984e8385dcddf123d7c933",
+    "title": "林晓夜",
+    "direction": "年幼女孩子，恭敬平静，认真地催促",
+    "status": "adopted"
+  },
+  {
+    "speaker": "战团众人",
+    "voice": "977af520574542dbaa4a4b06ee7a1967",
+    "title": "何麟",
+    "direction": "战团中低声部。听到昴的号令，和其他成员同时喊出一声长长的「哦」。合用多条独立录音，不能单独领喊。",
     "status": "adopted"
   }
 ]

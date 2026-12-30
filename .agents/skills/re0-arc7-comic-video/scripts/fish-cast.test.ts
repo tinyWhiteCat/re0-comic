@@ -49,6 +49,28 @@ test('第 97 节的「幼年昴」和第 98 节的「昴」连同别名统一使
   assert.notEqual(normal.groups[1].voice, tdk);
 });
 
+test('维茨和古斯塔夫跨节沿用试听定稿的音色', async () => {
+  const cast = await loadFishCast();
+  const groups = [intro, line('19-02', '维茨'), line('30-01', '古斯塔夫')];
+  for (const episode of ['97', '98']) {
+    const [, weitz, gustav] = resolveFishPlan({ episode, groups }, cast, { requireAdopted: true }).groups;
+    assert.equal(weitz.voice, '3ebbc3083add43d68aef50815e561316');
+    assert.equal(gustav.voice, 'a6a518d79f614049ae147453087da986');
+  }
+});
+
+test('第 97 节新增的角色均已定音，塞西的排除项不影响路伊', async () => {
+  const cast = await loadFishCast() as { speaker: string; rejectedVoices?: string[] }[];
+  const speakers = ['士兵', '贝尔斯提兹', '假皇帝文森特', '卫兵', '赫莱茵', '伊德拉', '路伊', '坦萨', '战团众人'];
+  const groups = [intro, line('20-01', '塞西'), ...speakers.map((name, i) => line(String(i + 1), name))];
+  const [, ceci, ...others] = resolveFishPlan({ episode: '97', groups }, cast, { requireAdopted: true }).groups;
+  assert.deepEqual([ceci.speaker, ceci.voice], ['塞西尔斯', '92bb1b9e0aff4bb2bba6fcb3e19f5e96']);
+  assert.deepEqual(others.map(g => g.speaker), speakers);
+  const louis = others.find(g => g.speaker === '路伊');
+  assert.ok(louis);
+  assert.ok(cast.find(row => row.speaker === ceci.speaker)?.rejectedVoices?.includes(louis.voice));
+});
+
 test('shared Fish voices keep separate speakers and require approval for each role', async () => {
   const cast = await loadFishCast() as { speaker: string; voice: string }[];
   const shared = { episode: '93', groups: [intro, line('01', '库娜'), line('02', '普莉希拉')] };
