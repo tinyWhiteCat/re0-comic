@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkStoryboardSources, textHash } from './check-storyboard-sources.js';
-import { readNarration } from './read-narration.js';
+import { lintNarration, readNarration } from './read-narration.js';
 const dirs: string[] = [];
 afterEach(async () => { for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true }); });
 async function fixture() {
@@ -659,4 +659,109 @@ test('state, camera and outgoing cue edits survive subshot matching without flag
   assert.equal(cuts[1].previousTransition, '切近景。');
   frame.id = '02';
   await assert.rejects(compare(), /Duplicate shot ID/);
+});
+
+test('dialogue style lint catches telegraph 4-period summaries, translationese, stage readouts and quote-free walls', async () => {
+  const stiffBoard = {
+    shots: [
+      { id: '01', narration: 'RE 0，帝国篇原著解说。' },
+      {
+        id: '02',
+        narration: '埃布尔问的竟然是坦萨。昴想起那个穿和服的鹿人女孩。昨天在天守阁，今天在客栈，他都见过她。埃布尔认定，策划这场袭击的人就是她。',
+      },
+      { id: '03', narration: '如果坦萨不出来的话，埃布尔就会对少年进行审问。毫无疑问，少年被恐惧所支配。' },
+      { id: '04', narration: '米迪娅姆站在原地。埃布尔抬起了手。' },
+      { id: '05', narration: '街道尽头还是没有动静。' },
+      { id: '06', narration: '众人都屏住了呼吸。' },
+    ],
+  };
+  const lint = lintNarration(stiffBoard);
+  assert.equal(lint.passed, false);
+  const byId = new Map(lint.issues.map(item => [item.id, item.codes]));
+  assert.deepEqual(byId.get('02'), ['telegraph-summary']);
+  assert.deepEqual(byId.get('03'), ['translationese']);
+  assert.deepEqual(byId.get('04'), ['stage-readout']);
+  assert.deepEqual(byId.get('06'), ['narrator-monologue-streak']);
+
+  const polishedBoard = {
+    shots: [
+      { id: '01', narration: 'RE 0，帝国篇原著解说。' },
+      { id: '02', narration: '埃布尔追问的居然是坦萨——那个在天守阁和客栈都一脸镇定的鹿人女孩，在他眼里正是袭击的主谋。' },
+      { id: '03', narration: '少年喉头一紧：「我什么都不知道！」' },
+    ],
+  };
+  assert.equal(lintNarration(polishedBoard).passed, true);
+});
+
+test('highlights contract enforces 3-beat setup->climax order, active impact framing, concise climax narration and --strict-craft', async () => {
+  const { root, board, file } = await fixture();
+  const bindHashes = () => {
+    for (const s of board.shots) {
+      s.sourceReview.checkedNarrationSha256 = textHash(s.narration);
+      s.sourceReview.checkedFrameDescriptionSha256 = textHash(s.frameDescription);
+    }
+  };
+
+  // Strict craft fails when highlights are missing or narration is stiff.
+  board.shots[0].narration = '如果他不退后的话，就会进行反击。';
+  bindHashes();
+  await writeFile(file, JSON.stringify(board));
+  const missingStrict = await checkStoryboardSources(file, root, undefined, [], { strictCraft: true });
+  assert.equal(missingStrict.valid, false);
+  assert.deepEqual(missingStrict.issues.map(i => i.scope), ['visualDesign.highlights', 'dialogueStyle:01']);
+
+  // Bad highlight: setup === climax, gentle zoom frameDescription, and >48-char narrator exposition on climax.
+  board.shots[0].narration = '对手的指尖已经逼到喉前。';
+  board.shots[1].narration = '因为之前在沙之塔亲眼见过那种不可思议的短距离移动能力，所以昴立刻意识到眼前这个看似无邪的小女孩其实拥有惊人的速度与怪力。';
+  board.shots[1].frameDescription = '镜头轻轻推进，平稳横移到两人的手之间。';
+  bindHashes();
+  Object.assign(board, {
+    visualDesign: {
+      highlights: [{
+        id: 'hl-01',
+        character: '路伊',
+        setupShotId: '02',
+        climaxShotId: '02',
+        cameraContrast: '平视中景',
+        impactMoment: '挡住手指',
+        audioPunctuation: '配乐继续',
+      }],
+    },
+  });
+  await writeFile(file, JSON.stringify(board));
+  const badOrder = await checkStoryboardSources(file, root, undefined, [], { strictCraft: true });
+  assert.equal(badOrder.valid, false);
+  assert.match(badOrder.issues[0]!.message, /蓄势镜.*之前/);
+
+  (board as any).visualDesign.highlights[0].setupShotId = '01';
+  await writeFile(file, JSON.stringify(board));
+  const lazyClimax = await checkStoryboardSources(file, root, undefined, [], { strictCraft: true });
+  assert.equal(lazyClimax.valid, false);
+  assert.equal(lazyClimax.issues.length, 2);
+  assert.match(lazyClimax.issues[0]!.message, /慢推\/微移/);
+  assert.match(lazyClimax.issues[1]!.message, /解释性旁白达.*上限 48 字/);
+
+  // Fix climax shot: sharp framing + punchy narration + embedded hand chirality check.
+  board.shots[1].narration = '一只小手抢先按住少年额头——「到此为止！」';
+  board.shots[1].frameDescription = '贴地大仰角急推！路伊左掌按住少年额头瞬停，气浪掀飞石板碎屑。';
+  bindHashes();
+  (board as any).visualDesign.handChecks = [{
+    shotId: '02',
+    character: '路伊',
+    side: 'left',
+    extensionDir: 'right',
+    facingCamera: 'palm',
+    thumbSide: 'up',
+    pose: 'support',
+    reviewed: true,
+  }];
+  await writeFile(file, JSON.stringify(board));
+  const passed = await checkStoryboardSources(file, root, undefined, [], { strictCraft: true });
+  assert.equal(passed.valid, true);
+  assert.equal(passed.handChecksVerified, 1);
+  assert.equal(passed.highlightReview?.length, 1);
+
+  const script = fileURLToPath(new URL('./check-storyboard-sources.ts', import.meta.url));
+  const cli = spawnSync(process.execPath, ['--import', 'tsx', script, file, '--root', root, '--strict-craft'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0, cli.stderr);
 });

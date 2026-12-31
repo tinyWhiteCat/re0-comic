@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { z } from 'zod';
+import { verifyHandGeometry, type HandEntry } from './check-hand-poses.js';
 export const textHash = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 type ObjectValue = Record<string, any>;
 
@@ -175,6 +176,158 @@ function dialogueReview(frames: ObjectValue[]) {
   });
 }
 
+export type DialogueStyleHint = {
+  id: string;
+  codes: Array<'telegraph-summary' | 'translationese' | 'stage-readout' | 'narrator-monologue-streak'>;
+  reasons: string[];
+  narration: string;
+};
+
+// Flag robotic summary prose, stiff translationese, redundant stage readouts and long quote-free walls.
+export function lintDialogueStyle(frames: ObjectValue[]): DialogueStyleHint[] {
+  const spoken = spokenFrames(frames);
+  const hints = new Map<string, DialogueStyleHint>();
+  const record = (
+    shot: { id: string; narration: string },
+    code: DialogueStyleHint['codes'][number],
+    reason: string,
+  ) => {
+    const existing = hints.get(shot.id);
+    if (existing) {
+      if (!existing.codes.includes(code)) existing.codes.push(code);
+      if (!existing.reasons.includes(reason)) existing.reasons.push(reason);
+    } else {
+      hints.set(shot.id, { id: shot.id, codes: [code], reasons: [reason], narration: shot.narration });
+    }
+  };
+
+  let streak: Array<{ id: string; narration: string }> = [];
+  for (const shot of spoken) {
+    const text = shot.narration.trim();
+    if (/^R\s*E\s*(?:0|零)[，,\s]*帝国篇原著解说/iu.test(text)) continue;
+
+    const hasQuote = /[「“][^」”]+[」”]/u.test(text);
+    const unquoted = text.replace(/[「“][^」”]*[」”]/gu, ' ').trim();
+    const endedWithPeriod = (unquoted.match(/。/gu) ?? []).length;
+    if (endedWithPeriod >= 4) {
+      record(shot, 'telegraph-summary', '单镜旁白连排 4 句以上句号短句，像梗概说明书；请合并铺垫并用因果或悬念收句');
+    }
+    if (/如果[^，。！？；「」“”]{1,20}的话/u.test(text)) {
+      record(shot, 'translationese', '含「如果……的话」书面翻译腔，口播宜直说条件或省去「的话」');
+    }
+    if (/进行(?:了)?(?:攻击|审问|追问|战斗|确认|反击|思考|判断|观察|讨论|说明|解释|回答|躲避|防御|对话|交涉)/u.test(text)) {
+      record(shot, 'translationese', '含「进行+动词」公文腔，请换直接动作词');
+    }
+    if (/被[^，。！？；]{1,12}所[\p{Script=Han}]{2}/u.test(text)) {
+      record(shot, 'translationese', '含「被……所……」欧化被动，宜改主动句');
+    }
+    if (/毫无疑问|换句话说|总而言之|不言而喻|显而易见/u.test(unquoted)) {
+      record(shot, 'translationese', '旁白含说明书式套话，请直接讲人物处境、判断或冲突');
+    }
+    if (/(?:^|[。；])\s*[\p{Script=Han}]{1,6}(?:站在原地|走了过来|走上前去|转过身去|抬起了?手|放下了?手|看向了?前方|把目光投向)/u.test(unquoted)) {
+      record(shot, 'stage-readout', '旁白在直白复述画面已见的站位或抬手转身，请改讲利害、算计或情绪反差');
+    }
+
+    if (!hasQuote) {
+      streak.push(shot);
+      if (streak.length === 5) {
+        const ids = streak.map(s => s.id).join('–');
+        record(shot, 'narrator-monologue-streak', `第 ${ids} 镜连续 5 镜以上纯旁白无角色原话，请核对冲突处是否应还原角色短促原话`);
+      }
+    } else {
+      streak = [];
+    }
+  }
+  return [...hints.values()];
+}
+
+const highlightPlanSchema = z.array(z.strictObject({
+  id: label,
+  character: label,
+  setupShotId: label,
+  climaxShotId: label,
+  aftermathShotId: label.optional(),
+  cameraContrast: label,
+  impactMoment: label,
+  audioPunctuation: label,
+})).nonempty();
+
+function checkHighlights(declarations: unknown, frames: ObjectValue[], fail: ReportIssue) {
+  const parsed = highlightPlanSchema.safeParse(declarations);
+  if (!parsed.success) {
+    fail('visualDesign.highlights', '请为每处角色高光填齐 id、character、setupShotId、climaxShotId、cameraContrast、impactMoment 和 audioPunctuation（可选 aftermathShotId）。');
+    return [];
+  }
+  const indices = new Map(frames.map((f, i) => [f.id, i]));
+  const verified: Array<{ id: string; character: string; chain: string[]; cameraContrast: string }> = [];
+  for (const h of parsed.data) {
+    const scope = `highlight:${h.id}`;
+    const setupIdx = indices.get(h.setupShotId);
+    const climaxIdx = indices.get(h.climaxShotId);
+    const aftermathIdx = h.aftermathShotId === undefined ? undefined : indices.get(h.aftermathShotId);
+    if (setupIdx === undefined || climaxIdx === undefined || (h.aftermathShotId !== undefined && aftermathIdx === undefined)) {
+      fail(scope, `高光镜号不存在（setup=${h.setupShotId}, climax=${h.climaxShotId}${h.aftermathShotId ? `, aftermath=${h.aftermathShotId}` : ''}）。`);
+      continue;
+    }
+    if (setupIdx >= climaxIdx) {
+      fail(scope, `蓄势镜 ${h.setupShotId} 须排在高光极点镜 ${h.climaxShotId} 之前，禁止单镜平铺直叙。`);
+      continue;
+    }
+    if (aftermathIdx !== undefined && climaxIdx >= aftermathIdx) {
+      fail(scope, `余波镜 ${h.aftermathShotId} 须排在高光极点镜 ${h.climaxShotId} 之后。`);
+      continue;
+    }
+    const climax = frames[climaxIdx]!;
+    const desc = typeof climax.frameDescription === 'string' ? climax.frameDescription : '';
+    if (/(?:轻推|缓推|微推|轻轻推进|缓慢推近|平稳横移)/u.test(desc) &&
+        !/(?:急推|快推|仰拍|俯拍|极近|特写|震|切|迸|炸|斩|劈|踢|踏|扑|冲|掀)/u.test(desc)) {
+      fail(scope, `第 ${h.climaxShotId} 镜为高光极点镜，frameDescription 仅写慢推/微移，须改成破局极点动作、受力与反差机位。`);
+    }
+    const unquoted = String(climax.narration ?? '').replace(/[「“][^」”]*[」”]/gu, '');
+    const narratorChars = [...unquoted.replace(/[^\p{Script=Han}\p{L}\p{N}]/gu, '')].length;
+    if (narratorChars > 48) {
+      fail(scope, `第 ${h.climaxShotId} 镜高光极点处解释性旁白达 ${narratorChars} 字（上限 48 字），请把前因前移至蓄势镜 ${h.setupShotId}，高光拍只留短促台词或重音留白。`);
+    }
+    verified.push({
+      id: h.id,
+      character: h.character,
+      chain: h.aftermathShotId ? [h.setupShotId, h.climaxShotId, h.aftermathShotId] : [h.setupShotId, h.climaxShotId],
+      cameraContrast: h.cameraContrast,
+    });
+  }
+  return verified;
+}
+
+function checkEmbeddedHands(declarations: unknown, frames: ObjectValue[], fail: ReportIssue) {
+  if (!Array.isArray(declarations) || !declarations.length) {
+    fail('visualDesign.handChecks', 'visualDesign.handChecks 须为非空手部核验数组。');
+    return 0;
+  }
+  const shotIds = new Set(frames.map(f => f.id));
+  const seenPerSide = new Map<string, number>();
+  for (const raw of declarations) {
+    let issues;
+    try {
+      issues = verifyHandGeometry(raw as HandEntry);
+    } catch (error) {
+      fail('visualDesign.handChecks', error instanceof Error ? error.message : String(error));
+      continue;
+    }
+    const entry = raw as Record<string, any>;
+    if (!shotIds.has(entry.shotId)) {
+      fail(`hand:${entry.shotId}`, `visualDesign.handChecks 引用的镜号 ${entry.shotId} 不在分镜中。`);
+    }
+    const sideKey = `${entry.shotId}::${entry.character}::${entry.side}`;
+    const count = (seenPerSide.get(sideKey) ?? 0) + 1;
+    seenPerSide.set(sideKey, count);
+    if (count === 2 && !entry.multiArm) {
+      fail(`hand:${entry.shotId}`, `第 ${entry.shotId} 镜 ${entry.character}同幅登记了两只${entry.side === 'left' ? '左手' : '右手'}。`);
+    }
+    for (const issue of issues) fail(`hand:${issue.shotId}`, issue.message);
+  }
+  return declarations.length;
+}
+
 // An intervening silent drawing is not the setup for the next spoken line.
 function narrationReview(before: ObjectValue[], after: ObjectValue[]) {
   const previous = spokenFrames(before).map(spokenLine), current = spokenFrames(after).map(spokenLine);
@@ -297,7 +450,13 @@ async function compareTransitions(
   };
 }
 
-export async function checkStoryboardSources(file: string, root = process.cwd(), previousFile?: string, preserve: string[] = []) {
+export async function checkStoryboardSources(
+  file: string,
+  root = process.cwd(),
+  previousFile?: string,
+  preserve: string[] = [],
+  options: { strictCraft?: boolean } = {},
+) {
   if (preserve.length && !previousFile) throw Error('--preserve requires --previous');
   if (preserve.some(key => !key.trim())) throw Error('--preserve requires a nonempty key');
   const issues: Array<{ scope: string; message: string }> = [];
@@ -383,22 +542,44 @@ export async function checkStoryboardSources(file: string, root = process.cwd(),
   const frames = shots.length && shotIds.size === shots.length ? storyboardFrames(board) : [];
   const tracked = board.visualDesign?.continuityTracks !== undefined && frames.length
     ? { continuityReview: checkContinuity(board.visualDesign.continuityTracks, frames, fail) } : {};
+  const highlightsChecked = board.visualDesign?.highlights !== undefined && frames.length
+    ? { highlightReview: checkHighlights(board.visualDesign.highlights, frames, fail) } : {};
+  if (options.strictCraft && frames.length && board.visualDesign?.highlights === undefined) {
+    fail('visualDesign.highlights', '送审前须在 visualDesign.highlights 声明至少一处角色高光三拍设计（蓄势镜 → 极点破局镜 → 余波与声画夺拍）。');
+  }
+  const handsChecked = board.visualDesign?.handChecks !== undefined && frames.length
+    ? { handChecksVerified: checkEmbeddedHands(board.visualDesign.handChecks, frames, fail) } : {};
+  const dialogueStyleReview = lintDialogueStyle(frames);
+  if (options.strictCraft) {
+    for (const hint of dialogueStyleReview) {
+      if (!frames.find(f => f.id === hint.id)?.styleReviewed) {
+        fail(`dialogueStyle:${hint.id}`, hint.reasons.join('；'));
+      }
+    }
+  }
   const comparison: Partial<Awaited<ReturnType<typeof compareTransitions>>> =
     previousFile && frames.length ? await compareTransitions(file, board, previousFile, frames, preserve, fail) : {};
   return {
     valid: issues.length === 0, documentsChecked: docs.length, shotsChecked: shots.length,
-    semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(frames), ...tracked, ...comparison,
+    semanticReview: 'not-automated', issues, dialogueReview: dialogueReview(frames),
+    ...(dialogueStyleReview.length > 0 && { dialogueStyleReview }),
+    ...tracked, ...highlightsChecked, ...handsChecked, ...comparison,
   };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-      root: { type: 'string' }, previous: { type: 'string' }, preserve: { type: 'string', multiple: true }, help: { type: 'boolean' },
+      root: { type: 'string' }, previous: { type: 'string' }, preserve: { type: 'string', multiple: true },
+      'strict-craft': { type: 'boolean' }, help: { type: 'boolean' },
     } });
-    if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS [--preserve KEY]...]
+    if (!process.argv[2] || values.help) console.log(`Usage: check-storyboard-sources.ts STORYBOARD [--root ROOT] [--previous PREVIOUS [--preserve KEY]...] [--strict-craft]
 Checks source hashes, anchors, references and review bindings; does not judge fidelity or images.
 dialogueReview 查主镜和有词子镜的问句、多段引语。镜尾问句有后文时，nextSpoken 给出下一段有声口播，跳过无词画面。提示不影响 valid。
-先用 read-narration.ts 分镜.json 连读全稿，再核回答、回避和话题转向。是否听得懂仍须人工判断。
+dialogueStyleReview 自动筛查电报式四连句号梗概、翻译腔（如果……的话/进行+动词/被……所/毫无疑问）、看图报站位和连续 5 镜无角色原话。
+可选 visualDesign.highlights 核角色高光三拍设计（蓄势镜 setupShotId → 极点镜 climaxShotId → 可选余波镜 aftermathShotId、机位反差与极点镜旁白不超 48 字）。
+可选 visualDesign.handChecks 内联核对关键手势的解剖侧、伸向、掌背与拇指二维手性（独立提取局部裁切用 check-hand-poses.ts）。
+加 --strict-craft 时，缺少 visualDesign.highlights 或存在未处理的 dialogueStyleReview 生硬句式均返回退出码 2。
+先用 read-narration.ts 分镜.json [--lint] 连读全稿，再核回答、回避和话题转向。是否听得懂仍须人工判断。
 可选 visualDesign.continuityTracks 按 key、from、to 检查逐镜 sourceState。continuityReview 列出状态变化及重新入画的复看镜号。
 对需逐镜比对的状态设 compareVisible: true，状态相同的相邻可见画面也会列入复看。
 有明确依据且区间内不得变化时，设 expectedValue 核对首幅、子镜和遮挡期间的记录。
@@ -414,7 +595,9 @@ visualDesign 的 settingsRevision、characters、overrides 或 references 有变
 transitionReview 列出需复看两侧画面的接点和新旧转场原文。to 为空表示片尾。提醒不影响 valid。`);
     else {
       if (positionals.length !== 1 || values.previous === '' || values.root === '') throw Error('Invalid arguments');
-      const result = await checkStoryboardSources(positionals[0], values.root, values.previous, values.preserve);
+      const result = await checkStoryboardSources(positionals[0], values.root, values.previous, values.preserve, {
+        strictCraft: Boolean(values['strict-craft']),
+      });
       console.log(JSON.stringify(result, null, 2));
       if (!result.valid) process.exitCode = 2;
     }

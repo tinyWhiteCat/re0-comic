@@ -310,3 +310,35 @@ test('supports optional plan stage dependency and reclaims stale dead-PID lock d
   writeFileSync(path.join(dir, 'plan.out'), 'updated-scene-plan');
   assert.equal(run('check', 'storyboard').status, 2);
 });
+
+test('visuals freeze blocks lazy Ken-Burns motion-budget.json until S/A/B motion requirements pass', () => {
+  const f = fixture();
+  for (const s of ['storyboard', 'voice', 'alignment']) assert.equal(f.freeze(s).status, 0, s);
+  const state = JSON.parse(readFileSync(f.stateFile, 'utf8'));
+  state.stages.visuals.outputs.push('motion-budget.json');
+  writeFileSync(f.stateFile, JSON.stringify(state));
+
+  writeFileSync(path.join(f.dir, 'motion-budget.json'), JSON.stringify({
+    fps: 24,
+    shots: [
+      { shotId: '01', tier: 'S', durationSec: 5.5, camera: { startZoom: 1.01, endZoom: 1.05, easing: 'smoothstep' } },
+    ],
+  }));
+  const rejected = f.freeze('visuals');
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /S 级高光镜.*check-motion-budget/);
+
+  writeFileSync(path.join(f.dir, 'motion-budget.json'), JSON.stringify({
+    fps: 24,
+    shots: [
+      {
+        shotId: '01', tier: 'S', durationSec: 4.2, poseCount: 3,
+        characterLayers: ['arm-blade'],
+        camera: { startZoom: 1.0, endZoom: 1.2, curve: 'impact-shake', hitStopFrames: 2, shakeFrames: 4 },
+        vfxLayers: [{ kind: 'strike', contactFrame: 34, aftermath: '掌风与碎石迸开' }],
+      },
+    ],
+  }));
+  const accepted = f.freeze('visuals');
+  assert.equal(accepted.status, 0, accepted.stderr);
+});

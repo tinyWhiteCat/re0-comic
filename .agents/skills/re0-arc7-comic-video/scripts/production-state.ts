@@ -254,6 +254,22 @@ const main = async () => {
       if (!report.passed) throw Error(`字幕与时间线核对失败（${report.issues.length} 处）。${report.issues[0]} 运行 check-cue-timing.ts 查看全部差异。`);
     }
   }
+  if (stage === 'visuals') {
+    const budgets = [...step.inputs, ...step.outputs].filter(file => path.basename(file) === 'motion-budget.json');
+    if (budgets.length > 1) throw Error('画面阶段有多份 motion-budget.json');
+    if (budgets.length === 1) {
+      const { checkMotionBudget, extractStoryboardHighlightIds } = await import('./check-motion-budget.js');
+      const boardFiles = [...(state.stages.storyboard?.inputs ?? []), ...(state.stages.storyboard?.outputs ?? [])]
+        .filter(file => path.basename(file) === 'storyboard.json');
+      const highlightShotIds = boardFiles.length === 1
+        ? extractStoryboardHighlightIds(JSON.parse(await readFile(local(boardFiles[0]!), 'utf8')))
+        : undefined;
+      const report = checkMotionBudget(JSON.parse(await readFile(local(budgets[0]!), 'utf8')), { highlightShotIds });
+      if (!report.passed) {
+        throw Error(`画面动效分级与反敷衍核对失败（${report.issues.length} 处）。${report.issues[0]!.message} 运行 check-motion-budget.ts 查看全部差异。`);
+      }
+    }
+  }
   const inputs: Record<string, string> = {}, outputs: Record<string, string> = {};
   for (const [files, into] of [[step.inputs, inputs], [step.outputs, outputs]] as const) for (const file of files) {
     const actual = await hash(file); if (evidence.files[file] !== actual) throw Error(`Evidence not bound to current file: ${file}`); into[file] = actual;

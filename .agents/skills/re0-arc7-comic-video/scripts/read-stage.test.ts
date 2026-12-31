@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { buildContext, buildLesson, buildRole, risks, routes, section, tableRows } from './read-stage.js';
 test('every route resolves real headings and stays within a bounded context size', async () => {
   for (const stage of Object.keys(routes)) {
-    const result = await buildContext(stage); assert.ok(result.bytes < 14500, `${stage}: ${result.bytes}`);
+    const result = await buildContext(stage); assert.ok(result.bytes < 16000, `${stage}: ${result.bytes}`);
     assert.ok(result.sections.length); assert.equal(result.sections.some(s => /history|lessons|pipeline/.test(s.file)), false);
     assert.equal(result.sections.some(s => s.topic === 'B站发布文案'), stage === 'covers', stage);
   }
@@ -1455,7 +1455,7 @@ test('each role loads its own guidance, applicable defaults, and the shared hand
       ['agent-work.md', heading],
     ], role);
     assert.equal(result.bytes, Buffer.byteLength(result.text), role);
-    assert.ok(result.bytes < 5500, `${role}: ${result.bytes} bytes`);
+    assert.ok(result.bytes < 6500, `${role}: ${result.bytes} bytes`);
     assertDistinctInstructions(await buildRole(role, { repair: true, risks: Object.keys(risks) }));
   }
   const soundRole = await buildRole('sound');
@@ -2261,4 +2261,27 @@ test('standalone risks load only selected guidance and deduplicate shared contex
     assert.equal(invalid.stdout, '');
     assert.match(invalid.stderr, /Use --risk TOPIC|Unknown risk/);
   }
+});
+
+test('routes anti-stiffness dialogue, 2D hand chirality, 3-beat highlights and S/A/B motion budgets to working stages and roles', async () => {
+  const plan = await buildContext('plan');
+  assert.match(plan.text, /不复述画面已见的站位.*书面翻译腔.*梗概拼盘/);
+  assert.match(plan.text, /visualDesign\.highlights.*蓄势镜.*破局极点镜.*48 字/);
+
+  const highlightDetail = await buildContext('plan', { risks: ['highlight'] });
+  assert.match(highlightDetail.text, /蓄势压迫 → 破局极点 → 余波反应.*景别跳反/);
+
+  const board = await buildContext('storyboard', { after: ['plan'] });
+  assert.match(board.text, /read-narration\.ts 分镜\.json --lint/);
+  assert.match(board.text, /掌心指腹还是手背指甲.*拇指朝向/);
+  assert.match(board.text, /check-hand-poses\.ts --out-dir.*1:1 局部裁切/);
+  assert.match(board.text, /check-storyboard-sources\.ts 分镜\.json --strict-craft/);
+
+  const visuals = await buildContext('visuals', { after: ['storyboard', 'alignment'] });
+  assert.match(visuals.text, /check-motion-budget\.ts.*S\/A\/B.*蜡像长镜/);
+  assert.match((await buildContext('visuals')).text, /motion-budget\.json.*40%.*连续不超过 2 镜/);
+
+  assert.match((await buildRole('dialogue')).text, /--lint.*四连句号流水账和翻译腔/);
+  assert.match((await buildRole('hands-props', { risks: ['hands'] })).text, /check-hand-poses\.ts[\s\S]*左手必露掌心指腹、右手必露手背指甲/);
+  assert.match((await buildRole('motion', { risks: ['effects'] })).text, /check-motion-budget\.ts[\s\S]*蓄势前摇→接触顿帧与闪光→碎屑受光余波/);
 });

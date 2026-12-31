@@ -43,6 +43,8 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/production-state.ts init dat
 
 **对齐冻结** `alignment.inputs` 登记实际采用音。`alignment.outputs` 中 `timeline.json` 和 `cues.tsv` 各一份时，`freeze` 自动[逐条核对](production-pipeline.md#双语字幕与时间线)。失败报首处差异，保留原状态。成功只在冻结记录中保存文件哈希，不生成独立字幕报告。改名或有多版时另查采用的两表。
 
+**画面动效冻结** `visuals` 阶段的 `inputs` 或 `outputs` 登记了一份 `motion-budget.json` 时，`freeze` 自动调用 `check-motion-budget.ts`（若 `storyboard` 阶段登记了唯一 `storyboard.json` 则一并关联高光镜号），未达 S/A/B 动效配额或存在敷衍慢推时拒绝冻结。
+
 下面的例子假设 `voice` 已冻结，本节已有字幕对齐脚本。
 
 ```bash

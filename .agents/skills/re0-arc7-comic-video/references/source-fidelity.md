@@ -145,10 +145,10 @@ npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-image-references.ts jo
 ## 结构检查工具
 
 ```bash
-npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json
+npx tsx .agents/skills/re0-arc7-comic-video/scripts/check-storyboard-sources.ts 分镜.json --strict-craft
 ```
 
-- **本版校对** 核原文（`--root`）、锚点、行号、事件互引和稿件哈希。`compareVisible` 列镜号，无需上版。
+- **本版校对** 核原文（`--root`）、锚点、行号、事件互引和稿件哈希。`--strict-craft` 强制检查 `visualDesign.highlights` 三拍高光声明并拦截 `dialogueStyleReview` 中的生硬句式；可选 `visualDesign.handChecks` 内联核手部手性。`compareVisible` 列镜号，无需上版。
 - 按 `additionalFrames.position` 核 `sourceState`，`visibleAt` 标必见镜号。`before` 在主镜前，默认 `after` 在后，带图 `landing` 最后。`dialogueReview` 查问答与引语，`nextSpoken` 接镜尾问句。
 - **比版** 改口播或出图后加 `--previous 上版.json`。改 `settingsRevision` 或参考查 `reusedArtReview`。
 - `narrationReview` 读改句及前后各一镜口播。`transitionReview` 核画面、机位、台词、状态与回切旧图，反打查起身、松手时机。只改 `scenePrompt` 也看图。

@@ -11,8 +11,8 @@ description: 为 B 站制作、审阅或返修 Re:0 第七章帝国篇漫画解�
 
 ## 从哪一步开始
 
-- **新节** 从 `plan` 开始，读 `source/novel/chapter070/` 的本节及相关前文。[初始化状态并留存开工音色表](references/state-tool.md#一份状态与明确依赖)。首次运行或换环境先用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
-- **写解说或改台词** 读 `--role dialogue`，出图前和送审前[遮图连读](references/reading-guide.md#只读台词)。接话不顺加 `--risk seams`。
+- **新节** 从 `plan` 开始，读 `source/novel/chapter070/` 的本节及相关前文，必加 `--risk highlight` 设计三拍角色高光。[初始化状态并留存开工音色表](references/state-tool.md#一份状态与明确依赖)。首次运行或换环境先用 [check-env.ts](scripts/check-env.ts) 查工具和字体。
+- **写解说或改台词** 读 `--role dialogue`，出图前和送审前[遮图连读](references/reading-guide.md#只读台词)并跑 `read-narration.ts --lint` 清掉翻译腔、电报短句串和看图报站位。接话不顺加 `--risk seams`。
 - **续做** 对照[摘要](templates/episode-brief.md#本轮接手位置)和[采用指针](references/state-tool.md#一份状态与明确依赖)，接着做首个待办阶段。
 - **返修** 先写清[只改什么、保留什么](references/execution.md#画面返修)，分别注明依据。有时码先用 `--risk frames` 定位反馈版。受影响阶段加 `--repair`，换版复查同镜历次问题。
 - **独立海报或高清插画** 初绘和改稿读 `--risk illustration`。选图后制作封面走 `covers`。
@@ -35,10 +35,10 @@ npx tsx "$tools/read-stage.ts" plan
 
 | 阶段 | 交接要点 |
 | --- | --- |
-| `plan` | 对照原著、[设定集](../../../data/source-webp/chapter07/settings/README.md)和[采用图](references/source-fidelity.md#共享素材与逐镜状态)，定[场景](references/execution.md#场景设计)、造型和高光。标出跨镜动作保持到哪句，分开记握法和道具形制。 |
-| `storyboard` | 核[出图参考](references/source-fidelity.md#核对出图参考)，[单幅试裁](references/production-lessons.md#单幅试裁)看最大推近，跨镜持物先看[整组动作草图](references/production-lessons.md#手势与持物画法)，通过后再批量绘制。按[分镜清单](references/quality-checklist.md#分镜)验收，修订时[比对上版](references/source-fidelity.md#结构检查工具)。初审交完整稿。 |
+| `plan` | 对照原著、[设定集](../../../data/source-webp/chapter07/settings/README.md)和[采用图](references/source-fidelity.md#共享素材与逐镜状态)，定[场景](references/execution.md#场景设计)、造型和 `visualDesign.highlights` 三拍高光（蓄势→极点破局→余波留白）。标出跨镜动作保持到哪句，分开记握法和道具形制。 |
+| `storyboard` | 核[出图参考](references/source-fidelity.md#核对出图参考)，[单幅试裁](references/production-lessons.md#单幅试裁)看最大推近，跨镜持物先看[整组动作草图](references/production-lessons.md#手势与持物画法)，通过后再批量绘制。出图后用 `check-hand-poses.ts` 核二维手性与 1:1 局部裁切，跑 `check-storyboard-sources.ts --strict-craft` 与[分镜清单](references/quality-checklist.md#分镜)验收，修订时[比对上版](references/source-fidelity.md#结构检查工具)。初审交完整稿。 |
 | `voice` → `alignment` | 按出场年龄查[角色音色表](references/production-pipeline.md#fish-分角色配音)并分组，核[片头合同](references/intro-contract.json)。录前核上次采用音色，逐人[实听长句、短答和接话](references/quality-checklist.md#配音)，[核实录音](references/production-pipeline.md#核对开工音色表与实录)并冻结后[对齐字幕和动作](references/quality-checklist.md#对齐)。 |
-| `visuals` 与 `sound` | 对齐冻结后并行制作。[配乐和音效](references/execution.md#声音时间线)用内置 Sound 生成，先试混高光段。连击用 `--risk action`，脸和发束用 `--risk face`，换帧跳动加 `--risk locked`。[固定机位试播](references/quality-checklist.md#固定机位检查动作)后，带字幕和实音[试渲](references/quality-checklist.md#对照时间线试渲)、[分轨听审](references/quality-checklist.md#分轨与成片听审)。 |
+| `visuals` 与 `sound` | 对齐冻结后并行制作。按 S/A/B 三级配额排 `motion-budget.json` 并过 `check-motion-budget.ts`，杜绝全片单图慢推、长镜蜡像静止和碰前淡出。[配乐和音效](references/execution.md#声音时间线)用内置 Sound 生成，先试混高光段。连击用 `--risk action`，脸和发束用 `--risk face`，换帧跳动加 `--risk locked`。[固定机位试播](references/quality-checklist.md#固定机位检查动作)后，带字幕和实音[试渲](references/quality-checklist.md#对照时间线试渲)、[分轨听审](references/quality-checklist.md#分轨与成片听审)。 |
 | `render` → `review` | [核渲染输入，试编码估体积](references/quality-checklist.md#渲染前核对)，补画后复查[全节出场图](references/production-lessons.md#按角色核出场图)。对导出 MP4 做[终检](references/quality-checklist.md#成片终检)和[连看](references/quality-checklist.md#交片前连看)。 |
 | `covers` | 已定封面主标题就沿用，未定先[提文字标题](references/quality-checklist.md#封面与简介)。定题且分镜获批后按[本轮范围](references/production-defaults.md#当前默认规格)制作。 |
 | `package` → `delivery` | 仅新建或更新整包时，在成片和封面验收后[打包并核验](references/delivery-and-publishing.md#打包)。 |

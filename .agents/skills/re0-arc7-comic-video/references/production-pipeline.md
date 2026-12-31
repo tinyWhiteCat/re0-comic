@@ -40,6 +40,8 @@ Node 版本见 `package.json`，依赖缺失时运行 `npm ci`。`check-env.ts` 
 | 技能的 `scripts/screen-long-shots.ts` | 按画面分段筛查[长镜头和低变化段](#动作首帧与长镜头)。 |
 | 技能的 `scripts/check-audio-offset.ts`、`measure-audio-window.ts` | 前者[抽查混音与成片对时](#小范围修复与验证)，后者[按声道比同一时段的全频和窄带电平](production-lessons.md#环境声与关键动作的瞬态)。 |
 | 技能的 `scripts/check-grip.ts` | 从[双层轨迹](#握剑轨迹)核握点、角度、剑长和触击。 |
+| 技能的 `scripts/check-hand-poses.ts` | 按二维手性核对解剖左右手、伸向、掌背朝向、拇指侧与正反握刃向，并可导出 1:1 手部局部 PNG。 |
+| 技能的 `scripts/check-motion-budget.ts` | 按 S/A/B 三级镜头配额审查视觉方案，拦截全片单图慢推、高光无分层动作与变速冲击、超 4.5 秒人物僵直及碰前淡出。 |
 | 技能的 `scripts/check-contact.ts` | 按实际运镜对齐原图与编码帧，检查停稳后的支点和背景。用法见[落稳后的局部比对](#落稳后的局部比对)。 |
 | 技能的 `scripts/check-locked-shot.ts` | 从[固定机位的连续画格](#固定机位的局部动作)分查背景位移、纹理变化和相邻帧跳动。 |
 | `src/server/openai-camera.ts`、`src/server/camera-render.ts` | 工作台规划运镜后用本地 FFmpeg 合成，支持 720p 预览。完整节成片另按生产规格对齐实音、烧录双语字幕。 [工作台入口和参数](../../../../README.md#使用-openai-编排运镜和转场) |

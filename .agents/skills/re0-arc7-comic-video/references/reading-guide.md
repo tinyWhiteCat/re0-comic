@@ -33,12 +33,12 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 | 高差、跨层视线、路线与指向 | `plan` 或 `storyboard` 加 `--risk scene`。场景岗读 `--role continuity --risk scene`。 |
 | 轮回、回忆、换位、造型、道具或场景接不上 | `plan` 或 `storyboard` 加 `--risk continuity`，按场次、事件或道具查此前采用图。 |
 | 口播、设定图或转场改动 | `storyboard --repair`。有上版时用 [check-storyboard-sources.ts](source-fidelity.md#结构检查工具) 加 `--previous 上版.json`，只改词也要比版。 |
-| 角色高光、多次发力、多人协作 | `--risk highlight`。分段或合稿用 `storyboard --risk parallel`，多镜动效返修用 `visuals --repair --risk parallel`。 |
+| 角色高光、多次发力、多人协作 | `--risk highlight` 定三拍高光（蓄势→极点破局→余波留白），由 `check-storyboard-sources.ts --strict-craft` 核结构。分段或合稿用 `storyboard --risk parallel`，多镜动效返修用 `visuals --repair --risk parallel`。 |
 | 家具遮挡、道具佩戴、身体受限、高处扑击、三指绷带 | 按问题给 `storyboard` 加 `--risk space`、`--risk props`、`--risk body`、`--risk fall` 或 `--risk bandage`。 |
 | 人物跨镜变样、补画或局部漏查 | `--risk cast` 用[出场表](production-lessons.md#按角色核出场图)核实际用图，成片换图加 `--manifest`。`--risk continuity` 已含此项。 |
 | 怀疑漏用设定图或混入过期衣装 | `storyboard --risk references` 核[出图参考](source-fidelity.md#核对出图参考)，脚本至少指定一张 `--require`，可另加 `--forbid`。只有禁用图时直接核请求。 |
-| 手势、左右手、抛接、换握、断袖或手剑脱节 | `--risk hands`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)，刚性握持查[握剑轨迹](production-pipeline.md#握剑轨迹)。只改形制先对照姿势图。上版已用 `expectedValue` 固定握法时，可加 `--previous 采用版.json --preserve 握法`。 |
-| 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
+| 手势、左右手、抛接、换握、断袖或手剑脱节 | `--risk hands`，单镜手性与 1:1 裁切用 `check-hand-poses.ts`。跨镜握点用[逐镜比对](source-fidelity.md#逐镜状态检查)，刚性握持查[握剑轨迹](production-pipeline.md#握剑轨迹)。只改形制先对照姿势图。上版已用 `expectedValue` 固定握法时，可加 `--previous 采用版.json --preserve 握法`。 |
+| 连击、肩扛、腾空、落脚、俯卧、局部比例、缺画、面具下的视线、开门或抠图残边 | `--risk action` 已含 `hands` 和 `face`。整片动效配额与反偷懒查 `check-motion-budget.ts`，落稳后跳动查[局部比对](production-pipeline.md#落稳后的局部比对)。 |
 | 转眼、双层眼皮、点头或头发边缘粘连 | `--risk face` 查眼神与头颈。微动作加 `--risk frames` 查连续帧。 |
 | 固定机位的背景晃动、邻人跟动、忽糊忽清、发梢跳帧或人物冻结 | 分层试做时用 `--risk locked` 查[地标、纹理和动作区](production-pipeline.md#固定机位的局部动作)，终检在导出片复测。 |
 | 角色串声、漏配、同人换声 | `voice` 先按[出场年龄与说话人](production-pipeline.md#fish-分角色配音)填 `speakerChecks`，按[开工表核实录音](production-pipeline.md#核对开工音色表与实录)，首批听长句、短答和对手接话。返修读 `voice --repair`。 |
@@ -74,11 +74,12 @@ npx tsx "$tools/read-stage.ts" review --after visuals+repair,render
 ```bash
 tools=.agents/skills/re0-arc7-comic-video/scripts
 npx tsx "$tools/read-narration.ts" 分镜.json
+npx tsx "$tools/read-narration.ts" 分镜.json --lint
 npx tsx "$tools/read-narration.ts" 分镜.json --shot 09
 npx tsx "$tools/read-narration.ts" 分镜.json --from 12 --to 14
 ```
 
-- **首读** 从头读。只给试读者台词，不提示问题在哪一镜。请他指出第一处需要回读的原句，说说自己听成了什么意思。独自改稿时，在转折处停下复述。
+- **首读** 从头读。只给试读者台词，不提示问题在哪一镜。请他指出第一处需要回读的原句，说说自己听成了什么意思。独自改稿时，在转折处停下复述，并用 `--lint` 排查电报四连句号、翻译腔套话、看图报站位和连续无角色原话的长段。
 - **复读** `--shot` 带上前后各一段口播。跨镜铺垫用 `--from` 和 `--to` 读到追问处就停，包含两端。不指定起点就从头读，不指定终点就读到末尾。两种选法分开用，镜号须完整且有口播。
 - **输出** 按播放顺序列出 `narration`（旧稿读 `page.voice`），含有词子镜和收尾画面，跳过无词镜。只输出文本，不合成语音。读后再[核原著与结构](source-fidelity.md#两次检查各有范围)。报告只能提示复查位置，换场和无问号的转述也要听。
 
