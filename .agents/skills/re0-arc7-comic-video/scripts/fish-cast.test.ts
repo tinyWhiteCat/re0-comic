@@ -137,7 +137,7 @@ test('shared Fish voices keep separate speakers and require approval for each ro
 
 test('a rejected Fish voice stays excluded for that role across aliases and ID casing', async () => {
   const cast = await loadFishCast() as { speaker: string; aliases?: string[]; voice: string; rejectedVoices?: string[] }[];
-  for (const speaker of ['卡夫马', '加菲尔', '玛德琳', '荷莉']) {
+  for (const speaker of ['卡夫马', '加菲尔', '玛德琳', '荷莉', '埃布尔']) {
     const row = cast.find(r => r.speaker === speaker);
     assert.ok(row);
     const rejected = row.rejectedVoices?.[0];

@@ -42,10 +42,13 @@
     "aliases": [
       "埃布爾"
     ],
-    "voice": "429c3e7467444254b8fd2b713a66b65a",
-    "title": "沉稳温暖男声-小明",
-    "direction": "低沉克制，指令简短，质问时压住情绪。",
-    "status": "adopted"
+    "voice": "0a86f2f473514783a93b37dad673613e",
+    "title": "从容雅致男声",
+    "direction": "青年男声，用自然声区和面前的人交谈。问话带一点试探，下令干脆，独白时轻下来。",
+    "status": "adopted",
+    "rejectedVoices": [
+      "429c3e7467444254b8fd2b713a66b65a"
+    ]
   },
   {
     "speaker": "奥托",
